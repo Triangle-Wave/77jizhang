@@ -37,8 +37,8 @@ class RefundHistoryUiTest {
         try {
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->
                 val web=WebUiProbe(scenario);web.ready();web.run("openRecord(${automatic.id})")
-                web.run("document.querySelector('#note').value='备注先编辑';document.querySelector('#import-form').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}))")
-                web.await("!document.querySelector('#record-panel').open")
+                web.run("document.querySelector('#record-page-edit').click();document.querySelector('#note').value='备注先编辑';document.querySelector('#record-page-save').click()")
+                web.await("document.querySelector('#record-panel').open && !recordEditing && document.querySelector('#record-page-summary').textContent.includes('备注先编辑')")
                 assertFalse(app.store.get(automatic.id)!!.bill.timeExplicit)
                 assertEquals(automatic.bill.occurredAt,app.store.get(automatic.id)!!.bill.occurredAt)
                 val supplement=app.store.ingest(capture(now+3_600_000,"原付款详情"),
@@ -57,7 +57,7 @@ class RefundHistoryUiTest {
         try {
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->
                 val web=WebUiProbe(scenario);web.ready();web.run("openRecord(${record.id})")
-                web.await("document.querySelector('#amount').value==='36.54' && document.querySelector('#refund-match').hidden && !document.querySelector('#import-form .primary').hidden")
+                web.await("document.querySelector('.record-page-total').textContent==='−¥36.54' && document.querySelector('#refund-match').hidden")
                 assertEquals("true",web.value("document.querySelector('#refund-summary').textContent.includes('实付 ¥36.54') && !document.querySelector('#refund-summary').textContent.includes('待关联')"))
             }
         } finally { app.store.delete(record.id);app.changed() }
@@ -127,15 +127,15 @@ class RefundHistoryUiTest {
             assertEquals(original.id,result.record.id)
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->
                 val web=WebUiProbe(scenario);web.ready();web.run("openRecord(${original.id})")
-                web.await("document.querySelector('#amount').value==='0' && document.querySelector('#amount').readOnly && document.querySelector('#refund-summary').textContent.includes('已全额退款')")
+                web.await("document.querySelector('#amount').value==='0.00' && document.querySelector('#amount').readOnly && document.querySelector('.record-page-refund').textContent.includes('已全额退款')")
                 val changedAmount=JSONObject(web.text("LedgerNative.save(JSON.stringify({...readDraft(),id:${original.id},amount:'1.00'}))"))
                 assertFalse(changedAmount.getBoolean("ok"))
                 val changedDirection=JSONObject(web.text("LedgerNative.save(JSON.stringify({...readDraft(),id:${original.id},direction:'INCOME'}))"))
                 assertFalse(changedDirection.getBoolean("ok"))
-                web.run("document.querySelector('#category').click()")
+                web.run("document.querySelector('#record-page-edit').click();document.querySelector('#category').click()")
                 web.await("!document.querySelector('[data-direction]') && document.querySelector('[data-category=\"购物\"]')")
-                web.run("document.querySelector('[data-category=\"购物\"]').click();document.querySelector('#note').value='全退后保留备注';document.querySelector('#import-form').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}))")
-                web.await("!document.querySelector('#record-panel').open")
+                web.run("document.querySelector('[data-category=\"购物\"]').click();closeSheet(false);document.querySelector('#note').value='全退后保留备注';document.querySelector('#record-page-save').click()")
+                web.await("document.querySelector('#record-panel').open && !recordEditing && document.querySelector('#record-page-summary').textContent.includes('全退后保留备注')")
                 val saved=app.store.get(original.id)!!
                 assertEquals(0L,saved.bill.amountCents);assertEquals("购物",saved.bill.category)
                 assertEquals("全退后保留备注",saved.note);assertEquals(original.uid,saved.uid)

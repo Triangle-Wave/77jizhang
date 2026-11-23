@@ -177,6 +177,26 @@ class PaymentPageDetectorTest {
         assertFalse(gate.observe(refreshed))
         assertTrue(gate.observe(anotherAmount));assertTrue(gate.claim(anotherAmount))
     }
+
+    @Test fun newPaymentAppsAndPositiveIncomeLiveCaptureGateProperly() {
+        // UnionPay cashier
+        assertNotNull(PaymentPageDetector.detect(page(PaymentApps.UNIONPAY, "com.unionpay.uppay.PayActivity", "支付成功", "¥28.00", "完成")))
+        assertNull(PaymentPageDetector.detect(page(PaymentApps.UNIONPAY, "com.unionpay.uppay.PayActivity", "待支付", "¥28.00")))
+        // JD / Meituan / Pinduoduo require actual paid structure and reject browsing/unpaid pages
+        assertNotNull(PaymentPageDetector.detect(page(PaymentApps.JD, "com.jingdong.app.mall.PaySuccessActivity", "订单支付成功", "实付金额", "¥199.00")))
+        assertNull(PaymentPageDetector.detect(page(PaymentApps.JD, "com.jingdong.app.mall.PaySuccessActivity", "加入购物车", "¥199.00")))
+        assertNotNull(PaymentPageDetector.detect(page(PaymentApps.MEITUAN, "com.sankuai.meituan.PayActivity", "支付成功", "实付金额", "¥36.50")))
+        assertNull(PaymentPageDetector.detect(page(PaymentApps.MEITUAN, "com.sankuai.meituan.PayActivity", "立即购买", "¥36.50")))
+        assertNotNull(PaymentPageDetector.detect(page(PaymentApps.PINDUODUO, "com.xunmeng.pinduoduo.PayActivity", "支付成功", "实付款", "¥19.90")))
+        assertNull(PaymentPageDetector.detect(page(PaymentApps.PINDUODUO, "com.xunmeng.pinduoduo.PayActivity", "支付成功", "拼单中", "¥19.90")))
+
+        // Positive income live capture only when allowLiveIncome=true on WeChat/Alipay, never historical details or sent packets
+        assertNull(PaymentPageDetector.detect(page(PaymentApps.WECHAT, wechat, "已存入零钱", "¥50.00"), allowLiveIncome = false))
+        assertNotNull(PaymentPageDetector.detect(page(PaymentApps.WECHAT, wechat, "已存入零钱", "¥50.00"), allowLiveIncome = true))
+        assertNotNull(PaymentPageDetector.detect(page(PaymentApps.ALIPAY, alipay, "收款到账", "收款金额", "¥120.00"), allowLiveIncome = true))
+        assertNull(PaymentPageDetector.detect(page(PaymentApps.WECHAT, wechat, "已存入零钱", "¥50.00", "账单详情"), allowLiveIncome = true))
+        assertNull(PaymentPageDetector.detect(page(PaymentApps.WECHAT, wechat, "已领取1/5", "¥10.00"), allowLiveIncome = true))
+    }
 }
 
 

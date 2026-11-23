@@ -1,0 +1,7 @@
+node_modules/
+**/node_modules/
+**/dist/
+**/.turbo/
+!apps/web-antd/.env
+!apps/web-antd/.env.development
+!apps/web-antd/.env.production

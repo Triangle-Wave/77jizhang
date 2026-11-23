@@ -1,0 +1,246 @@
+/* The spine and chart are printed on the same leaf, including in its folded state. */
+.native-app #trend {
+  --tu: min(1vw, .31rem);
+  --trend-ink: #2b2018;
+  --trend-guide: rgba(105, 88, 73, .34);
+  --trend-brass: #b94d33;
+  --trend-ground: #f7f2e9;
+  --trend-paper: #fffdf9;
+  --trend-spine: calc(8.85 * var(--tu));
+  --trend-serif: Georgia, "Noto Serif CJK SC", "Noto Serif", serif;
+  padding: 0;
+  background: var(--trend-ground);
+  color: var(--trend-ink);
+  overflow-y: auto;
+}
+#trend .trend-header, #trend-weeks { width: min(100%, calc(100 * var(--tu))); margin-inline: auto; }
+#trend .trend-header {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  padding: 0 calc(3.5 * var(--tu)) calc(2.8 * var(--tu)) 0;
+  min-block-size: calc(21.1 * var(--tu));
+  color: #2b2018;
+}
+#trend-back {
+  display: inline-grid;
+  place-items: center;
+  min-block-size: 2.75rem;
+  min-inline-size: max(2.75rem, calc(11.6 * var(--tu)));
+  padding: 0;
+  color: inherit;
+  background: transparent;
+}
+#trend-back svg { width: calc(5.2 * var(--tu)); height: calc(5.2 * var(--tu)); transform: rotate(180deg); }
+#trend-title {
+  margin: 0;
+  color: inherit;
+  font-size: max(1.18rem, calc(5.65 * var(--tu)));
+  font-weight: 600;
+  letter-spacing: -.025em;
+  line-height: 1.3;
+  flex: none;
+}
+#trend-period {
+  margin-inline-start: auto;
+  font-weight: 550;
+  font-size: max(.9rem, calc(4.4 * var(--tu)));
+}
+#trend-weeks {
+  display: flex;
+  flex-direction: column;
+  isolation: isolate;
+  padding: 0 0 calc(5 * var(--tu)) calc(.36 * var(--tu));
+}
+#trend-weeks.is-empty {
+  align-items: center;
+  padding: 2rem 1rem;
+  color: var(--hm-muted);
+}
+.trend-fold {
+  --indent: 0px;
+  --spine-paper: #7e5d47;
+  --sheet: linear-gradient(106deg, #efe4d5, #f5ece0 42%, #ede1d1);
+  --plot-h: calc(12.7 * var(--tu));
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: var(--trend-spine) minmax(0,1fr);
+  margin-inline-start: var(--indent);
+}
+.trend-fold[data-open="true"] {
+  --spine-paper: #6e4f3a;
+  --sheet: linear-gradient(110deg, #fffdf9, #fffdf9 54%, #faf4eb);
+  --plot-h: calc(46.4 * var(--tu));
+}
+.trend-fold:nth-child(1) { z-index: 5; }
+.trend-fold:nth-child(2) { --indent: calc(1.35 * var(--tu)); z-index: 4; }
+.trend-fold:nth-child(3) { --indent: calc(1.95 * var(--tu)); z-index: 3; }
+.trend-fold:nth-child(4) { --indent: calc(2.45 * var(--tu)); z-index: 2; }
+.trend-fold:nth-child(5) { --indent: calc(2.9 * var(--tu)); z-index: 1; }
+.trend-fold:last-child:not(:first-child)[data-open="false"] { --plot-h: calc(9.5 * var(--tu)); }
+.trend-fold::before, .trend-fold::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  inset: 0;
+  border-radius: calc(2.5 * var(--tu)) calc(1.4 * var(--tu)) calc(2.1 * var(--tu)) calc(1.1 * var(--tu));
+  background: var(--sheet);
+}
+.trend-fold::before {
+  z-index: -2;
+  box-shadow: 0 calc(1.8 * var(--tu)) calc(2.6 * var(--tu)) calc(-.8 * var(--tu)) #4f34224a,
+              0 calc(.4 * var(--tu)) calc(.85 * var(--tu)) #4f342222;
+  transform: skewY(1.48deg);
+  transform-origin: left bottom;
+}
+.trend-fold::after { z-index: -1; bottom: calc(3 * var(--tu)); }
+.trend-week-hit {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  width: 100%;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: .4rem;
+}
+.trend-fold[data-open="true"] .trend-week-hit { inline-size: var(--trend-spine); }
+.trend-spine {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  color: #faf8ed;
+  border-radius: calc(2.7 * var(--tu)) 0 0 calc(1.1 * var(--tu)) / calc(2.1 * var(--tu)) 0 0 calc(.9 * var(--tu));
+  background: linear-gradient(90deg, #e4efda0d, transparent 14%, transparent 74%, #10261a32),
+              linear-gradient(118deg, #ffffff09, transparent 36%, #132b1c15 92%), var(--spine-paper);
+  box-shadow: inset .5px 0 rgba(255,255,255,.65);
+}
+.trend-spine::after {
+  content:"";
+  position:absolute;
+  inset: auto 0 calc(-.42 * var(--tu)) 0;
+  height:calc(1.12 * var(--tu));
+  border-top:.7px solid #f6f1e5;
+  border-left:.5px solid #f6f1e5;
+  border-radius:95% 0 0 24% / 100% 0 0 28%;
+  background:linear-gradient(112deg, #543a29, var(--spine-paper) 35%);
+  transform:rotate(1.4deg);
+}
+.trend-spine b {
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  font: 550 max(.98rem,calc(4.6 * var(--tu)))/1.18 var(--trend-serif);
+  letter-spacing: .12em;
+}
+.trend-fold[data-open="true"] .trend-spine { align-items:flex-start; padding-top:calc(10 * var(--tu)); }
+.trend-content { min-inline-size:0; padding-block:calc(5.8 * var(--tu)) calc(3.9 * var(--tu)); }
+.trend-fold[data-open="true"] .trend-content { padding-block:calc(3.65 * var(--tu)) calc(8.65 * var(--tu)); }
+.trend-range {
+  padding-inline-end: calc(4.25 * var(--tu));
+  text-align: end;
+  font: 500 max(.98rem,calc(4.35 * var(--tu)))/1.3 var(--trend-serif);
+  color: var(--trend-ink);
+}
+.trend-readout-wrap { display:none; }
+.trend-fold[data-open="true"] .trend-readout-wrap { display:block; padding:calc(7.1 * var(--tu)) calc(3.5 * var(--tu)) calc(1.55 * var(--tu)); }
+.trend-readout {
+  width: max-content;
+  min-inline-size:min(100%,calc(43.6 * var(--tu)));
+  max-inline-size:100%;
+  margin-inline-start:auto;
+  text-align: start;
+  color: var(--trend-ink);
+  font-variant-numeric: tabular-nums;
+}
+.trend-day-name { display:block; font:500 max(.92rem,calc(4.35 * var(--tu)))/1.38 var(--trend-serif); }
+.trend-day-amount {
+  display: block;
+  font: 700 max(1.7rem,calc(9.1 * var(--tu)))/1.16 var(--trend-serif);
+  letter-spacing: -.02em;
+}
+.trend-readout.long-amount .trend-day-amount { font-size:max(1.08rem,calc(6.5 * var(--tu))); }
+.trend-month-sum { display:block; font:500 max(.8rem,calc(3.9 * var(--tu)))/1.35 var(--trend-serif); }
+.trend-graph {
+  position: relative;
+  display:grid;
+  grid-template-columns:minmax(max-content,calc(17.45 * var(--tu) - var(--trend-spine) - var(--indent))) minmax(0,1fr);
+  grid-template-rows:var(--plot-h);
+  margin-inline-end:calc(4.7 * var(--tu));
+  padding-block-end:calc(7.2 * var(--tu));
+  font:500 max(.8rem,calc(3.75 * var(--tu)))/1 var(--trend-serif);
+  font-variant-numeric: tabular-nums;
+}
+.trend-fold[data-open="false"] .trend-graph { margin-block-start:calc(3.8 * var(--tu)); }
+.trend-plot {
+  position:relative;
+  grid-area:1/2;
+  block-size: var(--plot-h);
+}
+.trend-plot svg { display:block; width:100%; height:100%; overflow:visible; }
+.trend-plot path { fill:none; vector-effect:non-scaling-stroke; }
+.trend-axis, .trend-y-axis { stroke:#8c7865; stroke-width:.65; }
+.trend-fold[data-open="false"] .trend-axis { stroke:var(--trend-ink); }
+.trend-daily-path { stroke:var(--trend-ink); stroke-width:1.55; stroke-linejoin:round; stroke-linecap:round; }
+.trend-fold[data-open="false"] .trend-daily-path { stroke-width:.85; }
+.trend-leader { stroke:var(--trend-brass); stroke-width:.7; }
+.trend-peak-stem { stroke:var(--trend-ink); stroke-width:.7; }
+.trend-fold[data-open="false"] .trend-leader,
+.trend-fold[data-open="false"] .trend-peak-stem,
+.trend-fold[data-open="false"] .trend-y-axis,
+.trend-fold.trend-flat .trend-y-axis,
+.trend-fold[data-open="false"] .trend-peak,
+.trend-fold[data-open="false"] .trend-y-high { display:none; }
+.trend-y-high, .trend-y-zero { grid-area:1/1; justify-self:end; margin-inline:calc(1.2 * var(--tu)) calc(.5 * var(--tu)); text-align:end; }
+.trend-y-high { align-self:start; transform:translateY(-50%); }
+.trend-y-high.compact { font-size:.85em; }
+.trend-y-zero { align-self:end; transform:translateY(50%); }
+.trend-columns { position:absolute; inset:0; display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); }
+.trend-column {
+  position:relative;
+  margin:0;
+  padding:0;
+  color:inherit;
+  background:transparent;
+  border:0;
+  border-radius:0;
+  touch-action:pan-y;
+}
+.trend-column:disabled { opacity:1; }
+.trend-column::before {
+  position:absolute;
+  content:"";
+  inset:1% auto 0 50%;
+  width:.5px;
+  background:repeating-linear-gradient(to bottom,var(--trend-guide) 0 1.2px,transparent 1.2px 3.2px);
+  opacity:.6;
+  z-index:-1;
+}
+.trend-plot { isolation:isolate; }
+.trend-column::after { content:""; position:absolute; inset:100% 0 auto; height:calc(7.2 * var(--tu)); }
+.trend-x-label { position:absolute; top:100%; left:50%; transform:translateX(-50%); padding-block:calc(2.25 * var(--tu)); color:var(--trend-ink); font:500 max(.85rem,calc(4.1 * var(--tu)))/1 var(--trend-serif); }
+.trend-fold[data-open="false"] .trend-x-label { font-size:max(.8rem,calc(3.6 * var(--tu))); color:#695849; }
+.trend-point {
+  position:absolute;
+  left:50%; top:var(--point-y);
+  width:calc(1.95 * var(--tu)); height:calc(1.95 * var(--tu));
+  border-radius:50%; background:var(--trend-ink);
+  transform:translate(-50%,-50%);
+}
+.trend-column[aria-pressed="true"] .trend-point { width:calc(2.6 * var(--tu)); height:calc(2.6 * var(--tu)); border:max(1.5px,calc(.6 * var(--tu))) solid var(--trend-brass); background:var(--trend-paper); }
+.trend-column[aria-pressed="true"] .trend-x-label { color:var(--trend-brass); font-weight:750; }
+.trend-column.is-future .trend-point { display:none; }
+.trend-column.is-future .trend-x-label { color:#9c8a79; }
+.trend-peak { position:absolute; inset-inline-start:var(--peak-x); top:var(--peak-y); transform:translate(.58em,-232%); color:var(--trend-ink); pointer-events:none; }
+.trend-peak.peak-last { transform:translate(calc(-100% - .58em),-232%); }
+.trend-peak.peak-below { transform:translate(.58em,110%); }
+.trend-peak.peak-below.peak-last { transform:translate(calc(-100% - .58em),110%); }
+.trend-fold[data-open="false"] .trend-point { width:1px; height:.38rem; border-radius:0; }
+#trend button:focus-visible { outline:2px solid var(--trend-brass); outline-offset:-2px; }
+@media (orientation:portrait) and (min-aspect-ratio:1/2) {
+  #trend .trend-header { min-block-size:calc(19 * var(--tu)); }
+  .trend-fold[data-open="true"] { --plot-h:calc(42 * var(--tu)); }
+  .trend-fold[data-open="true"] .trend-content { padding-block-end:calc(6.2 * var(--tu)); }
+  .trend-fold[data-open="false"] .trend-content { padding-block-end:calc(3 * var(--tu)); }
+}

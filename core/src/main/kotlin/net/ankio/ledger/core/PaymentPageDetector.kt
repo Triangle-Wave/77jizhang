@@ -10,10 +10,18 @@ object PaymentPageDetector {
     private val dedicatedWechatResults = setOf(
         "com.tencent.mm.plugin.remittance.ui.RemittanceResultNewUI",
     )
-    private val successStatuses = setOf("支付成功", "付款成功", "交易成功", "转账成功", "对方已收钱", "对方已收款", "已被接收")
-    private val prohibited = listOf("请输入支付密码", "输入密码", "确认支付", "确认付款", "支付失败", "付款失败", "转账失败", "交易失败", "交易关闭", "已退还", "退款中", "待支付", "等待付款")
+    private val successStatuses = setOf("支付成功", "付款成功", "交易成功", "转账成功", "对方已收钱", "对方已收款", "已被接收", "订单支付成功")
+    private val liveIncomeStatuses = setOf("收款成功", "收款到账", "已收款", "已收钱", "已存入零钱", "已存入余额", "转账已收款", "收到一笔转账")
+    private val sentRedPacketRatio = Regex("已领取[0-9]+/[0-9]+|已被领完")
+    private val prohibited = listOf(
+        "请输入支付密码", "输入密码", "确认支付", "确认付款", "支付失败", "付款失败", "转账失败", "交易失败", "交易关闭",
+        "已退还", "退款中", "待支付", "等待付款", "加入购物车", "立即购买", "提交订单", "去支付", "去付款",
+        "先用后付已下单", "确认收货后再付款", "拼单中", "等待拼单", "评价晒单", "退款详情", "发出的红包",
+        "收款记录", "零钱明细",
+    )
     private val transactionLabels = listOf("交易单号", "转账单号", "支付宝交易号", "交易号", "订单编号", "订单号")
-    private val actualAmountLabels = listOf("实付款", "实付金额", "实际付款", "实际支付", "支付金额", "付款金额", "转账金额", "收款金额")
+    private val actualAmountLabels = listOf("实付款", "实付金额", "实际付款", "实际支付", "支付金额", "付款金额", "转账金额", "收款金额", "优惠后金额", "实付:", "实付：")
+    private val ecommerceApps = setOf(PaymentApps.TAOBAO, PaymentApps.JD, PaymentApps.MEITUAN, PaymentApps.PINDUODUO)
     private val promotionLabels = listOf("领取", "领券", "优惠券", "代金券", "抵扣券", "红包", "积分", "返现", "立减", "补贴", "优惠金额")
     private val idPattern = Regex("[0-9A-Za-z]{16,64}")
     private val bareAmount = Regex("[+\\-−]?[0-9]{1,9}\\.[0-9]{2}")
@@ -31,10 +39,14 @@ object PaymentPageDetector {
         PaymentApps.ALIPAY -> activity.startsWith("com.alipay.") || activity.startsWith("${PaymentApps.ALIPAY}.")
         // An SDK result may be in a merchant activity. Content validation below is stricter.
         PaymentApps.TAOBAO -> activity.startsWith("com.taobao.") || activity.startsWith("com.alibaba.") || activity.startsWith("com.alipay.")
+        PaymentApps.UNIONPAY -> activity.startsWith("com.unionpay.")
+        PaymentApps.JD -> activity.startsWith("com.jingdong.") || activity.startsWith("com.jd.") || activity.startsWith("cn.com.jd.")
+        PaymentApps.MEITUAN -> activity.startsWith("com.meituan.") || activity.startsWith("com.sankuai.")
+        PaymentApps.PINDUODUO -> activity.startsWith("com.xunmeng.pinduoduo.")
         else -> false
     }
 
-    fun detect(page: PaymentPage, visitId: String? = null): PaymentMatch? {
+    fun detect(page: PaymentPage, visitId: String? = null, allowLiveIncome: Boolean = false): PaymentMatch? {
         if (CapturePrivacy.sensitive(page) || !eligibleActivity(page.packageName, page.activity)) return null
         // Automatic capture is the immediate payment result, never a historical bill opened
         // by the user. Details remain an explicit shake/import operation.
@@ -48,13 +60,21 @@ object PaymentPageDetector {
         if (texts.isEmpty()) return null
         val joined = texts.joinToString("|")
         if (prohibited.any(joined::contains)) return null
-        val success = texts.any { value ->
+        val expenseSuccess = texts.any { value ->
             val status = value.removePrefix("当前状态").removePrefix("交易状态").trimStart(':', '：')
             status in successStatuses ||
                 dedicated && receivedStatus.matches(status) ||
                 successWithMessage.matches(status)
         }
-        if (!success) return null
+        val incomeSuccess = allowLiveIncome && !expenseSuccess &&
+            page.packageName in setOf(PaymentApps.WECHAT, PaymentApps.ALIPAY) &&
+            !"等待对方收款".let(joined::contains) &&
+            !(sentRedPacketRatio.containsMatchIn(joined) && !joined.contains("已存入零钱")) &&
+            texts.any { value ->
+                val status = value.removePrefix("当前状态").removePrefix("交易状态").trimStart(':', '：')
+                status in liveIncomeStatuses || status.startsWith("已存入零钱") || status.startsWith("已存入余额")
+            }
+        if (!expenseSuccess && !incomeSuccess) return null
         val actualAmounts = texts.flatMapIndexed { index, text ->
             actualAmountLabels.firstOrNull { text.startsWith(it) }?.let { label ->
                 val own = amounts(text.removePrefix(label).trimStart(':', '：'))
@@ -74,7 +94,7 @@ object PaymentPageDetector {
         val hasTime = listOf("支付时间", "付款时间", "转账时间", "交易时间", "收款时间").any(joined::contains)
         val completionControl=texts.any { it in setOf("完成","返回商家","返回商户","返回应用","完成付款","继续购物") }
         val genericWeb = listOf("webview", "webactivity", "h5", "nebula", "browser").any(page.activity.lowercase()::contains)
-        if (page.packageName == PaymentApps.TAOBAO) {
+        if (page.packageName in ecommerceApps) {
             // Product/order pages are insufficient. Require a paid total or transaction structure.
             if (actualAmounts.size != 1 && !(transaction != null && hasTime)) return null
         } else if (genericWeb && !(completionControl && actualAmounts.size==1)) return null

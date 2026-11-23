@@ -135,7 +135,8 @@ internal class PaymentPageMonitor(private val service:ScreenCaptureService,priva
     suspend fun readMatch():PaymentMatch?=readLock.withLock {
         if(!ready())return@withLock null
         val result=readPage()
-        val match=result.value?.takeIf { service.ledger.channels.autoAllowed(it.packageName) }?.let(visits::detect)
+        val allowIncome=service.ledger.channels.incomeAutoCaptureEnabled()
+        val match=result.value?.takeIf { service.ledger.channels.autoAllowed(it.packageName) }?.let { visits.detect(it,allowIncome) }
         val reason=if(match!=null)"matched" else "not_completed_single_payment:${result.outcome}"
         observation=JSONObject().put("activity",match?.activity?:lastActivity).put("package",match?.packageName.orEmpty())
             .put("outcome",reason).put("observedAt",System.currentTimeMillis())
@@ -150,7 +151,8 @@ internal class PaymentPageMonitor(private val service:ScreenCaptureService,priva
     /** Query again at the acquisition boundary. Old matches never authorize a new frame. */
     suspend fun confirms(match:PaymentMatch):Boolean=readLock.withLock {
         val page=readPage(match.packageName,match.windowId).value?:return@withLock false
-        visits.detect(page)?.let { it.activity==match.activity && it.signature==match.signature && it.eventIdentity==match.eventIdentity }==true
+        val allowIncome=service.ledger.channels.incomeAutoCaptureEnabled()
+        visits.detect(page,allowIncome)?.let { it.activity==match.activity && it.signature==match.signature && it.eventIdentity==match.eventIdentity }==true
     }
     suspend fun manualCheck(pkg:String,window:Int):CaptureProbeResult<PaymentPage> = readLock.withLock {
         val result=readManualCapturePage { readPage(pkg,window,700,automatic=false) }

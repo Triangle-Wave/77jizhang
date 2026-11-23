@@ -1,0 +1,383 @@
+/* Theme two statistics category detail modal: centered warm-paper card with pinned summary and scrollable bill list. */
+#sheet[open][data-sheet-variant="theme-two-stats-detail"],
+#sheet[open]:has(> #sheet-content > .stats-detail-panel) {
+  --sd-paper: #fcf8ef;
+  --sd-card: #fffdf9;
+  --sd-ink: #2c1a13;
+  --sd-muted: #695849;
+  --sd-line: #e8dccb;
+  --sd-accent: #b94d33;
+  --sd-expense: #a74128;
+  --sd-income: #34654e;
+  display: flex;
+  flex-direction: column;
+  inset: 0;
+  margin: auto;
+  inline-size: min(calc(100% - 1.5rem), 25rem);
+  max-inline-size: none;
+  block-size: fit-content;
+  max-block-size: calc(100% - 1.5rem);
+  max-block-size: calc(100dvh - 2rem);
+  padding: 0;
+  border: 0;
+  border-radius: var(--hm-r-sheet);
+  color: var(--sd-ink);
+  overscroll-behavior: contain;
+}
+
+#sheet[open][data-sheet-variant="theme-two-stats-detail"],
+#sheet[open]:has(> #sheet-content > .stats-detail-panel) {
+  overflow: hidden;
+  background: var(--sd-paper);
+  box-shadow: 0 .9rem 2.35rem -.65rem rgb(70 38 19 / .34);
+}
+
+#sheet.fluid-pending[data-sheet-variant="theme-two-stats-detail"],
+#sheet.fluid-pending:has(> #sheet-content > .stats-detail-panel) {
+  visibility: visible;
+  opacity: 0;
+}
+
+#sheet[data-sheet-variant="theme-two-stats-detail"]::backdrop,
+#sheet:has(> #sheet-content > .stats-detail-panel)::backdrop {
+  background: rgb(49 35 26 / .38);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+#sheet[data-sheet-variant="theme-two-stats-detail"] :focus-visible,
+#sheet:has(> #sheet-content > .stats-detail-panel) :focus-visible,
+#sheet[data-sheet-variant="theme-two-stats-detail"] .sheet-heading > .sheet-close:focus-visible,
+#sheet:has(> #sheet-content > .stats-detail-panel) .sheet-heading > .sheet-close:focus-visible {
+  outline: 2px solid var(--sd-accent);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+#sheet[data-sheet-variant="theme-two-stats-detail"] .sheet-heading,
+#sheet:has(> #sheet-content > .stats-detail-panel) .sheet-heading {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .65rem;
+  min-block-size: 0;
+  padding: 1.05rem 1.125rem .6rem 1.15rem;
+  background: transparent;
+}
+
+#sheet[data-sheet-variant="theme-two-stats-detail"] .sheet-heading::before,
+#sheet:has(> #sheet-content > .stats-detail-panel) .sheet-heading::before {
+  content: none;
+}
+
+#sheet[data-sheet-variant="theme-two-stats-detail"] #sheet-title,
+#sheet:has(> #sheet-content > .stats-detail-panel) #sheet-title {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  min-inline-size: 0;
+  color: var(--sd-ink);
+  font-size: clamp(1.05rem, 4.85vw, 1.2rem);
+  font-weight: 740;
+  line-height: 1.26;
+  letter-spacing: -.015em;
+  overflow-wrap: anywhere;
+}
+
+.stats-detail-title-badge {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 2.05rem;
+  block-size: 2.05rem;
+  border-radius: 50%;
+  background: #efe6d8 !important;
+  overflow: hidden;
+}
+
+#sheet[data-sheet-variant="theme-two-stats-detail"] .sheet-heading > .sheet-close,
+#sheet:has(> #sheet-content > .stats-detail-panel) .sheet-heading > .sheet-close {
+  position: relative;
+  inset: auto;
+  flex: none;
+  inline-size: 1.8rem;
+  block-size: 1.8rem;
+  min-inline-size: 0;
+  min-block-size: 0;
+  margin: 0;
+  background: #f0e8d8;
+  color: #6f5542;
+  font-size: 1.2rem;
+}
+
+#sheet[data-sheet-variant="theme-two-stats-detail"] .sheet-heading > .sheet-close::before,
+#sheet:has(> #sheet-content > .stats-detail-panel) .sheet-heading > .sheet-close::before {
+  inset: -.5rem;
+}
+
+#sheet[data-sheet-variant="theme-two-stats-detail"] .sheet-heading > .sheet-close:active:not(:disabled),
+#sheet:has(> #sheet-content > .stats-detail-panel) .sheet-heading > .sheet-close:active:not(:disabled) {
+  background: #e4d8c3;
+}
+
+#sheet[data-sheet-variant="theme-two-stats-detail"] > #sheet-content,
+#sheet:has(> #sheet-content > .stats-detail-panel) > #sheet-content {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-block-size: 0;
+  overflow: hidden;
+  padding: .15rem 1.125rem 1.15rem;
+}
+
+#sheet[data-sheet-variant="theme-two-stats-detail"] > #sheet-content > .sheet-copy {
+  margin: 0;
+  padding: .85rem .25rem;
+  color: var(--sd-muted);
+  text-align: center;
+}
+
+#sheet[data-sheet-variant="theme-two-stats-detail"] .load-more-records[data-retry-stats] {
+  margin: .65rem auto 0;
+  background: #f4e4d3;
+  color: #6a4129;
+  font-weight: 650;
+}
+
+.stats-detail-panel {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  min-block-size: 0;
+  gap: .7rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.stats-detail-summary {
+  flex: none;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .25rem .75rem;
+  padding: .62rem .85rem;
+  border: 1px solid #eadccf;
+  border-radius: 15px;
+  background: #f4ebe0;
+}
+
+.stats-detail-period {
+  color: var(--sd-muted);
+  font-size: .83rem;
+  font-weight: 560;
+}
+
+.stats-detail-total {
+  color: var(--sd-expense);
+  font-size: .9rem;
+  font-weight: 700;
+}
+
+.stats-detail-total b {
+  font-size: 1.04rem;
+  font-weight: 780;
+  letter-spacing: -.01em;
+}
+
+.stats-detail-panel[data-type="income"] .stats-detail-total {
+  color: var(--sd-income);
+}
+
+.stats-detail-scroll {
+  display: flex;
+  flex-direction: column;
+  gap: .68rem;
+  flex: 1 1 auto;
+  min-block-size: 0;
+  border-radius: var(--hm-r-lg);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #d8c9b6 transparent;
+}
+
+.stats-detail-list {
+  flex: none;
+  display: grid;
+  border: 1px solid var(--sd-line);
+  border-radius: var(--hm-r-lg);
+  background: var(--sd-card);
+  box-shadow: 0 .18rem .5rem -.32rem rgb(82 50 31 / .13);
+  overflow: hidden;
+}
+
+#sheet .stats-detail-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 2.38rem minmax(0, 1fr) auto .75rem;
+  align-items: center;
+  gap: .65rem;
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 3.9rem;
+  margin: 0;
+  padding: .68rem .88rem;
+  border: 0;
+  background: transparent;
+  color: var(--sd-ink);
+  text-align: start;
+}
+
+#sheet .stats-detail-row + .stats-detail-row::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 3.9rem .88rem;
+  border-block-start: 1px solid #efe4d6;
+  pointer-events: none;
+}
+
+#sheet .stats-detail-row:active:not(:disabled) {
+  background: #f8f0e5;
+  filter: none;
+}
+
+#sheet .stats-detail-row > .category-icon {
+  display: grid;
+  place-items: center;
+  inline-size: 2.38rem;
+  block-size: 2.38rem;
+  flex: none;
+  margin: 0;
+  border: 1px solid #eadbc9;
+  border-radius: 50%;
+  background: #f6ede2 !important;
+  color: #6b5340;
+  font-size: .98rem;
+  box-shadow: none;
+  overflow: hidden;
+}
+
+#sheet .stats-detail-row > .category-icon.merchant-icon {
+  padding: .22rem;
+  background: #fffdf9 !important;
+}
+
+.stats-detail-copy {
+  display: grid;
+  gap: .18rem;
+  min-inline-size: 0;
+}
+
+#sheet .stats-detail-copy b {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+  color: var(--sd-ink);
+  font-size: .95rem;
+  font-weight: 700;
+  line-height: 1.26;
+}
+
+#sheet .stats-detail-copy small {
+  margin: 0;
+  color: var(--sd-muted);
+  font-size: .76rem;
+  line-height: 1.3;
+}
+
+#sheet .stats-detail-amount {
+  color: var(--sd-ink);
+  font-size: .96rem;
+  font-weight: 740;
+  white-space: nowrap;
+  text-align: end;
+}
+
+.stats-detail-panel[data-type="income"] .stats-detail-amount {
+  color: var(--sd-income);
+}
+
+.stats-detail-arrow.budget-icon {
+  inline-size: .75rem;
+  block-size: .75rem;
+  color: #9a8572;
+}
+
+#sheet .stats-detail-more {
+  flex: none;
+  align-self: center;
+  min-block-size: 2.55rem;
+  margin: 0 auto;
+  padding: .4rem 1.2rem;
+  border: 0;
+  border-radius: var(--hm-r-pill);
+  background: #f4e4d3;
+  color: #6a4129;
+  font-size: .84rem;
+  font-weight: 650;
+}
+
+#sheet .stats-detail-more:active:not(:disabled) {
+  background: #ebd5be;
+  filter: none;
+}
+
+.stats-detail-empty {
+  padding: .95rem 1rem;
+  border: 1px dashed #dfd2be;
+  border-radius: var(--hm-r-lg);
+  background: #f5eee1;
+  text-align: center;
+}
+
+.stats-detail-empty .sheet-copy {
+  margin: 0;
+  color: var(--sd-muted);
+  font-size: .86rem;
+}
+
+@media (max-width: 21.5rem) {
+  #sheet[open][data-sheet-variant="theme-two-stats-detail"] .sheet-heading,
+  #sheet[open]:has(> #sheet-content > .stats-detail-panel) .sheet-heading {
+    padding-inline: .95rem .9rem;
+  }
+  #sheet[data-sheet-variant="theme-two-stats-detail"] > #sheet-content,
+  #sheet:has(> #sheet-content > .stats-detail-panel) > #sheet-content {
+    padding-inline: .88rem;
+  }
+  #sheet .stats-detail-row {
+    grid-template-columns: 2.12rem minmax(0, 1fr) auto .68rem;
+    gap: .48rem;
+    padding-inline: .72rem;
+  }
+  #sheet .stats-detail-row + .stats-detail-row::before {
+    inset-inline: 3.32rem .72rem;
+  }
+  #sheet .stats-detail-row > .category-icon {
+    inline-size: 2.12rem;
+    block-size: 2.12rem;
+  }
+}
+
+.large-text #sheet .stats-detail-row {
+  grid-template-columns: 2.2rem minmax(0, 1fr) .75rem;
+  grid-template-areas:
+    "icon copy arrow"
+    "icon amount arrow";
+  row-gap: .24rem;
+}
+
+.large-text #sheet .stats-detail-row > .category-icon { grid-area: icon; }
+.large-text .stats-detail-copy { grid-area: copy; }
+.large-text #sheet .stats-detail-amount {
+  grid-area: amount;
+  justify-self: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.large-text .stats-detail-arrow { grid-area: arrow; }

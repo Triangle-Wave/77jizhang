@@ -7,6 +7,8 @@ import net.ankio.ledger.LedgerApp
 import net.ankio.ledger.ocr.RecognitionException
 import net.ankio.ledger.core.Source
 import net.ankio.ledger.data.IngestResult
+import net.ankio.ledger.data.LedgerRecord
+import net.ankio.ledger.data.isWechatPaymentDraft
 
 /** Disk-backed images, bounded pending count, one model call at a time. Acquisition has its own lock. */
 class PaymentRecognitionQueue(private val app:LedgerApp,
@@ -19,7 +21,9 @@ class PaymentRecognitionQueue(private val app:LedgerApp,
     @Synchronized fun size()=jobs.size
 
     @Synchronized fun enqueue(id:Long,pkg:String,automatic:Boolean,
-        factory:()->CaptureProcessor={CaptureProcessor(app)},feedback:(String,Boolean)->Unit={message,loading->deliver(id,message,loading)}):Boolean {
+        factory:()->CaptureProcessor={CaptureProcessor(app)},
+        onWechatReview: suspend (LedgerRecord) -> Boolean = { false },
+        feedback:(String,Boolean)->Unit={message,loading->deliver(id,message,loading)}):Boolean {
         if(jobs.containsKey(id))return true
         if(!hasCapacity())return false
         val epoch=if(automatic)app.channels.automaticGeneration(pkg) else app.channels.generation(ChannelSettings.Channel.OCR)
@@ -37,6 +41,8 @@ class PaymentRecognitionQueue(private val app:LedgerApp,
                     feedback("正在识别…",true)
                     val result=factory().processPrepared(image,Source.OCR,pkg,id,::allowed)
                     if(allowed()) {
+                        if (result is IngestResult.Saved && result.needsWechatConfirmation &&
+                            onWechatReview(result.record)) return@withPermit
                         var message=completedMessage(id,result)
                         if(message.startsWith("已记账 ¥") && app.tasks.recordId(id)?.let { app.captureHealth.successful(it,pkg) }!=true)
                             message="账单已移除，未新增记账"
@@ -69,6 +75,8 @@ class PaymentRecognitionQueue(private val app:LedgerApp,
             val linked=app.tasks.recordId(id)
             val record=linked?.let(app.store::get)
             when {
+                result == IngestResult.DuplicateSkipped && app.tasks.message(id) == "已跳过重复识别" -> "已跳过重复识别"
+                record?.isWechatPaymentDraft == true -> "请确认微信支付账单"
                 record==null || result is IngestResult.Saved && result.record.id!=linked -> "账单已移除，未新增记账"
                 record.state==net.ankio.ledger.core.RecordState.REVIEW -> "金额待核对，请打开账单"
                 record.state!=net.ankio.ledger.core.RecordState.POSTED || record.bill.amountCents==null -> "账单未入账，请重试"

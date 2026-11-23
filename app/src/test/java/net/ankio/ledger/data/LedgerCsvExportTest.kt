@@ -149,6 +149,62 @@ class LedgerCsvExportTest {
         catch (_: IllegalArgumentException) { }
     }
 
+    @Test fun scopedSelectionAndBookColumnPreserveQianjiAndRoundTripGeneralImport() {
+        val travelUid = "22222222-3333-4444-8555-666666666666"
+        val rDefault = record(3500, january, Direction.EXPENSE).copy(
+            uid = "11111111-1111-4111-8111-111111111111",
+            bookUid = null,
+        )
+        val rTravel = record(18800, march, Direction.EXPENSE).copy(
+            uid = "33333333-3333-4333-8333-333333333333",
+            bookUid = travelUid,
+        )
+        val all = listOf(rDefault, rTravel)
+
+        val currentDefault = LedgerCsvExport.selectRecordsForScope(all, LedgerCsvExport.Scope.CURRENT, null)
+        assertEquals(listOf(rDefault), currentDefault)
+        val currentTravel = LedgerCsvExport.selectRecordsForScope(all, LedgerCsvExport.Scope.CURRENT, travelUid.uppercase())
+        assertEquals(listOf(rTravel), currentTravel)
+        val mergedAll = LedgerCsvExport.selectRecordsForScope(all, LedgerCsvExport.Scope.ALL, travelUid)
+        assertEquals(all, mergedAll)
+
+        val generalOut = ByteArrayOutputStream()
+        assertEquals(
+            2,
+            LedgerCsvExport.write(
+                mergedAll,
+                LedgerCsvExport.Format.GENERAL,
+                generalOut,
+                mapOf(travelUid to "北海道旅行"),
+            ),
+        )
+        val generalRows = parse(generalOut.toByteArray())
+        assertEquals("账本", generalRows[0].last())
+        assertEquals("日常账本", generalRows[0].zip(generalRows[1]).toMap()["账本"])
+        assertEquals("北海道旅行", generalRows[0].zip(generalRows[2]).toMap()["账本"])
+
+        // Round-trip import of the newly exported 20-column GENERAL CSV must succeed cleanly
+        val importedDoc = LedgerCsvImport.read(generalOut.toByteArray().inputStream())
+        assertEquals("77记账通用 CSV", importedDoc.format)
+        assertTrue(importedDoc.errors.isEmpty())
+        assertEquals(2, importedDoc.records.size)
+
+        // QIANJI export must keep its strict 13-column official header without adding extra columns
+        val qianjiOut = ByteArrayOutputStream()
+        assertEquals(
+            2,
+            LedgerCsvExport.write(
+                mergedAll,
+                LedgerCsvExport.Format.QIANJI,
+                qianjiOut,
+                mapOf(travelUid to "北海道旅行"),
+            ),
+        )
+        val qianjiRows = parse(qianjiOut.toByteArray())
+        assertEquals(13, qianjiRows[0].size)
+        assertFalse(qianjiRows[0].contains("账本"))
+    }
+
     /** Independent RFC 4180 state machine: does not share serialization logic with production. */
     private fun parse(bytes: ByteArray): List<List<String>> {
         val text = String(bytes, Charsets.UTF_8).removePrefix("\uFEFF")

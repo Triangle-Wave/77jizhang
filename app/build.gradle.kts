@@ -1,9 +1,18 @@
 import org.gradle.api.tasks.PathSensitivity
+import java.util.Properties
 
 plugins { id("com.android.application"); kotlin("android") }
 
 val ledgerAbi = providers.gradleProperty("ledgerAbi").getOrElse("arm64-v8a")
 require(ledgerAbi in listOf("arm64-v8a", "x86_64")) { "Unsupported ledger ABI" }
+val ledgerCloudProperties = Properties().apply {
+    val file = rootProject.file("backend/.env")
+    if (file.exists()) file.inputStream().use(::load)
+}
+fun cloudValue(property: String, environment: String) = providers.gradleProperty(property)
+    .orElse(providers.environmentVariable(environment)).getOrElse(ledgerCloudProperties.getProperty(environment, ""))
+val ledgerCloudUrl = cloudValue("ledgerSupabaseUrl", "SUPABASE_PUBLIC_URL")
+val ledgerCloudKey = cloudValue("ledgerSupabaseAnonKey", "ANON_KEY")
 
 val webProtectionDirectory = rootProject.layout.projectDirectory.dir("tools/web-protection")
 val installReleaseWebTools by tasks.registering(Exec::class) {
@@ -56,10 +65,12 @@ android {
         applicationId = "net.ankio.ledger"
         minSdk = 30
         targetSdk = 36
-        versionCode = 91
-        versionName = "0.5.85-v6"
+        versionCode = 92
+        versionName = "0.6.0-v6"
         buildConfigField("String", "LOCAL_OCR_ENGINE", "\"paddle-v6-tiny\"")
         buildConfigField("String", "LOCAL_OCR_LABEL", "\"PaddleOCR V6 Tiny\"")
+        buildConfigField("String", "SUPABASE_URL", "\"${ledgerCloudUrl}\"")
+        buildConfigField("String", "SUPABASE_ANON_KEY", "\"${ledgerCloudKey}\"")
         testInstrumentationRunner = providers.gradleProperty("ledgerTestRunner").getOrElse("androidx.test.runner.AndroidJUnitRunner")
         ndk { abiFilters += ledgerAbi }
     }

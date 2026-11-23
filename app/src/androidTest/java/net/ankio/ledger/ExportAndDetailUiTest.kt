@@ -62,7 +62,7 @@ class ExportAndDetailUiTest {
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->
                 val web=WebUiProbe(scenario);web.ready();web.run("openRecord(${saved.id})")
                 web.await("recordPanelOpen && draft?.id===${saved.id}")
-                web.run("document.querySelector('#merchant').value='未保存商户';document.querySelector('#note').value='未保存备注'")
+                web.run("document.querySelector('#record-page-edit').click();document.querySelector('#merchant').value='未保存商户';document.querySelector('#note').value='未保存备注'")
                 val db=app.store.writableDatabase
                 db.execSQL("INSERT INTO capture_history(record_id,sequence,at,kind,amount,refunded,raw_text,refund_mode) VALUES(?,2,?,'payment_supplement',2250,0,'more','cumulative')",arrayOf(saved.id,at+1))
                 app.changed()

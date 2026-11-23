@@ -45,7 +45,11 @@ object DuplicateDetector {
     fun identityScope(capture:Capture):String? = provider(capture.origin) ?: imageProvider(capture) ?:
         capture.origin.substringAfter(':').takeIf { capture.source in imageSources && CapturePrivacy.manualPackageAllowed(it) }?.let { "app:$it" }
     private fun genericMerchant(value: String) = normalizedMerchant(value).let {
-        it.isBlank() || it in setOf("未知商户", "其他", "微信支付", "微信支出", "微信收入", "支付宝", "支付宝支出", "支付宝收入")
+        it.isBlank() || it in setOf(
+            "未知商户", "其他", "微信支付", "微信支出", "微信收入", "微信收款", "微信红包",
+            "支付宝", "支付宝支出", "支付宝收入", "支付宝收款",
+            "云闪付支出", "京东购物", "美团消费", "拼多多购物", "淘宝支出",
+        )
     }
 
     private fun normalizedMerchant(value: String): String = normalize(value).lowercase()

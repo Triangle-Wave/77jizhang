@@ -23,6 +23,11 @@ class ChannelSettings(private val context: Context) {
     enum class Channel(val key: String) { OCR("ocr"), PAGE("page"), SMS("sms"), NOTIFICATION("notification"); val capture get()=this==OCR }
     private val automaticGenerations=java.util.concurrent.ConcurrentHashMap<String,Long>()
     fun captureEnabled()=enabled(Channel.OCR) || automaticEnabled()
+    fun pausedByMissingPermission()=preferences.getBoolean("paused_missing_perm",false)
+    fun capturePermissionLost()=(captureEnabled() || pausedByMissingPermission()) && !permitted(Channel.OCR)
+    @Synchronized fun clearPausedByMissingPermission() {
+        if(pausedByMissingPermission()) preferences.edit().putBoolean("paused_missing_perm",false).apply()
+    }
     fun automaticEnabled()=preferences.getBoolean("automatic_enabled",false)
     fun selectedAutoPackages():Set<String> = preferences.getStringSet("auto_apps_v1",emptySet()).orEmpty().toSet()
         .intersect(net.ankio.ledger.core.PaymentApps.entries.map { it.packageName }.toSet())
@@ -33,20 +38,24 @@ class ChannelSettings(private val context: Context) {
         if(!automaticEnabled())selectedAutoPackages().filter { it!=packageName }.forEach { setAutoPackage(it,false) }
         setAutoPackage(packageName,true)
         setAutomaticEnabled(true)
+        clearPausedByMissingPermission()
     }
     @Synchronized fun pauseForMissingPermission() {
-        set(Channel.OCR,false)
-        setAutomaticEnabled(false)
+        preferences.edit().putBoolean("paused_missing_perm",true).apply()
+        set(Channel.OCR,false, clearPaused = false)
+        setAutomaticEnabled(false, clearPaused = false)
         selectedAutoPackages().forEach { setAutoPackage(it,false) }
     }
     fun automaticGeneration(packageName:String)=automaticGenerations[packageName]?:0L
-    @Synchronized fun setAutomaticEnabled(enabled:Boolean) {
+    @Synchronized fun setAutomaticEnabled(enabled:Boolean, clearPaused:Boolean = true) {
+        if(clearPaused) clearPausedByMissingPermission()
         if(enabled==automaticEnabled())return
         net.ankio.ledger.core.PaymentApps.entries.forEach { automaticGenerations[it.packageName]=automaticGeneration(it.packageName)+1 }
         preferences.edit().putBoolean("automatic_enabled",enabled).apply()
     }
     @Synchronized fun setAutoPackage(packageName:String,enabled:Boolean) {
         require(net.ankio.ledger.core.PaymentApps.entries.any { it.packageName==packageName })
+        if(enabled) clearPausedByMissingPermission()
         val selected=selectedAutoPackages().toMutableSet()
         if((packageName in selected)==enabled)return
         if(enabled)selected.add(packageName) else selected.remove(packageName)
@@ -55,13 +64,18 @@ class ChannelSettings(private val context: Context) {
     }
     fun wechatAutoConsented()="com.tencent.mm" in selectedAutoPackages() && automaticEnabled()
     fun wechatAutoEnabled()=autoAllowed("com.tencent.mm")
+    fun incomeAutoCaptureEnabled(): Boolean = preferences.getBoolean("income_auto_capture", true)
+    @Synchronized fun setIncomeAutoCaptureEnabled(enabled: Boolean) {
+        preferences.edit().putBoolean("income_auto_capture", enabled).apply()
+    }
     @Synchronized fun setWechatAuto(enabled:Boolean) {
         setAutoPackage("com.tencent.mm",enabled)
         setAutomaticEnabled(enabled)
     }
     fun enabled(channel: Channel): Boolean = channel == Channel.OCR && preferences.getBoolean(channel.key, false)
-    @Synchronized fun set(channel: Channel, enabled: Boolean) {
+    @Synchronized fun set(channel: Channel, enabled: Boolean, clearPaused: Boolean = true) {
         if(channel!=Channel.OCR) { preferences.edit().remove(channel.key).apply();return }
+        if(clearPaused) clearPausedByMissingPermission()
         generations[channel] = generation(channel) + 1
         preferences.edit().putBoolean(channel.key, enabled).apply()
         (context.applicationContext as? net.ankio.ledger.LedgerApp)?.executionLog?.event(channel.key,"switch",if(enabled)"enabled" else "disabled")

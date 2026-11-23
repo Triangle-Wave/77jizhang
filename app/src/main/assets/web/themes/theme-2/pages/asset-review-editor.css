@@ -1,0 +1,188 @@
+#asset-review-progress {
+  justify-self: end;
+  padding-inline: .45rem;
+  font-size: .86rem;
+  font-variant-numeric: tabular-nums;
+}
+.asset-review-bank-choice {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: .35rem;
+}
+.asset-review-bank-choice select { inline-size: auto; max-inline-size: 100%; }
+.asset-review-bank-choice .account-bank-logo { inline-size: 1.12rem; block-size: 1.12rem; }
+
+#asset-review-source {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .55rem;
+  inline-size: 100%;
+  padding: 0 0 .65rem;
+  margin-block-end: .6rem;
+  border-block-end: 1px solid var(--account-editor-line);
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font-size: .9rem;
+  text-align: start;
+}
+#asset-review-photo {
+  display: block;
+  inline-size: clamp(3rem, 16vw, 4.5rem);
+  aspect-ratio: 1;
+  border: 1px solid var(--account-editor-line);
+  border-radius: .63rem;
+  object-fit: cover;
+  object-position: top;
+}
+.asset-review-source-link, #asset-review-next {
+  display: inline-flex;
+  align-items: center;
+  gap: .3em;
+  color: var(--account-editor-muted);
+}
+.asset-review-source-link .budget-icon, #asset-review-next .budget-icon {
+  flex: none;
+  inline-size: .75em;
+  block-size: .75em;
+}
+.asset-review-money { align-items: center; }
+.asset-review-money input {
+  inline-size: min(calc(var(--account-amount-width, 4) * 1ch + .3ch), calc(100% - 1.85em));
+}
+.asset-review-money input:placeholder-shown {
+  inline-size: min(6em, calc(100% - 2em));
+  font-size: .68em;
+}
+.asset-review-amount-pencil {
+  display: grid;
+  place-items: center;
+  min-inline-size: 1.15em;
+  min-block-size: 2.75rem;
+  color: var(--account-editor-muted);
+  cursor: text;
+}
+.asset-review-amount-pencil i { font-size: .48em; }
+#asset-review-candidates { border: 0; min-inline-size: 0; margin: .3rem 0 0; padding: 0; }
+.asset-review-candidate {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .55rem;
+  min-block-size: 2.75rem;
+  font-size: .92rem;
+  cursor: pointer;
+}
+.asset-review-candidate + .asset-review-candidate { border-block-start: 1px solid var(--account-editor-line); }
+.asset-review-candidate b { font-weight: 560; font-variant-numeric: tabular-nums; }
+.asset-review-candidate input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.asset-review-selection {
+  display: grid;
+  place-items: center;
+  inline-size: 1.15em;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid var(--account-editor-muted);
+}
+.asset-review-selection i { font-size: .68em; visibility: hidden; }
+.asset-review-candidate input:checked + .asset-review-selection {
+  color: white;
+  background: var(--account-editor-accent, #b94d33);
+  border-color: var(--account-editor-accent, #b94d33);
+}
+.asset-review-candidate input:checked + .asset-review-selection i { visibility: visible; }
+.asset-review-candidate input:focus-visible + .asset-review-selection { outline: 2px solid var(--account-editor-accent, #b94d33); outline-offset: 2px; }
+
+.asset-review-footer { display: grid; gap: .2rem; }
+#asset-review-next {
+  justify-self: center;
+  justify-content: center;
+  min-block-size: 2.75rem;
+  padding: 0 .65rem;
+  background: transparent;
+  font-size: .88rem;
+}
+#asset-review-editor :is(#asset-review-next, #asset-review-source, #asset-review-bank-icon)[hidden] { display: none; }
+#asset-review-save:disabled { opacity: .48; box-shadow: none; }
+#sheet[data-sheet-variant="account-review"] {
+  inset: 0;
+  margin: auto;
+  inline-size: min(calc(100% - 1.5rem), 22.5rem);
+  block-size: fit-content;
+  max-block-size: calc(100% - 2rem);
+  border-radius: var(--hm-r-sheet);
+  background: #fcf8ef;
+  box-shadow: 0 .85rem 2.25rem -.65rem rgb(70 38 19 / .32);
+  overscroll-behavior: contain;
+}
+#sheet[data-sheet-variant="account-review"]::backdrop {
+  background: rgb(49 35 26 / .38);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+#sheet[data-sheet-variant="account-review"] .sheet-heading {
+  gap: .3rem;
+  min-block-size: 0;
+  padding: 1rem 1rem .4rem 1.15rem;
+  background: transparent;
+}
+#sheet[data-sheet-variant="account-review"] .sheet-heading::before { content: none; }
+#sheet[data-sheet-variant="account-review"] #sheet-title {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  color: var(--account-editor-ink);
+  font-size: 1.08rem;
+  font-weight: 740;
+}
+.asset-review-leave-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 2rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #f3e6d4;
+  color: #8b4d34;
+  font-size: .88rem;
+}
+#sheet[data-sheet-variant="account-review"] .sheet-heading > button[aria-label="关闭"] {
+  background: #f0e8d8;
+  color: #6f5542;
+}
+#sheet[data-sheet-variant="account-review"] #sheet-content { padding: 0 1.125rem 1.125rem; }
+#asset-review-leave-message {
+  margin: .23rem 0 0;
+  color: var(--account-editor-muted);
+  font-size: .88rem;
+  line-height: 1.5;
+}
+#sheet[data-sheet-variant="account-review"] .sheet-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .6rem;
+  margin-top: .95rem;
+}
+#sheet[data-sheet-variant="account-review"] .sheet-actions > button {
+  min-block-size: 2.75rem;
+  padding: .5rem .4rem;
+  border-radius: var(--hm-r-pill);
+  box-shadow: none;
+  text-shadow: none;
+  font-weight: 700;
+}
+#sheet[data-sheet-variant="account-review"] .sheet-actions > button:focus-visible {
+  outline-color: var(--account-editor-accent, #b94d33);
+}
+#sheet[data-sheet-variant="account-review"] #asset-review-discard {
+  background: #f0e8d8;
+  color: #a63826;
+}
+#sheet[data-sheet-variant="account-review"] .sheet-actions .primary {
+  background: #b94d33;
+  color: #fff;
+  box-shadow: 0 .42rem .75rem -.35rem rgb(185 77 51 / .55);
+}

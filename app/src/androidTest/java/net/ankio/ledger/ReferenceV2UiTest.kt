@@ -28,12 +28,12 @@ class ReferenceV2UiTest {
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->
                 val web = WebUiProbe(scenario)
                 web.ready()
-                web.run("document.querySelector('[aria-label=\"添加记账\"]').click()")
-                web.await("document.querySelector('#manual').classList.contains('mobile-active')")
-                web.run("document.querySelector('#manual-type [data-type=\"expense\"]').click();document.querySelector('#category-grid [data-category=\"交通\"]').click();document.querySelector('#manual-amount').value='12.34';document.querySelector('#manual-note').value=${quote(prefix + " 支出")};document.querySelector('#manual-note').dispatchEvent(new Event('input',{bubbles:true}))")
+                web.run("go('ledger');document.querySelector('[aria-label=\"添加记账\"]').click()")
+                web.await("!document.querySelector('#manual-panel').hidden")
+                web.run("document.querySelector('#manual-type [data-type=\"expense\"]').click();document.querySelector('#category-grid [data-manual-category=\"交通\"]').click();document.querySelector('#manual-amount').value='12.34';document.querySelector('#manual-note').value=${quote(prefix + " 支出")};document.querySelector('#manual-note').dispatchEvent(new Event('input',{bubbles:true}))")
                 scenario.recreate()
                 web.ready()
-                web.await("document.querySelector('#manual').classList.contains('mobile-active') && document.querySelector('#manual-amount').value==='12.34' && document.querySelector('#manual-note').value===${quote(prefix + " 支出")} && document.querySelector('#category-grid [data-category=\"交通\"]').classList.contains('active')")
+                web.await("!document.querySelector('#manual-panel').hidden && document.querySelector('#manual-amount').value==='12.34' && document.querySelector('#manual-note').value===${quote(prefix + " 支出")} && document.querySelector('#category-grid [data-manual-category=\"交通\"]').classList.contains('active')")
                 web.run("document.querySelector('#manual-form').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}))")
                 web.await("document.querySelector('#ledger').classList.contains('mobile-active') && JSON.parse(LedgerNative.snapshot()).records.some(r=>r.note===${quote(prefix + " 支出")}&&r.amountCents===1234&&r.direction==='EXPENSE'&&r.category==='交通'&&r.source==='MANUAL')")
                 web.run("document.querySelector('[aria-label=\"添加记账\"]').click();document.querySelector('#manual-type [data-type=\"income\"]').click();document.querySelector('#manual-amount').value='56.78';document.querySelector('#manual-note').value=${quote(prefix + " 收入")};document.querySelector('#manual-form').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}))")
@@ -48,7 +48,7 @@ class ReferenceV2UiTest {
         } finally { cleanupRecords(prefix) }
     }
 
-    @Test fun statisticsUsesActualSelectedMonthRecordsForTotalsCountAndBothFilters() {
+    @Test fun statisticsUsesSelectedMonthForAllThreeTotalsAndIndependentCategoryFilter() {
         val prefix = "V2-${UUID.randomUUID()}"
         val time = LocalDateTime.of(2097, 7, 15, 12, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
         val created = listOf(
@@ -60,23 +60,27 @@ class ReferenceV2UiTest {
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->
                 val web = WebUiProbe(scenario)
                 web.ready()
-                web.run("document.querySelector('#month').click();document.querySelector('#month-picker').value='2097-07';document.querySelector('#month-apply').click();document.querySelector('#ledger .bottom-nav button:nth-child(2)').click()")
+                web.run("document.querySelector('#month').click();document.querySelector('#month-picker').value='2097-07';document.querySelector('#month-apply').click();document.querySelector('#ledger-stats').click()")
                 web.await("document.querySelector('#stats').classList.contains('mobile-active') && document.querySelector('#stats-month').textContent.includes('2097年7月')")
-                // Older Android WebViews ignore CSS inset; the ring hole and center must still fill their boxes.
-                web.await("(()=>{const donut=document.querySelector('#donut').getBoundingClientRect(),center=document.querySelector('.donut-center').getBoundingClientRect(),hole=getComputedStyle(document.querySelector('#donut'),':before');return Math.abs(center.width-donut.width)<1 && Math.abs(center.height-donut.height)<1 && parseFloat(hole.width)>100 && parseFloat(hole.height)>100})()")
+                web.await("Array.from(document.querySelectorAll('#stats-leaf-tabs button')).filter(b=>b.getBoundingClientRect().height>0).map(b=>b.dataset.filter).join(',')==='expense,income,all'")
                 val current = app.store.all().filter { it.state.name == "POSTED" && it.bill.occurredAt.let { at -> java.time.Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()).let { d -> d.year==2097 && d.monthValue==7 } } }
-                for ((type, direction) in listOf("expense" to Direction.EXPENSE, "income" to Direction.INCOME)) {
-                    val list = current.filter { it.bill.direction == direction }
+                val displayedTotal = "document.querySelector('#stats-total').innerText.replace(/[¥￥\\s]/g,'')"
+                for ((type, direction) in listOf("expense" to Direction.EXPENSE, "income" to Direction.INCOME, "all" to null)) {
+                    val list = current.filter { direction == null || it.bill.direction == direction }
                     val total = list.sumOf { it.bill.amountCents ?: 0 }
-                    web.run("document.querySelector('#stats-type [data-type=\"$type\"]').click()")
-                    web.await("document.querySelector('#stats-total').textContent.includes(${quote(money(total))}) && document.querySelector('#stats-count').textContent===${quote("共 ${list.size} 笔")}")
-                    for ((category, group) in list.groupBy { it.bill.category }) {
-                        web.await("Array.from(document.querySelectorAll('#ranking .ranking-row')).some(row=>row.textContent.includes(${quote(category)})&&row.textContent.includes(${quote(money(group.sumOf { it.bill.amountCents ?: 0 }))}))")
+                    val tab = "document.querySelector('#stats-leaf-tabs [data-filter=\"$type\"]')"
+                    web.run("$tab.click()")
+                    web.await("$tab.getAttribute('aria-pressed')==='true' && $displayedTotal===${quote(money(total))}")
+                    if (direction != null) {
+                        for (row in created.filter { it.bill.direction == direction }) {
+                            web.await("document.querySelector('#ranking [data-stats-record=\"${row.id}\"] .stats-entry-amount')?.innerText.replace(/[¥￥\\s]/g,'')===${quote(money(row.bill.amountCents!!))}")
+                        }
                     }
-                    web.await("document.querySelector('#ranking-type [data-type=\"$type\"]').classList.contains('active')")
                 }
-                web.run("document.querySelector('#ranking-type [data-type=\"expense\"]').click()")
-                web.await("document.querySelector('#ranking-type [data-type=\"expense\"]').classList.contains('active') && document.querySelector('#ranking').textContent.includes('餐饮')")
+                web.run("document.querySelector('#stats-category-filter').click()")
+                web.await("document.querySelector('#sheet').open")
+                web.run("document.querySelector('#sheet [data-ranking-type=\"expense\"]').click()")
+                web.await("!document.querySelector('#sheet').open && document.querySelector('#ranking [data-ranking-category=\"餐饮\"]') && !document.querySelector('#ranking [data-ranking-category=\"其他收入\"]') && $displayedTotal===${quote(money(current.sumOf { it.bill.amountCents ?: 0 }))}")
                 scenario.recreate()
                 web.ready()
                 web.await("document.querySelector('#stats').classList.contains('mobile-active') && document.querySelector('#stats-month').textContent.includes('2097年7月')")
@@ -92,15 +96,15 @@ class ReferenceV2UiTest {
             val web = WebUiProbe(scenario)
             web.ready()
             try {
-                web.run("go('manual');document.querySelector('#manual-type [data-type=\"expense\"]').click();document.querySelector('#manage-category').click()")
+                web.run("beginManual();document.querySelector('#manual-type [data-type=\"expense\"]').click();document.querySelector('#manual-all').click();document.querySelector('#manage-category').click()")
                 web.await("document.querySelector('#new-category-name') && document.querySelector('#save-category')")
                 web.run("document.querySelector('#new-category-name').value=${quote(category)};document.querySelector('#save-category').click()")
                 web.await("JSON.parse(LedgerNative.snapshot()).customCategories.expense.includes(${quote(category)})")
                 web.run("closeSheet()")
                 scenario.recreate()
                 web.ready()
-                web.await("document.querySelector('#category-grid [data-category=\"$category\"]')")
-                web.run("document.querySelector('#category-grid [data-category=\"$category\"]').click();document.querySelector('#manual-amount').value='3.21';document.querySelector('#manual-note').value=${quote(prefix)};document.querySelector('#manual-form').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}))")
+                web.await("document.querySelector('#category-grid [data-manual-category=\"$category\"]')")
+                web.run("document.querySelector('#category-grid [data-manual-category=\"$category\"]').click();document.querySelector('#manual-amount').value='3.21';document.querySelector('#manual-note').value=${quote(prefix)};document.querySelector('#manual-form').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}))")
                 web.await("JSON.parse(LedgerNative.snapshot()).records.some(r=>r.note===${quote(prefix)}&&r.category===${quote(category)}&&r.amountCents===321)")
             } finally {
                 web.run("LedgerNative.deleteCategory(${quote(category)},'expense')")

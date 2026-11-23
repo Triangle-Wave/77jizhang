@@ -52,10 +52,11 @@ class RecognitionTasks(context:Context,private val name:String="recognition.db",
         put("source",source.name);put("origin",origin);put("created_at",System.currentTimeMillis())
         put("status","CAPTURING");put("message","正在获取账单截图")
     }).also { if(firstSessionTaskId==null)firstSessionTaskId=it }
-    @Synchronized fun update(id:Long,status:String,message:String,recordId:Long?=null):Boolean {
+    @Synchronized fun update(id:Long,status:String,message:String,recordId:Long?=null,unlinkRecord:Boolean=false):Boolean {
         require(status in STATUSES)
         val updated=writableDatabase.update("tasks",ContentValues().apply {
-            put("status",status);put("message",message.take(500));if(recordId!=null) put("record_id",recordId)
+            put("status",status);put("message",message.take(500))
+            if(unlinkRecord) putNull("record_id") else if(recordId!=null) put("record_id",recordId)
         },"id=?"+(if(status in setOf("FAILED","CANCELLED")) " AND status IN ('CAPTURING','QUEUED','RECOGNIZING')" else ""),arrayOf(id.toString()))==1
         if(updated) {
             screenshots.state(imageOwner(id),status)

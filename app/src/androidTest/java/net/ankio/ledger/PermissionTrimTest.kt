@@ -23,6 +23,8 @@ class PermissionTrimTest {
         val instrumentation=InstrumentationRegistry.getInstrumentation()
         val automation=instrumentation.getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES)
         val app=ApplicationProvider.getApplicationContext<LedgerApp>()
+        val notificationPermission=android.Manifest.permission.POST_NOTIFICATIONS
+        val notificationGrant=app.checkSelfPermission(notificationPermission)
         val resolver=app.contentResolver
         val services=Settings.Secure.getString(resolver,"enabled_accessibility_services")
         val enabled=Settings.Secure.getInt(resolver,"accessibility_enabled",0)
@@ -59,10 +61,11 @@ class PermissionTrimTest {
                 automation.performGlobalAction(1)
                 val requested=app.packageManager.getPackageInfo(app.packageName,PackageManager.GET_PERMISSIONS).requestedPermissions.orEmpty().toSet()
                 assertFalse("Recognition does not need an overlay",requested.contains("android.permission.SYSTEM_ALERT_WINDOW"))
-                assertFalse("Recognition does not need POST_NOTIFICATIONS",requested.contains("android.permission.POST_NOTIFICATIONS"))
+                assertEquals("Recognition does not request notification permission",notificationGrant,app.checkSelfPermission(notificationPermission))
                 assertFalse("No separate foreground service is needed",requested.contains("android.permission.FOREGROUND_SERVICE"))
                 assertFalse(requested.contains("android.permission.FOREGROUND_SERVICE_SPECIAL_USE"))
-                assertTrue("Recognition must not post notifications",app.getSystemService(NotificationManager::class.java).activeNotifications.isEmpty())
+                assertTrue("Recognition must not post notifications",app.getSystemService(NotificationManager::class.java).activeNotifications
+                    .none { it.notification.channelId!="savings_deadline" })
                 scenario.onActivity { it.permissionSetup.startAutomatic("com.tencent.mm") }
                 web.await("document.querySelector('#setup-title')?.textContent==='设置已就绪'")
                 val summary=web.text("document.querySelector('#detailContent').textContent")

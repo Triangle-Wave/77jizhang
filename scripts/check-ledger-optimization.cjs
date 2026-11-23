@@ -17,8 +17,8 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
     window.LedgerNative={
      snapshotFirst(month,query,direction,known){calls.snapshot++;const key=JSON.stringify([month,query,direction,fixtureRevision,fixtureTick]);if(known===key)return JSON.stringify({ok:true,unchanged:true});const all=rows(month,query,direction),head=all.slice(0,200);return JSON.stringify({...base(),records:head,viewKey:key,dataRevision:fixtureRevision,ledgerView:ledgerView(head,all.length>200)})},
      recordPage(month,query,direction,beforeAt,beforeId,revision){calls.page++;if(revision!==fixtureRevision)return JSON.stringify({ok:true,reset:true});const all=rows(month,query,direction).filter(r=>r.occurredAt<beforeAt||r.occurredAt===beforeAt&&r.id<beforeId),next=all.slice(0,200);return JSON.stringify({ok:true,records:next,dataRevision:fixtureRevision,ledgerView:ledgerView(next,all.length>200)})},
-     recordDetails(id){calls.details++;return JSON.stringify({ok:true,record:fixtureRows.find(r=>r.id===id),rawText:'',history:[]})},remember(){},
-     save(json){const values=JSON.parse(json),row=fixtureRows.find(r=>r.id===values.id);Object.assign(row,values,{amountCents:Math.round(Number(values.amount)*100)});fixtureRevision=String(Number(fixtureRevision)+1);return JSON.stringify({ok:true})},
+     recordDetails(id){calls.details++;return JSON.stringify({ok:true,record:fixtureRows.find(r=>r.id===id),rawText:'',history:[]})},cloudState(){return JSON.stringify({loggedIn:false})},remember(){},setHomeChrome(){},
+     save(json){const values=JSON.parse(json),row=fixtureRows.find(r=>r.id===values.id);Object.assign(row,values,{amountCents:Math.round(Number(values.amount)*100)});fixtureRevision=String(Number(fixtureRevision)+1);return JSON.stringify({ok:true,id:row.id})},
     };
    });
    const webRoot=process.env.LEDGER_WEB_ROOT||path.resolve(__dirname,'../app/src/main/assets/web');
@@ -26,6 +26,8 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
    assert.equal(await page.locator('[data-record]').count(),200,`Initial list failed: ${JSON.stringify(errors)}`);
    const refresh=await page.evaluate(()=>{let renders=0;const original=render;render=()=>{renders++;return original()};const start=performance.now();for(let i=0;i<20;i++)window.LedgerUI.event('refresh');render=original;return {renders,ms:performance.now()-start}});
    assert.equal(refresh.renders,0,'An unchanged native snapshot must not rebuild the list');
+   await page.evaluate(()=>go('ledger'));
+   await page.waitForFunction(()=>!document.querySelector('#ledger')?.inert&&document.querySelectorAll('.tab-live').length===1);
    await page.locator('#load-more-records').click();assert.equal(await page.locator('[data-record]').count(),400);
    await page.locator('#load-more-records').click();assert.equal(await page.locator('[data-record]').count(),450);
    assert.equal(await page.evaluate(()=>new Set(records.map(r=>r.id)).size),450,'Equal timestamps must not repeat rows');
@@ -41,35 +43,40 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
    await page.waitForFunction(()=>!document.querySelector('#record-panel')._morph);
    assert.equal(await page.evaluate(()=>calls.snapshot),before,'Opening a same-month detail must not reload the list');
    assert.equal(await page.evaluate(()=>calls.details),1);
-   assert.equal(await page.locator('#record-panel').getAttribute('aria-modal'),'true');
+   assert.equal(await page.locator('#record-panel').getAttribute('aria-modal'),null);
    for(let i=0;i<15;i++){await page.keyboard.press('Tab');assert(await page.evaluate(()=>document.querySelector('#record-panel').contains(document.activeElement)),'Focus must stay inside the record panel')}
+   await page.locator('#record-page-edit').click();
    await page.locator('#note').fill('修改但尚未保存');
    const restoredState=await page.evaluate(()=>JSON.parse(JSON.stringify(getState())));
-   await page.evaluate(()=>cancelEditor(true));await page.waitForFunction(()=>document.querySelector('#record-panel').hidden);
+   await page.evaluate(()=>{cancelEditor(true);cancelEditor(true)});await page.waitForFunction(()=>document.querySelector('#record-panel').hidden);
    await page.evaluate(state=>restoreState(state),restoredState);
    await page.waitForFunction(()=>!document.querySelector('#record-panel')._morph);
    assert.equal(await page.evaluate(()=>editorDirty()),true,'Restoring activity state must retain the unsaved baseline');
-   await page.locator('#record-panel .back').click();
+   await page.locator('#record-page-back').click();
    assert.equal(await page.locator('#sheet-title').textContent(),'保留这次修改？');
    await page.locator('#keep-editing').click();await page.waitForFunction(()=>!document.querySelector('#sheet').open);
    assert.equal(await page.locator('#note').inputValue(),'修改但尚未保存');
    await page.keyboard.press('Escape');await page.locator('#discard-edits').click();
+   await page.locator('#record-page-summary').waitFor({state:'visible'});
+   await page.locator('#record-page-back').click();
    await page.waitForFunction(()=>document.querySelector('#record-panel').hidden);
    assert(await page.evaluate(()=>document.activeElement.dataset.record==='450'&&!document.querySelector('.workspace').inert));
-   // Visible compact shapes keep larger invisible hit areas.
-   const hit=await page.evaluate(()=>{const e=document.querySelector('[data-filter="expense"]'),r=e.getBoundingClientRect();return document.elementFromPoint(r.x+r.width/2,r.y-4)?.closest('button')===e});
-   assert(hit,'The compact filter must accept taps beyond its visible 30px capsule');
+   // Folder-leaf tabs provide full >=44px touch targets directly.
+   await page.evaluate(()=>{document.querySelector('#ledger .ledger-scroll')?.scrollTo(0,0);window.scrollTo(0,0)});
+   const hit=await page.evaluate(()=>{const e=document.querySelector('#ledger [data-filter="expense"]'),r=e.getBoundingClientRect();return r.height>=44&&document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('button')===e});
+   assert(hit,'The ledger filter tab must maintain a >=44px hit target');
    await page.locator('[data-record="450"]').click();
-   await page.waitForFunction(()=>!document.querySelector('#record-panel')._morph);
+   await page.locator('#record-page-edit').click();
    await page.locator('#note').fill('已保存的修改');
-   await page.evaluate(()=>submitDraft());
-   await page.waitForFunction(()=>document.querySelector('#record-panel').hidden);
+   await page.locator('#record-page-save').click();
+   await page.locator('#record-page-summary').waitFor({state:'visible'});
    assert.equal(await page.evaluate(()=>fixtureRows.find(r=>r.id===450).note),'已保存的修改');
    assert.equal(await page.locator('#sheet').evaluate(e=>e.open),false,'A successful save must close without a discard prompt');
    for(const viewport of [{width:320,height:740},{width:740,height:393}]){
     await page.setViewportSize(viewport);await page.evaluate(()=>{go('settings');drawSettings()});
-    assert.equal(await page.locator('#settings .steps .step').count(),3,'The restored settings page keeps the original three-step guide');
-    assert(await page.locator('#settings .steps').isVisible());
+    await page.waitForFunction(()=>document.querySelectorAll('.tab-live').length===1);
+    assert.equal(await page.locator('#settings [role=switch]').count(),8,'Payment applications, positive income auto-capture, and shake have independent controls');
+    assert.equal(await page.locator('#settings .profile-tools > button').count(),7,'The seven settings and app tools remain reachable');
     assert.match(await page.locator('[data-channel-info="ocr"]').textContent(),/运行中/);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'Configured settings must not overflow horizontally');
     await page.evaluate(()=>window.LedgerUI.event('fontScale',1.5));

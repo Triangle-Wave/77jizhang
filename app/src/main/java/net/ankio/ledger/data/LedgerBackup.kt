@@ -72,15 +72,17 @@ object LedgerBackup {
     }
 
     /** Only newly imported UUIDs receive history; restoring must not overwrite later local edits. */
-    fun restore(store:LedgerStore,backup:ValidatedBackup,restoreMedia:(LedgerRecord)->Unit={ record ->
+    fun restore(store:LedgerStore,backup:ValidatedBackup,restorePlans:()->Unit={},restoreMedia:(LedgerRecord)->Unit={ record ->
         backup.histories[record.uid]?.let { store.restoreHistory(record.id,it) }
     }):Int=synchronized(store) {
         val old=store.activeRecordIdsByUid()
         val db=store.writableDatabase
         db.beginTransaction()
         try {
-            val count=store.merge(backup.records,backup.accounts,backup.categories)
+            val count=store.merge(backup.records,backup.accounts,backup.categories,createAccountBaselines=false)
             for((uid,id) in store.activeRecordIdsByUid())if(uid !in old)restoreMedia(requireNotNull(store.get(id)))
+            restorePlans()
+            store.ensureAccountBaselines()
             db.setTransactionSuccessful();count
         } catch(error:Throwable) {
             // ScreenshotStore uses a separate database. Release all imported owners while
@@ -110,6 +112,16 @@ object LedgerBackup {
             put("reliable", r.bill.reliable); put("timeExplicit", r.bill.timeExplicit)
             put("state", r.state.name); put("reason", r.reason)
             put("note", r.note)
+            if (r.bookUid != null) put("bookUid", r.bookUid)
+            if (r.reimburseStatus != "NONE") put("reimburseStatus", r.reimburseStatus)
+            if (r.excludeFromBudget) put("excludeFromBudget", true)
+            if (r.reimbursedAt != null) put("reimbursedAt", r.reimbursedAt)
+            if (!r.reimbursedNote.isNullOrBlank()) put("reimbursedNote", r.reimbursedNote)
+            if (!r.authorName.isNullOrBlank()) put("authorName", r.authorName)
+            if (r.splitMembers.isNotEmpty()) put("splitMembers", JSONArray(r.splitMembers))
+            if (r.sourceType != null) {
+                put("sourceType",r.sourceType); put("sourceRefId",r.sourceRefId); put("idempotencyKey",r.idempotencyKey)
+            }
             put("identities",JSONArray(TransactionIdentities.encode(r.identities)))
             r.bill.refund?.let { refund -> put("refund",JSONObject().put("provider",refund.provider)
                 .put("originalAmountCents",refund.originalAmountCents).put("refundedCents",refund.refundedCents)
@@ -120,7 +132,8 @@ object LedgerBackup {
             account.validate()
             accountArray.put(JSONObject().put("uid", account.uid).put("name", account.name)
                 .put("description", account.description).put("amountCents", account.amountCents)
-                .put("kind", account.kind).put("type", account.type.name))
+                .put("kind", account.kind).put("type", account.type.name)
+                .put("bucket", account.bucket.name))
         }
         val custom = JSONObject()
         Direction.entries.forEach { direction ->
@@ -182,12 +195,57 @@ object LedgerBackup {
             val state = RecordState.valueOf(text("state"))
             if(refund!=null)require(direction==Direction.EXPENSE && (state!=RecordState.POSTED || amount==refund.originalAmountCents-refund.refundedCents)) { "退款净额不一致" }
             require(state != RecordState.POSTED || amount != null && direction != null) { "已入账记录缺少金额或收支类型" }
+            val wishSource = if (obj.has("sourceType")) text("sourceType",40).also {
+                require(it=="WISH_FULFILL" && direction==Direction.EXPENSE) { "账单来源无效" }
+                UUID.fromString(text("sourceRefId",36)); UUID.fromString(text("idempotencyKey",36))
+            } else null
+            val bookUid = if (obj.has("bookUid") && !obj.isNull("bookUid")) {
+                text("bookUid", 36).trim().lowercase().also {
+                    require(Regex("^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$").matches(it)) { "所属账本标识无效" }
+                }
+            } else null
+            val reimburseStatus = if (obj.has("reimburseStatus") && !obj.isNull("reimburseStatus")) {
+                text("reimburseStatus", 16).also {
+                    require(it in setOf("NONE", "PENDING", "REIMBURSED")) { "报销状态无效" }
+                }
+            } else "NONE"
+            val excludeFromBudget = if (obj.has("excludeFromBudget") && !obj.isNull("excludeFromBudget")) {
+                bool("excludeFromBudget")
+            } else false
+            val reimbursedAt = if (obj.has("reimbursedAt") && !obj.isNull("reimbursedAt")) {
+                integer("reimbursedAt").also { require(it in 0..4_102_444_800_000L) { "核销时间无效" } }
+            } else null
+            val reimbursedNote = if (obj.has("reimbursedNote") && !obj.isNull("reimbursedNote")) {
+                text("reimbursedNote", 120)
+            } else null
+            val authorName = if (obj.has("authorName") && !obj.isNull("authorName")) {
+                text("authorName", 40)
+            } else null
+            val splitMembers = if (obj.has("splitMembers") && !obj.isNull("splitMembers")) {
+                val arr = obj.optJSONArray("splitMembers") ?: error("分摊成员格式无效")
+                require(arr.length() in 1..10) { "分摊成员数量无效" }
+                val memberPattern = Regex("^[A-Za-z0-9_]{1,32}$")
+                (0 until arr.length()).map { idx ->
+                    ((arr.get(idx) as? String) ?: error("分摊成员名称无效")).also {
+                        require(memberPattern.matches(it)) { "分摊成员名称无效" }
+                    }
+                }.distinct()
+            } else emptyList()
             LedgerRecord(uid = uid,
                 capture = Capture(Source.valueOf(text("source")), text("origin"), text("text", 32_768), positiveTime("receivedAt")),
                 bill = ParsedBill(amount, direction, text("merchant"), text("category"), positiveTime("occurredAt"),
                     if (obj.isNull("transactionId")) null else text("transactionId"), bool("reliable"), text("reason"), bool("timeExplicit"),refund),
                 state = state, reason = text("reason"), note = text("note", 500),
-                identities=obj.optJSONArray("identities")?.let { TransactionIdentities.decode(it.toString()) } ?: emptyList())
+                identities=obj.optJSONArray("identities")?.let { TransactionIdentities.decode(it.toString()) } ?: emptyList(),
+                sourceType=wishSource, sourceRefId=wishSource?.let { text("sourceRefId",36) },
+                idempotencyKey=wishSource?.let { text("idempotencyKey",36) },
+                bookUid=bookUid,
+                reimburseStatus=reimburseStatus,
+                excludeFromBudget=excludeFromBudget,
+                reimbursedAt=reimbursedAt,
+                reimbursedNote=reimbursedNote,
+                authorName=authorName,
+                splitMembers=splitMembers)
         }
         val settings = root.getJSONObject("channels")
         val channels = ChannelSettings.Channel.entries.associateWith { channel ->
@@ -204,9 +262,13 @@ object LedgerBackup {
                     ?: error("账户字段类型错误：$key")).also { require(it.length <= max) { "账户字段过长：$key" } }
                 val amount = obj.get("amountCents")
                 require(amount is Int || amount is Long) { "账户余额必须为整数分" }
+                val kind = text("kind", 16)
+                val type = AccountType.valueOf(text("type", 16))
+                val rawBucket = if (obj.has("bucket") && !obj.isNull("bucket")) text("bucket", 16) else null
+                val bucket = LedgerAccount.resolveBucket(rawBucket, kind, type)
                 val account = LedgerAccount(uid = text("uid", 36), name = text("name", 40),
                     description = text("description", 80), amountCents = (amount as Number).toLong(),
-                    kind = text("kind", 16), type = AccountType.valueOf(text("type", 16)))
+                    kind = kind, type = type, bucket = bucket)
                 account.validate()
                 require(accountUids.add(account.uid)) { "账户标识重复" }
                 account

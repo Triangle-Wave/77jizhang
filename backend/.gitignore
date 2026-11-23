@@ -1,0 +1,6 @@
+upstream/volumes/snippets/
+upstream/volumes/functions/
+upstream/volumes/db/data/
+upstream/volumes/storage/
+.env
+acceptance.private.json

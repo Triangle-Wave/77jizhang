@@ -327,4 +327,44 @@ class LocalOcrBillParserTest {
             assertEquals(now,result.occurredAt)
         }
     }
+
+    @Test fun newPaymentAppsAndLiveIncomeAutoCaptureWorkWithStrictSafeguards() {
+        val unionpay = LocalOcrBillParser.parse(
+            listOf(LocalOcrLine("云闪付支付成功"), LocalOcrLine("实付金额：¥42.80")),
+            900, 1800, now, livePaymentAt = now, expenseOnly = true, origin = "payment_auto:${PaymentApps.UNIONPAY}",
+        )!!
+        assertEquals(4280L, unionpay.amountCents)
+        assertEquals(Direction.EXPENSE, unionpay.direction)
+        assertEquals("云闪付支出", unionpay.merchant)
+
+        val jd = LocalOcrBillParser.parse(
+            listOf(LocalOcrLine("订单支付成功"), LocalOcrLine("实付金额：¥199.00")),
+            900, 1800, now, livePaymentAt = now, expenseOnly = true, origin = "payment_auto:${PaymentApps.JD}",
+        )!!
+        assertEquals(19900L, jd.amountCents)
+        assertEquals("京东购物", jd.merchant)
+
+        val liveWechatIncome = LocalOcrBillParser.parse(
+            listOf(line("已存入零钱", 320, 300, 260, 40), line("+88.00", 300, 420, 240, 88), line("微信红包", 360, 750, 180, 36)),
+            900, 1800, now, livePaymentAt = now, expenseOnly = true, origin = "payment_auto:${PaymentApps.WECHAT}", allowLiveIncome = true,
+        )!!
+        assertEquals(8800L, liveWechatIncome.amountCents)
+        assertEquals(Direction.INCOME, liveWechatIncome.direction)
+        assertEquals("微信红包", liveWechatIncome.merchant)
+        assertEquals("礼物", liveWechatIncome.category)
+
+        // Blocked when allowLiveIncome=false or inside historical bill detail
+        assertNull(
+            LocalOcrBillParser.parse(
+                listOf(LocalOcrLine("已存入零钱"), LocalOcrLine("+88.00")),
+                900, 1800, now, livePaymentAt = now, expenseOnly = true, origin = "payment_auto:${PaymentApps.WECHAT}", allowLiveIncome = false,
+            ),
+        )
+        assertNull(
+            LocalOcrBillParser.parse(
+                listOf(LocalOcrLine("账单详情"), LocalOcrLine("已存入零钱"), LocalOcrLine("+88.00")),
+                900, 1800, now, livePaymentAt = now, expenseOnly = true, origin = "payment_auto:${PaymentApps.WECHAT}", allowLiveIncome = true,
+            ),
+        )
+    }
 }

@@ -16,14 +16,14 @@ import org.junit.runner.RunWith
 class PaymentSettingsUiTest {
     private val app get()=ApplicationProvider.getApplicationContext<LedgerApp>()
 
-    @Test fun settingsShowTwoIndependentAppsAndOnlyThreePreferenceRows() {
+    @Test fun settingsShowTwoIndependentAppsAndFourBookTools() {
         val selected=app.channels.selectedAutoPackages();val enabled=app.channels.automaticEnabled()
         try {
             app.channels.setAutomaticEnabled(false)
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->
                 val web=WebUiProbe(scenario);web.ready();web.run("go('settings')")
-                web.await("document.querySelectorAll('[data-payment-app]').length===2 && document.querySelectorAll('.account-preferences>button').length===2 && !document.querySelector('#screenshot-storage') && !document.querySelector('#automatic-toggle')")
-                web.await("[...document.querySelectorAll('[data-payment-app]')].every(e=>e.getAttribute('aria-checked')==='false') && document.querySelectorAll('#settings .steps .step').length===3")
+                web.await("document.querySelectorAll('[data-payment-app]').length===2 && document.querySelectorAll('#settings .profile-tools>button').length===6 && !document.querySelector('#screenshot-storage') && !document.querySelector('#automatic-toggle')")
+                web.await("[...document.querySelectorAll('[data-payment-app]')].every(e=>e.getAttribute('aria-checked')==='false') && document.querySelector('[data-channel-info=ocr]') && !document.querySelector('#settings .steps')")
                 web.run("document.querySelector('#backup').click()")
                 web.await("document.querySelector('#export-backup') && document.querySelector('#restore-backup')")
                 web.run("closeSheet()")

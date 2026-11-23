@@ -10,7 +10,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
    await page.goto(pathToFileURL(path.resolve(__dirname,'../app/src/main/assets/web/index.html')).href);
    await page.evaluate(()=>{document.body.classList.add('native-app');refresh=()=>render();records=[{id:1,state:'POSTED',source:'OCR',merchant:'合成商',category:'其他',amountCents:10060,direction:'EXPENSE',occurredAt:Date.now(),historyRevision:1,hasScreenshot:false,hasMerchantIcon:false}];render();openRecord(1)});
    await page.evaluate(edited=>{
-    if(edited){$('merchant').value='用户正在改名';$('note').value='未保存备注'}
+    if(edited){editRecordPage();$('merchant').value='用户正在改名';$('note').value='未保存备注'}
     records[0]={...records[0],merchant:'合成商贸',hasMerchantIcon:true,merchantIconKey:'a'.repeat(64),merchantIconRevision:123,iconStatus:'cached'};
     syncRecordHistory();
    },edited);
@@ -19,7 +19,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
    if(edited)assert.equal(await page.locator('#note').inputValue(),'未保存备注');
    await page.evaluate(()=>{records[0].merchantIconRevision=124;syncRecordHistory();syncRecordHistory()});
    assert.equal(await page.locator('#merchant').inputValue(),edited?'用户正在改名':'合成商贸','Repeated refresh must keep the stored-name baseline separate from unsaved edits');
-   assert.equal(await page.locator('#record-panel .merchant-icon img').count(),1);
+   assert.equal(await page.locator(edited?'#import .record-hero .merchant-icon img':'#record-page-summary .merchant-icon img').count(),1);
    await page.close();console.log(`PASS detail merchant/icon refresh, unsaved edits=${edited}`);
   }
  }finally{await browser.close()}

@@ -17,8 +17,20 @@ if (!allowedOutput || !output.startsWith(buildRoot + path.sep) ||
     output === source || source.startsWith(output + path.sep) || output.startsWith(source + path.sep)) {
   throw new Error(`Output must be a separate generated/ledgerAssets/<variant> directory: ${source} -> ${output}`);
 }
+// fs.cpSync aborts natively on Windows paths containing non-ASCII characters (seen on
+// Node 22.22.3), so copy the plain files and folders under assets/ explicitly.
+function copyTree(from, to) {
+  fs.mkdirSync(to, { recursive: true });
+  for (const entry of fs.readdirSync(from, { withFileTypes: true })) {
+    const sourcePath = path.join(from, entry.name);
+    const targetPath = path.join(to, entry.name);
+    if (entry.isDirectory()) copyTree(sourcePath, targetPath);
+    else if (entry.isFile()) fs.copyFileSync(sourcePath, targetPath);
+    else throw new Error(`Unsupported asset entry: ${sourcePath}`);
+  }
+}
 fs.rmSync(output, { recursive: true, force: true });
-fs.cpSync(source, output, { recursive: true });
+copyTree(source, output);
 // Both engine variants ship the exact project license beside third-party notices.
 fs.copyFileSync(path.resolve(source, '../../../../LICENSE'), path.join(output, 'licenses', 'project-GPL-3.0.txt'));
 if (mode === 'release') {

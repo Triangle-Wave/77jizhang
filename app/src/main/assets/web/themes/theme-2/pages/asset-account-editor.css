@@ -1,0 +1,723 @@
+/* Theme 2 Account Add/Edit (#account-add, #asset-review-editor) & Balance Sheet (account-balance) */
+:is(#account-add, #asset-review-editor, #sheet[data-sheet-variant="account-balance"], #sheet[data-sheet-variant="account-review"]) {
+  --account-editor-ground: #f6f2e9;
+  --account-editor-paper: #fffdf9;
+  --account-editor-ink: #241913;
+  --account-editor-muted: #746353;
+  --account-editor-line: #eadfce;
+  --account-editor-well: #f2e8d9;
+  --account-editor-accent: #b94d33;
+  --account-editor-cta: linear-gradient(108deg, #fa975d, #df6048);
+  --account-editor-gutter: clamp(.95rem, 5.4vw, 1.55rem);
+  color: var(--account-editor-ink);
+}
+
+.native-app :is(#account-add, #asset-review-editor) {
+  padding: var(--home-status-inset, 0px) 0 0;
+  background:
+    radial-gradient(ellipse 90% 20rem at 100% 0%, #f9e6dc, transparent 62%),
+    radial-gradient(ellipse 85% 22rem at 0% 2%, #f6edd6, transparent 60%),
+    var(--account-editor-ground);
+  overscroll-behavior: contain;
+}
+
+.native-app :is(#account-add, #asset-review-editor).mobile-active {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.account-add-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  flex: none;
+  min-block-size: 3.65rem;
+  gap: .3rem;
+  padding-inline: .55rem var(--account-editor-gutter);
+}
+
+@media (max-width: 23.5rem) {
+  .account-add-header {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  :is(#account-add-title, #asset-review-title) {
+    min-inline-size: 0;
+    text-align: start;
+    white-space: nowrap;
+  }
+}
+
+.large-text .account-add-header {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.large-text :is(#account-add-title, #asset-review-title) {
+  min-inline-size: 0;
+  text-align: start;
+  white-space: nowrap;
+}
+
+:is(#account-add-title, #asset-review-title) {
+  margin: 0;
+  color: var(--account-editor-ink);
+  font-size: clamp(1.16rem, 4.95vw, 1.36rem);
+  font-weight: 780;
+  letter-spacing: -.015em;
+  line-height: 1.2;
+}
+
+:is(#account-add-back, #asset-review-back) {
+  display: inline-grid;
+  place-items: center;
+  justify-self: start;
+  min-inline-size: 2.75rem;
+  min-block-size: 2.75rem;
+  padding: 0;
+  border-radius: 99rem;
+  color: inherit;
+}
+
+:is(#account-add-back, #asset-review-back) svg {
+  inline-size: 1.08rem;
+  block-size: 1.08rem;
+  transform: rotate(180deg);
+}
+
+:is(#account-add-back, #asset-review-back):active {
+  background: rgb(74 46 28 / .08);
+  filter: none;
+}
+
+#account-photo-import {
+  position: relative;
+  justify-self: end;
+  min-block-size: 2rem;
+  padding: .28rem .68rem;
+  border: 1px solid #e4d4be;
+  border-radius: 99rem;
+  background: #f6ecde;
+  color: #61432d;
+  font-size: .8rem;
+  font-weight: 640;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+#account-photo-import::before {
+  content: "";
+  position: absolute;
+  inset: -.38rem 0;
+  border-radius: 99rem;
+}
+
+#account-photo-import:active {
+  background: #ebdcc8;
+  filter: none;
+}
+
+:is(#account-add-form, #asset-review-form) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-block-size: 0;
+}
+
+.account-add-body {
+  display: grid;
+  align-content: start;
+  flex: 1;
+  gap: .82rem;
+  min-block-size: 0;
+  padding: .25rem var(--account-editor-gutter) .8rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: .8rem;
+}
+
+.account-add-type, .account-kind-options {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* Segmented Asset / Liability switcher */
+.account-add-type {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .26rem;
+  padding: .24rem;
+  border: 1px solid #e6d8c5;
+  border-radius: 99rem;
+  background: #efe5d6;
+}
+
+.account-add-type label, .account-kind-option {
+  position: relative;
+  cursor: pointer;
+}
+
+.account-add-type input, .account-kind-option input {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: 0;
+  opacity: 0;
+}
+
+.account-add-type label > span {
+  display: grid;
+  place-items: center;
+  min-block-size: 2.05rem;
+  padding: .2rem .55rem;
+  border-radius: 99rem;
+  color: var(--account-editor-muted);
+  font-size: .94rem;
+  font-weight: 580;
+  transition: background-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
+}
+
+.account-add-type input:checked + span {
+  background: var(--account-editor-paper);
+  box-shadow: 0 .14rem .36rem -.16rem rgb(82 50 31 / .18);
+  color: var(--account-editor-accent);
+  font-weight: 720;
+}
+
+.account-add-type input:focus-visible + span,
+.account-kind-option input:focus-visible + .assets-row-icon {
+  outline: 2px solid var(--account-editor-accent);
+  outline-offset: 2px;
+}
+
+/* Form Cards */
+.account-add-card {
+  min-inline-size: 0;
+  border: 1px solid var(--account-editor-line);
+  border-radius: var(--hm-r-lg);
+  padding: .88rem .92rem 0;
+  background: var(--account-editor-paper);
+  box-shadow: 0 .32rem .78rem -.36rem rgb(96 64 38 / .15);
+}
+
+.account-kind-options {
+  padding-block-end: .56rem;
+}
+
+.account-kind-options legend {
+  margin-block-end: .56rem;
+  color: var(--account-editor-muted);
+  font-size: .84rem;
+  font-weight: 600;
+}
+
+:is(#account-add-kinds, #asset-review-kinds) {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: .44rem .26rem;
+}
+
+.account-kind-option {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: .42rem;
+  min-inline-size: 0;
+  padding-block: .18rem;
+  color: var(--account-editor-muted);
+  font-size: clamp(.68rem, 3.1vw, .8rem);
+  line-height: 1.18;
+  text-align: center;
+}
+
+.account-kind-option .assets-row-icon {
+  inline-size: min(100%, clamp(2.15rem, 11.6vw, 2.86rem));
+  block-size: auto;
+  aspect-ratio: 1;
+  border-radius: 14px;
+  font-size: 1.28rem;
+  transition: transform 130ms ease, box-shadow 130ms ease;
+}
+
+.account-kind-option [data-kind="cash"] {
+  --account-symbol-ink: #c26a2d;
+  border-color: #f0d8bc;
+  background: #fceddc;
+}
+
+.account-kind-option [data-kind="custom"] {
+  --account-symbol-ink: #6d5c96;
+  border-color: #dfd8ee;
+  background: #f1edf8;
+}
+
+.account-kind-option input:checked + .assets-row-icon {
+  outline: 2px solid var(--account-editor-accent);
+  outline-offset: 2px;
+  box-shadow: 0 .22rem .5rem -.22rem rgb(185 77 51 / .38);
+}
+
+.account-kind-option input:checked ~ span:last-child {
+  color: var(--account-editor-ink);
+  font-weight: 700;
+}
+
+.account-add-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: .58rem;
+  min-block-size: 2.9rem;
+  border-block-start: 1px solid #f0e6d8;
+  font-size: .95rem;
+}
+
+.account-add-row[hidden] {
+  display: none;
+}
+
+.account-add-row input, .account-bank-choice select {
+  min-inline-size: 0;
+  inline-size: 100%;
+  min-block-size: 2.75rem;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  text-align: end;
+}
+
+.account-add-row input::placeholder {
+  color: #9e8d7c;
+  opacity: 1;
+}
+
+.account-add-row input:focus-visible {
+  outline: none;
+}
+
+.account-bank-choice {
+  position: relative;
+  display: block;
+}
+
+.account-bank-choice select {
+  appearance: none;
+  padding-inline-end: 1.05rem;
+  text-align-last: end;
+}
+
+.account-bank-choice svg {
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block-start: 50%;
+  inline-size: .74rem;
+  block-size: .74rem;
+  color: #9b8977;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.account-add-balance-card {
+  padding-block-end: .92rem;
+}
+
+.account-add-balance-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: .28rem;
+  color: var(--account-editor-muted);
+  font-size: .9rem;
+  font-weight: 580;
+}
+
+.account-add-balance-head > span,
+.account-balance-badges > span {
+  padding: .16rem .52rem;
+  border: 1px solid #e6d7c3;
+  border-radius: 99rem;
+  background: #faf3e8;
+  color: #7c5f47;
+  font-size: .72rem;
+  font-weight: 600;
+}
+
+.account-balance-badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .32rem;
+}
+
+.account-balance-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: .35rem;
+  margin-block-end: .22rem;
+}
+
+.account-balance-top .account-balance-label {
+  text-align: start;
+}
+
+.account-fx-toggle {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 1.62rem;
+  padding: .16rem .56rem;
+  border: 1px solid #dfcbb3;
+  border-radius: 99rem;
+  background: #f5ecdf;
+  color: #6b4e38;
+  font-size: .73rem;
+  font-weight: 650;
+  white-space: nowrap;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.account-fx-toggle[aria-pressed="true"] {
+  border-color: var(--account-editor-accent);
+  background: #fbe8e1;
+  color: var(--account-editor-accent);
+}
+
+.account-fx-panel {
+  margin-block: .44rem .12rem;
+  padding: .48rem .58rem;
+  border: 1px solid #eadac6;
+  border-radius: 14px;
+  background: #fbf5eb;
+}
+
+.account-fx-panel[hidden] {
+  display: none;
+}
+
+.account-fx-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1.35fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: .38rem;
+}
+
+.account-fx-currency-wrap {
+  display: inline-flex;
+  align-items: center;
+}
+
+.account-fx-currency-wrap select {
+  min-block-size: 2.2rem;
+  padding: .2rem .48rem;
+  border: 1px solid #e1d0bb;
+  border-radius: 10px;
+  background: #fffdf9;
+  color: #3a271b;
+  font-size: .82rem;
+  font-weight: 700;
+}
+
+.account-fx-row input {
+  min-inline-size: 0;
+  inline-size: 100%;
+  min-block-size: 2.2rem;
+  padding: .24rem .52rem;
+  border: 1px solid #e3d3bf;
+  border-radius: 10px;
+  background: #fffdf9;
+  color: #24160f;
+  font-size: .88rem;
+  font-weight: 640;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.account-fx-row input::placeholder {
+  color: #a39282;
+  font-weight: 480;
+}
+
+.account-fx-row input:focus-visible {
+  outline: none;
+  border-color: #d98264;
+  box-shadow: 0 0 0 2px rgb(185 77 51 / .12);
+}
+
+.account-fx-mul {
+  color: #8f7c6b;
+  font-size: .88rem;
+  font-weight: 680;
+}
+
+.account-fx-hint {
+  margin: .38rem 0 0;
+  color: #7c6857;
+  font-size: .74rem;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+
+.account-money-field {
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  gap: .14em;
+  padding-block: .28em .18em;
+  color: #24160f;
+  font-size: clamp(1.92rem, 8.9vw, 2.8rem);
+  font-weight: 780;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.18;
+}
+
+.account-money-field > span {
+  flex: none;
+  color: var(--account-editor-accent);
+  font-size: .68em;
+  font-weight: 740;
+}
+
+.account-money-field input {
+  inline-size: min(calc(var(--account-amount-width, 4) * 1ch + .35ch), calc(100% - 1em));
+  min-inline-size: 0;
+  border: 0;
+  background: transparent;
+  padding: 0 .1ch;
+  color: inherit;
+  caret-color: var(--account-editor-accent);
+  font: inherit;
+  font-variant-numeric: inherit;
+  text-align: center;
+  outline: none;
+  box-shadow: none;
+}
+
+.account-money-field input:focus,
+.account-money-field input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.account-money-field input::placeholder {
+  color: #baa998;
+  opacity: 1;
+}
+
+.account-add-balance-hint {
+  margin: .24rem 0 0;
+  color: var(--account-editor-muted);
+  font-size: .8rem;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.account-edit-error {
+  margin: .34rem 0;
+  color: #b4362c;
+  font-size: .83rem;
+  line-height: 1.38;
+}
+
+#account-edit-delete:not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  justify-self: center;
+  min-block-size: 2.75rem;
+  padding: .35rem .95rem;
+  border: 1px solid #f0cfc8;
+  border-radius: 99rem;
+  background: #fdede9;
+  color: #b23b2c;
+  font-size: .86rem;
+  font-weight: 640;
+  touch-action: manipulation;
+}
+
+#account-edit-delete:active {
+  background: #f8ded7;
+  filter: none;
+}
+
+.account-add-footer {
+  flex: none;
+  padding: .45rem var(--account-editor-gutter) max(.85rem, env(safe-area-inset-bottom));
+  background: transparent;
+}
+
+.account-edit-submit {
+  inline-size: 100%;
+  min-block-size: 2.85rem;
+  padding: .5rem .85rem;
+  border: 0;
+  border-radius: 99rem;
+  background: var(--account-editor-cta);
+  color: #fff;
+  font-size: 1.02rem;
+  font-weight: 700;
+  box-shadow: 0 .4rem .78rem -.25rem rgb(220 92 66 / .46), inset 0 1px 0 rgb(255 255 255 / .3);
+  text-shadow: 0 1px 1px rgb(140 46 24 / .22);
+  touch-action: manipulation;
+}
+
+.account-edit-submit:active:not(:disabled) {
+  filter: brightness(.95);
+}
+
+/* ---------- Balance Update Modal (#sheet[data-sheet-variant="account-balance"]) ---------- */
+#sheet:not([data-sheet-variant="account-balance"]) #balance-account-settings {
+  display: none;
+}
+
+#sheet[data-sheet-variant="account-balance"] {
+  background: #fcf8ef;
+  border-radius: var(--hm-r-sheet) var(--hm-r-sheet) 0 0;
+  box-shadow: 0 -.5rem 1.8rem -.5rem rgb(70 38 19 / .28);
+}
+
+#sheet[data-sheet-variant="account-balance"]::backdrop {
+  background: rgb(49 35 26 / .38);
+}
+
+#sheet[data-sheet-variant="account-balance"] .sheet-heading {
+  gap: .55rem;
+  padding: 1.15rem var(--account-editor-gutter) .45rem;
+  background: transparent;
+}
+
+#sheet[data-sheet-variant="account-balance"] .sheet-heading::before {
+  background: #dfd2c0;
+}
+
+#sheet[data-sheet-variant="account-balance"] #sheet-title {
+  display: flex;
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  align-items: center;
+  gap: .62rem;
+  color: var(--account-editor-ink);
+  font-size: clamp(.98rem, 4.2vw, 1.16rem);
+}
+
+#sheet[data-sheet-variant="account-balance"] .sheet-heading > .sheet-close {
+  background: #f0e8d8;
+  color: #6f5542;
+}
+
+#sheet-title .assets-row-icon {
+  flex: none;
+}
+
+.account-balance-identity {
+  display: grid;
+  min-inline-size: 0;
+}
+
+.account-balance-identity > span,
+.account-balance-identity small {
+  overflow-wrap: anywhere;
+}
+
+.account-balance-identity small {
+  color: var(--account-editor-muted);
+  font-size: .76rem;
+  font-weight: 480;
+}
+
+#sheet[data-sheet-variant="account-balance"] #balance-account-settings {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .24rem;
+  inline-size: auto;
+  min-inline-size: 0;
+  block-size: auto;
+  min-block-size: 1.92rem;
+  padding: .26rem .62rem;
+  border: 1px solid #e5d6c2;
+  border-radius: 99rem;
+  background: #f4ebe0;
+  color: #5c422e;
+  font-size: .8rem;
+  font-weight: 620;
+  white-space: nowrap;
+}
+
+#sheet[data-sheet-variant="account-balance"] #balance-account-settings::before {
+  inset: -.28rem 0;
+}
+
+#balance-account-settings svg {
+  inline-size: .68rem;
+  block-size: .68rem;
+  color: #8a735e;
+}
+
+#sheet[data-sheet-variant="account-balance"] #sheet-content {
+  padding: .45rem var(--account-editor-gutter) max(.95rem, env(safe-area-inset-bottom));
+}
+
+#account-balance-form {
+  padding-block-start: .45rem;
+}
+
+.account-balance-label {
+  display: block;
+  color: var(--account-editor-muted);
+  font-size: .88rem;
+  font-weight: 560;
+  text-align: center;
+}
+
+#account-balance-form .account-money-field {
+  margin-block: .32rem .1rem;
+  padding: .35rem .6rem;
+  border: 1px solid var(--account-editor-line);
+  border-radius: var(--hm-r-lg);
+  background: var(--account-editor-paper);
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+#account-balance-form .account-money-field:focus-within {
+  border-color: #dc8668;
+  box-shadow: 0 0 0 3px rgb(185 77 51 / .12);
+}
+
+#account-balance-form .account-money-field:has([aria-invalid="true"]) {
+  border-color: #cf5648;
+  box-shadow: 0 0 0 3px rgb(207 86 72 / .14);
+}
+
+.account-balance-compare {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: .25rem .6rem;
+  padding: .62rem .78rem;
+  margin: .55rem 0 .85rem;
+  border: 1px solid #eadbc8;
+  border-radius: 14px;
+  background: #f4ece0;
+  color: #5f4d3e;
+  font-size: clamp(.76rem, 3.4vw, .88rem);
+  font-variant-numeric: tabular-nums;
+}
+
+.account-balance-compare strong {
+  color: var(--account-editor-ink);
+  font-weight: 700;
+}
+
+.account-balance-compare strong.positive {
+  color: #2f7d5d;
+}
+
+.account-balance-compare small {
+  color: var(--account-editor-muted);
+  font-size: inherit;
+}

@@ -1,0 +1,843 @@
+/* polish-base.css: shared design-system layer for the WebView UI.
+   Owns tokens and shared primitives (type, focus, press, cards, segmented controls, buttons,
+   icon buttons, inputs, switch, bottom nav + FAB, sheet chrome, tags, chevrons, toast, empty state,
+   category icon shape). Loaded after settings-v30.css; area files (polish-<area>.css) load after
+   this file and should use the --hm-* tokens below. Additive only: no FluidMotion/.fluid-* rules,
+   no panel opacity/transition rules, no ::backdrop changes. */
+
+/* ---------- Tokens ---------- */
+:root {
+  --hm-brand: #279e80;
+  --hm-brand-strong: #1b8a6e;
+  --hm-brand-deep: #13705a;
+  --hm-brand-soft: #e7f6f1;
+  --hm-brand-tint: #f2faf7;
+  --hm-brand-grad: linear-gradient(135deg, #3fbb9c 0%, #239a7d 55%, #178066 100%);
+  --hm-brand-grad-press: linear-gradient(135deg, #34ab8d 0%, #1d8a6f 55%, #136f58 100%);
+  --hm-ink: #101421;
+  --hm-ink-2: #3b4556;
+  --hm-muted: #7a8497;
+  --hm-faint: #a9b1bf;
+  --hm-page: #f4f6fa;
+  --hm-surface: #ffffff;
+  --hm-surface-2: #f7f9fc;
+  --hm-surface-3: #eef2f7;
+  --hm-line: rgba(16, 20, 33, .07);
+  --hm-line-strong: rgba(16, 20, 33, .12);
+  --hm-danger: #e5484d;
+  --hm-danger-soft: #fdecec;
+  --hm-danger-ink: #c7373d;
+  --hm-warning: #b7791f;
+  --hm-warning-soft: #fff6e5;
+  --hm-info: #3b7cf6;
+  --hm-info-soft: #eaf2ff;
+  --hm-e1: 0 1px 2px rgba(16, 24, 40, .04), 0 1px 3px rgba(16, 24, 40, .03);
+  --hm-e2: 0 2px 4px rgba(16, 24, 40, .03), 0 10px 24px -6px rgba(16, 24, 40, .08);
+  --hm-e3: 0 12px 32px -8px rgba(16, 24, 40, .18), 0 4px 8px rgba(16, 24, 40, .05);
+  --hm-glow: 0 8px 20px -6px rgba(31, 145, 117, .45);
+  --hm-glow-danger: 0 8px 20px -8px rgba(229, 72, 77, .5);
+  --hm-highlight: inset 0 1px 0 rgba(255, 255, 255, .75);
+  --hm-highlight-soft: inset 0 1px 0 rgba(255, 255, 255, .22);
+  --hm-focus: 0 0 0 3px rgba(39, 158, 128, .14);
+  --hm-r-sm: 10px;
+  --hm-r-md: 14px;
+  --hm-r-lg: 18px;
+  --hm-r-xl: 22px;
+  --hm-r-sheet: 28px;
+  --hm-r-pill: 999px;
+  --hm-ease: cubic-bezier(.2, .8, .2, 1);
+  --hm-press: 140ms;
+}
+
+/* ---------- Global type: tabular money, large amounts, currency marks ---------- */
+.summary-amount, .analysis-total, .asset-total, .asset-breakdown b, .entry-amount, .amount,
+.category-amount, .percentage, .account-amount, .donut-center strong, .legend-row span:last-child,
+.date-line > span:last-child, .trend, .change, .trend-table td, .storage-summary b,
+.capture-navigation > span, #manual-amount, #amount, #amount-sign, .ai-total, .delete-undo {
+  font-variant-numeric: tabular-nums;
+}
+#ledger .summary-amount, #stats .analysis-total, #assets .asset-total {
+  font-weight: 700;
+  letter-spacing: -.02em;
+  /* the only space is the one after the currency mark: keep it tight */
+  word-spacing: -.1em;
+}
+.summary-amount > small, .analysis-total > small, #net-amount > small {
+  font-size: .62em;
+  font-weight: 600;
+  color: var(--hm-ink-2);
+  letter-spacing: 0;
+  margin-right: .04em;
+  vertical-align: baseline;
+}
+
+/* ---------- Page header titles ---------- */
+.v21-header h1, #settings .settings-header h1 {
+  font-weight: 800;
+  letter-spacing: -.01em;
+  color: var(--hm-ink);
+}
+.v21-header .subtitle {
+  color: var(--hm-muted);
+}
+
+/* ---------- Focus ---------- */
+button:focus-visible, [role="button"]:focus-visible, [tabindex]:focus-visible {
+  outline: 2px solid rgba(39, 158, 128, .55);
+  outline-offset: 2px;
+}
+
+/* ---------- Press feedback (scale on buttons/keys/tiles; rows tint instead) ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  button {
+    transition: filter 100ms ease, opacity 100ms ease, transform var(--hm-press) var(--hm-ease),
+      background-color var(--hm-press) ease, box-shadow var(--hm-press) ease, color var(--hm-press) ease;
+  }
+  .primary:active:not(:disabled), .permission-cta:active:not(:disabled),
+  .system-secondary:active:not(:disabled), .sheet-actions > button:active:not(:disabled),
+  .delete-action:active:not(:disabled), #delete-account:active:not(:disabled),
+  .category-choice:active:not(:disabled),
+  .record-chips button:active:not(:disabled), .load-more-records:active:not(:disabled),
+  .refund-match:active:not(:disabled), .month:active:not(:disabled), .round-add:active:not(:disabled),
+  .capture-navigation > button:active:not(:disabled), .delete-undo button:active:not(:disabled) {
+    transform: scale(.97);
+  }
+  #search-toggle:active, #hide-assets:active, #settings-help:active, .back:active,
+  #manage-category:active, .sheet-heading > button:active, .sms-sheet-close:active {
+    transform: scale(.94);
+  }
+  .nav-item > i {
+    transition: transform var(--hm-press) var(--hm-ease), color var(--hm-press) ease;
+  }
+  .nav-item:active > i {
+    transform: scale(.9);
+  }
+}
+
+/* ---------- Cards ---------- */
+.card, #settings .card {
+  background: var(--hm-surface);
+  border: 1px solid var(--hm-line);
+  box-shadow: var(--hm-e2);
+  border-radius: var(--hm-r-xl);
+}
+.transactions .recognition-entry {
+  background: transparent;
+}
+/* Hero cards: ledger balance and assets net worth */
+#ledger .summary.balance, #assets .asset-card {
+  background: linear-gradient(150deg, #eaf8f3 0%, #f4fbf8 55%, #ffffff 100%);
+  border: 1px solid rgba(39, 158, 128, .12);
+  border-radius: var(--hm-r-xl);
+  box-shadow: var(--hm-highlight), 0 14px 30px -14px rgba(31, 145, 117, .28);
+}
+
+/* ---------- Segmented controls (one style everywhere) ---------- */
+/* Track */
+.filter, #stats-type, #ranking-type, .direction-choices,
+.ranking-heading #ranking-type.segmented {
+  display: flex;
+  gap: 0;
+  padding: 3px;
+  background: var(--hm-surface-3);
+  border-radius: var(--hm-r-pill);
+  box-shadow: inset 0 1px 1.5px rgba(16, 24, 40, .05);
+}
+.no-flex-gap .direction-choices > * + * {
+  margin-left: 0;
+}
+/* Segment (inactive) */
+.filter button, #stats-type button, #ranking-type button,
+.direction-choices > button, .ranking-heading #ranking-type.segmented button {
+  border-radius: var(--hm-r-pill);
+  background: transparent;
+  color: var(--hm-muted);
+  font-weight: 500;
+  line-height: 1.2;
+  box-shadow: none;
+}
+/* Segment (active thumb) */
+.filter button.active, #stats-type button.active, #ranking-type button.active,
+.direction-choices > button.active,
+.ranking-heading #ranking-type.segmented button.active {
+  background: var(--hm-surface);
+  color: var(--hm-brand-strong);
+  font-weight: 700;
+  box-shadow: var(--hm-e1), 0 0 0 .5px var(--hm-line);
+}
+/* Large size (~40px): stats type and direction choices */
+#stats-type button, .direction-choices > button {
+  flex: 1;
+  min-height: 34px;
+  padding: 7px 12px;
+  font-size: 15px;
+}
+/* Compact size (~30-36px): ledger filter, ranking type */
+.filter button {
+  min-height: 30px;
+  min-width: 50px;
+  padding: 5px 14px;
+  font-size: 13px;
+}
+.ranking-heading #ranking-type.segmented button {
+  min-height: 26px;
+  padding: 4px 12px;
+  font-size: 12px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .filter button, #stats-type button, #ranking-type button,
+  .direction-choices > button {
+    transition: background-color 160ms var(--hm-ease), color 160ms ease, box-shadow 160ms ease;
+  }
+}
+
+/* ---------- Buttons ---------- */
+/* Primary */
+.primary, .permission-cta, .sheet-actions > .primary,
+.record-form .actions > .primary, #import-form .actions > .primary,
+#detailDialog.system-flow .permission-cta, .model-config .permission-cta {
+  background: var(--hm-brand-grad);
+  color: #fff;
+  font-weight: 600;
+  border: 0;
+  box-shadow: var(--hm-glow), var(--hm-highlight-soft);
+  text-shadow: 0 1px 1px rgba(10, 70, 55, .18);
+}
+.primary, .permission-cta, .sheet-actions > .primary, .record-form .actions > .primary,
+#import-form .actions > .primary, #detailDialog.system-flow .permission-cta {
+  min-height: 48px;
+  border-radius: var(--hm-r-lg);
+  font-size: 15px;
+}
+.primary:active:not(:disabled), .permission-cta:active:not(:disabled),
+.sheet-actions > .primary:active:not(:disabled),
+.record-form .actions > .primary:active:not(:disabled), #detailDialog.system-flow .permission-cta:active:not(:disabled) {
+  background: var(--hm-brand-grad-press);
+  filter: none;
+  box-shadow: 0 4px 12px -6px rgba(31, 145, 117, .5), var(--hm-highlight-soft);
+}
+.primary:disabled, .permission-cta:disabled,
+.sheet-actions > .primary:disabled, .record-form .actions > .primary:disabled,
+#detailDialog.system-flow .permission-cta:disabled {
+  opacity: .5;
+  box-shadow: none;
+  text-shadow: none;
+}
+/* Secondary */
+.sheet-actions > button, #detailDialog.system-flow .system-secondary {
+  background: var(--hm-surface-3);
+  color: var(--hm-ink-2);
+  font-weight: 600;
+  border: 0;
+  box-shadow: none;
+  min-height: 48px;
+  border-radius: var(--hm-r-lg);
+  font-size: 15px;
+  padding: 12px 14px;
+}
+.sheet-actions > button:active:not(:disabled), #detailDialog.system-flow .system-secondary:active:not(:disabled) {
+  background: #e3e8ef;
+  filter: none;
+}
+/* Danger-soft */
+.delete-action, .record-form .actions > .delete-action, .editor-tools #delete-record,
+.sheet-actions > #delete-account {
+  background: var(--hm-danger-soft);
+  color: var(--hm-danger-ink);
+  border: 1px solid rgba(229, 72, 77, .14);
+  box-shadow: none;
+  font-weight: 600;
+  min-height: 48px;
+  border-radius: var(--hm-r-lg);
+}
+.delete-action:active:not(:disabled), .record-form .actions > .delete-action:active:not(:disabled),
+.sheet-actions > #delete-account:active:not(:disabled) {
+  background: #fadcdd;
+  filter: none;
+}
+/* Danger-solid: delete confirmations */
+.sheet-actions > .danger, .sheet-actions > #confirm-delete-account.primary {
+  background: linear-gradient(160deg, #ec5a5f 0%, #e5484d 60%, #db4045 100%);
+  color: #fff;
+  font-weight: 600;
+  border: 0;
+  box-shadow: var(--hm-glow-danger), var(--hm-highlight-soft);
+  text-shadow: 0 1px 1px rgba(110, 20, 25, .2);
+}
+.sheet-actions > .danger:active:not(:disabled), .sheet-actions > #confirm-delete-account.primary:active:not(:disabled) {
+  background: linear-gradient(135deg, #e0545a 0%, #d43d43 55%, #bf3237 100%);
+  filter: none;
+  box-shadow: 0 4px 12px -6px rgba(229, 72, 77, .5), var(--hm-highlight-soft);
+}
+/* Shared round add (FAB and asset add) */
+.round-add {
+  background: var(--hm-brand-grad);
+  box-shadow: var(--hm-glow), var(--hm-highlight-soft);
+  color: #fff;
+}
+
+/* ---------- Icon buttons ---------- */
+/* Header icons: 40px white circles */
+#search-toggle, #hide-assets, #settings .settings-header > #settings-help {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
+  flex: none;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--hm-surface);
+  color: var(--hm-ink-2);
+  font-size: 17px;
+  box-shadow: var(--hm-e1), 0 0 0 1px var(--hm-line);
+}
+#settings .settings-header > #settings-help {
+  font-size: 19px;
+}
+#search-toggle:before, #hide-assets:before, #settings .settings-header > #settings-help:before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+}
+#search-toggle:active, #hide-assets:active, #settings .settings-header > #settings-help:active {
+  background: var(--hm-surface-2);
+  filter: none;
+}
+#assets #add-account.round-add {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  font-size: 28px;
+  line-height: 38px;
+}
+#assets #add-account.round-add:before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+}
+/* Sheet close: 36px quiet circles (48px hit area kept via ::before) */
+#sheet .sheet-heading > button, #detailDialog .sms-sheet-close, #detailDialog.system-flow .sms-sheet-close {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  min-height: 36px;
+  flex: none;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--hm-surface-3);
+  color: var(--hm-ink-2);
+  font-size: 22px;
+  line-height: 1;
+  font-weight: 400;
+  box-shadow: none;
+}
+#sheet .sheet-heading > button {
+  position: relative;
+}
+#sheet .sheet-heading > button:before, #detailDialog .sms-sheet-close:before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+}
+#detailDialog.system-flow .sms-sheet-close {
+  right: 16px;
+  top: 18px;
+}
+/* Neutral keyboard ring; touch opens do not match :focus-visible on device */
+#sheet .sheet-heading > button:focus-visible, #detailDialog .sms-sheet-close:focus-visible {
+  outline: 0;
+  box-shadow: 0 0 0 2px var(--hm-surface), 0 0 0 3.5px rgba(59, 69, 86, .3);
+}
+#sheet .sheet-heading > button:active, #detailDialog .sms-sheet-close:active {
+  background: #e3e8ef;
+  filter: none;
+}
+/* Back buttons: ghost circles */
+.back, #manual-panel .entry-top > .back, #manage-category {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--hm-ink);
+}
+.screen-import .page-title .back {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0;
+  font-size: 18px;
+}
+.back:active, #manage-category:active {
+  background: var(--hm-surface-3);
+  filter: none;
+}
+
+/* ---------- Inputs and selects ---------- */
+.month-input, #sheet .month-input, #account-form .month-input {
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--hm-line-strong);
+  border-radius: var(--hm-r-md);
+  background-color: var(--hm-surface-2);
+  color: var(--hm-ink);
+  font-size: 15px;
+  box-shadow: none;
+}
+#account-form .month-input, #sheet .plan-form .month-input {
+  font-size: 16px;
+}
+.month-input::placeholder {
+  color: var(--hm-faint);
+  opacity: 1;
+}
+.month-input:focus, .month-input:focus-visible, #account-form .month-input:focus {
+  outline: none;
+  border-color: var(--hm-brand);
+  background-color: var(--hm-surface);
+  box-shadow: var(--hm-focus);
+}
+.month-input[aria-invalid="true"], #account-form [aria-invalid="true"] {
+  border-color: var(--hm-danger);
+  background-color: #fffafa;
+  box-shadow: 0 0 0 3px rgba(229, 72, 77, .12);
+}
+#account-form [aria-invalid="true"]:focus {
+  border-color: var(--hm-danger);
+  box-shadow: 0 0 0 3px rgba(229, 72, 77, .16);
+}
+.record-form .error-field {
+  box-shadow: 0 0 0 1px var(--hm-danger), 0 0 0 4px rgba(229, 72, 77, .12);
+  border-radius: var(--hm-r-sm);
+}
+/* Native select: no native arrow; chevron drawn with two gradient triangles */
+select.month-input, #account-form select.month-input {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 40px;
+  background-image: linear-gradient(45deg, transparent 50%, var(--hm-muted) 50%),
+    linear-gradient(135deg, var(--hm-muted) 50%, transparent 50%);
+  background-position: calc(100% - 21px) 52%, calc(100% - 16px) 52%;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+  text-overflow: ellipsis;
+}
+select.month-input:disabled {
+  opacity: .55;
+}
+.month-input::-webkit-calendar-picker-indicator {
+  opacity: .5;
+  cursor: pointer;
+}
+/* Ledger search field */
+#ledger .search-field {
+  min-height: 48px;
+  border: 1px solid var(--hm-line-strong);
+  border-radius: var(--hm-r-md);
+  background: var(--hm-surface);
+  box-shadow: var(--hm-e1);
+}
+#ledger .search-field:focus-within {
+  border-color: var(--hm-brand);
+  box-shadow: var(--hm-focus);
+}
+#ledger .search-field > i {
+  color: var(--hm-muted);
+}
+#ledger-search::placeholder {
+  color: var(--hm-faint);
+}
+
+/* ---------- Switch ---------- */
+.switch, .switch.off {
+  background: #d7dde6;
+  box-shadow: inset 0 1px 2px rgba(16, 24, 40, .12);
+}
+.switch[aria-checked=true] {
+  background: var(--hm-brand);
+  box-shadow: inset 0 1px 2px rgba(10, 70, 55, .25);
+}
+.switch:after {
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .18);
+}
+.switch:disabled {
+  opacity: .5;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .switch {
+    transition: background-color 180ms ease, box-shadow 180ms ease;
+  }
+  .switch:after {
+    transition: transform 200ms var(--hm-ease);
+  }
+}
+
+/* ---------- Bottom nav + FAB (geometry and transform untouched) ---------- */
+.native-app .bottom-nav {
+  background: rgba(255, 255, 255, .86);
+  -webkit-backdrop-filter: saturate(1.6) blur(18px);
+  backdrop-filter: saturate(1.6) blur(18px);
+  box-shadow: inset 0 1px 0 var(--hm-line), 0 -6px 24px -12px rgba(16, 24, 40, .16);
+}
+.bottom-nav .nav-item {
+  color: var(--hm-muted);
+  font-weight: 500;
+}
+.bottom-nav .nav-item > i {
+  color: var(--hm-faint);
+}
+.bottom-nav .nav-item.active {
+  color: var(--hm-brand);
+  font-weight: 700;
+}
+.bottom-nav .nav-item.active > i {
+  color: var(--hm-brand);
+}
+.bottom-nav .round-add.nav-add {
+  background: var(--hm-brand-grad);
+  color: #fff;
+  box-shadow: 0 0 0 3px #fff, var(--hm-glow), var(--hm-highlight-soft);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bottom-nav .nav-add {
+    transition: transform var(--hm-press) var(--hm-ease), box-shadow var(--hm-press) ease;
+  }
+  .bottom-nav .nav-item:active > .nav-add {
+    transform: scale(.94);
+  }
+}
+.bottom-nav .nav-item:active > .nav-add {
+  box-shadow: 0 0 0 3px #fff, 0 4px 12px -6px rgba(31, 145, 117, .5), var(--hm-highlight-soft);
+}
+
+/* ---------- Sheet chrome (geometry, opacity, shadow and backdrop untouched) ---------- */
+#sheet {
+  background: var(--hm-surface);
+  border-radius: var(--hm-r-sheet) var(--hm-r-sheet) 0 0;
+  color: var(--hm-ink);
+}
+#sheet .sheet-heading {
+  gap: 12px;
+  align-items: center;
+  min-height: 64px;
+  padding: 18px 16px 10px 20px;
+  background: var(--hm-surface);
+}
+.no-flex-gap #sheet .sheet-heading > button {
+  margin-left: 12px;
+}
+#sheet:not(.capture-viewer) .sheet-heading:before {
+  content: '';
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  width: 36px;
+  height: 4px;
+  margin-left: -18px;
+  border-radius: 4px;
+  background: #d5dbe3;
+  pointer-events: none;
+}
+#sheet .sheet-heading h2 {
+  flex: 1;
+  min-width: 0;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: -.01em;
+  color: var(--hm-ink);
+}
+#sheet-content {
+  padding: 4px 20px max(24px, env(safe-area-inset-bottom));
+}
+/* Rows: full-bleed tint on press, inset hairline separator */
+#sheet .sheet-row {
+  min-height: 52px;
+  margin: 0 -20px;
+  padding: 14px 20px;
+  width: calc(100% + 40px);
+  border-bottom: 0;
+  background-image: linear-gradient(var(--hm-line), var(--hm-line));
+  background-size: calc(100% - 40px) 1px;
+  background-position: 20px 100%;
+  background-repeat: no-repeat;
+  font-size: 15px;
+  color: var(--hm-ink);
+}
+#sheet .sheet-row:last-child {
+  background-image: none;
+}
+#sheet button.sheet-row:active {
+  background-color: var(--hm-brand-tint);
+  filter: none;
+}
+#sheet .sheet-row b {
+  font-weight: 600;
+}
+#sheet .sheet-row small, #sheet .sheet-row span > small {
+  color: var(--hm-muted);
+}
+.sheet-copy {
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--hm-ink-2);
+}
+.sheet-copy + .sheet-copy {
+  margin-top: 12px;
+}
+.sheet-actions {
+  gap: 10px;
+  margin-top: 22px;
+}
+.sheet-actions > button {
+  flex: 1;
+}
+
+/* ---------- Month and time pickers ---------- */
+#month-picker, #time-picker {
+  min-height: 52px;
+  margin: 8px 0 4px;
+  font-size: 17px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .01em;
+}
+#month-prev:before, #month-next:after {
+  font-family: "Font Awesome 6 Free";
+  font-weight: 900;
+  font-size: 11px;
+  color: var(--hm-muted);
+}
+#month-prev:before {
+  content: '\f053';
+  margin-right: 6px;
+}
+#month-next:after {
+  content: '\f054';
+  margin-left: 6px;
+}
+/* Dirty-edit confirmation: the destructive choice reads as danger-soft */
+.sheet-actions > #discard-edits {
+  background: var(--hm-danger-soft);
+  color: var(--hm-danger-ink);
+}
+.sheet-actions > #discard-edits:active:not(:disabled) {
+  background: #fadcdd;
+}
+
+/* ---------- Category picker sheet ---------- */
+.category-picker .direction-choices {
+  margin: 2px 0 10px;
+}
+.category-picker .sheet-row[data-category] {
+  justify-content: flex-start;
+  gap: 12px;
+  min-height: 56px;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+.no-flex-gap .category-picker .sheet-row[data-category] > .category-icon {
+  margin-right: 12px;
+}
+.category-picker .sheet-row[data-category] > .category-icon {
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  border-radius: 11px;
+  font-size: 16px;
+  box-shadow: var(--hm-highlight);
+}
+.category-picker .sheet-row[data-category] > .category-icon .category-initial {
+  font-size: 15px;
+}
+.category-picker .sheet-row[data-category] > span:last-child {
+  flex: none;
+  margin-left: auto;
+  min-width: 24px;
+  text-align: right;
+  color: var(--hm-brand);
+  font-weight: 700;
+  font-size: 16px;
+}
+
+/* ---------- Tags, badges and status chips ---------- */
+.tag, .pending, .transaction .tag, .transaction .record-meta .tag, .entry-subtitle .tag,
+.account .tag, .card-heading .pending, .compact-record .card-heading .pending {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 20px;
+  padding: 3px 8px;
+  border-radius: var(--hm-r-pill);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+/* Tones: posted brand, ai/auto info, manual neutral, pending/review warning */
+.tag, .transaction .record-meta .tag, .account .tag {
+  background: var(--hm-brand-soft);
+  color: var(--hm-brand-strong);
+}
+.tag.ai, .transaction .record-meta .tag.ai {
+  background: var(--hm-info-soft);
+  color: var(--hm-info);
+}
+.tag.manual, .transaction .record-meta .tag.manual {
+  background: var(--hm-surface-3);
+  color: var(--hm-muted);
+}
+.pending, .transaction > .pending.tag, #import .card-heading .pending {
+  background: var(--hm-warning-soft);
+  color: var(--hm-warning);
+}
+#import.posted-record .card-heading .pending {
+  background: var(--hm-brand-soft);
+  color: var(--hm-brand-strong);
+}
+.transaction > .pending {
+  justify-self: end;
+  align-self: center;
+}
+.recognition-entry .recognition-state {
+  display: inline-flex;
+  align-items: center;
+  min-height: 20px;
+  padding: 3px 8px;
+  border-radius: var(--hm-r-pill);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+  background: var(--hm-surface-3);
+  color: var(--hm-muted);
+}
+.recognition-entry.is-recognizing .recognition-state {
+  background: var(--hm-info-soft);
+  color: var(--hm-info);
+}
+@media (max-width: 380px) {
+  .transaction .record-meta .tag, .entry-subtitle .tag {
+    font-size: 10px;
+    padding-left: 7px;
+    padding-right: 7px;
+  }
+}
+
+/* ---------- Chevrons ---------- */
+.chevron, .transaction > .chevron, .recognition-entry .chevron, .account-first .chevron,
+#settings .account-preferences .chevron, .screen-settings .settings-utilities .chevron {
+  color: var(--hm-faint);
+  font-size: 17px;
+}
+
+/* ---------- Toast and undo bar ---------- */
+.toast {
+  bottom: calc(110px + env(safe-area-inset-bottom));
+  padding: 12px 18px;
+  border-radius: 15px;
+  background: rgba(20, 30, 28, .88);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  color: #fff;
+  font-weight: 600;
+  font-size: 14px;
+  letter-spacing: .01em;
+  box-shadow: var(--hm-e3);
+}
+.delete-undo {
+  gap: 24px;
+  min-width: 220px;
+  min-height: 52px;
+  padding: 4px 6px 4px 16px;
+  border-radius: 15px;
+  background: rgba(20, 30, 28, .88);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  color: #fff;
+  font-weight: 600;
+  box-shadow: var(--hm-e3);
+}
+.delete-undo > span:before {
+  content: '\f2ed';
+  font-family: "Font Awesome 6 Free";
+  font-weight: 400;
+  margin-right: 9px;
+  color: rgba(255, 255, 255, .62);
+}
+.delete-undo button {
+  min-width: 64px;
+  min-height: 44px;
+  border-radius: 11px;
+  color: #6fe0c0;
+  font-weight: 700;
+  letter-spacing: .04em;
+}
+.delete-undo button:active:not(:disabled) {
+  background: rgba(111, 224, 192, .14);
+  filter: none;
+}
+
+/* ---------- Empty state ---------- */
+.empty-state {
+  position: relative;
+  margin: 0;
+  padding: 108px 16px 40px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.8;
+  color: var(--hm-muted);
+}
+.empty-state:before {
+  content: '\f543';
+  position: absolute;
+  top: 36px;
+  left: 50%;
+  width: 56px;
+  height: 56px;
+  margin-left: -28px;
+  border-radius: 18px;
+  background: var(--hm-brand-tint);
+  box-shadow: inset 0 0 0 1px rgba(39, 158, 128, .1);
+  color: var(--hm-brand);
+  font-family: "Font Awesome 6 Free";
+  font-weight: 900;
+  font-size: 23px;
+  line-height: 56px;
+  text-align: center;
+}
+.empty-state::first-line {
+  color: var(--hm-ink-2);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* ---------- Category icon shape: one squircle language ---------- */
+.category-icon, .category-icon.merchant-icon, .circle.category-icon {
+  border-radius: 30%;
+}
+.category-icon.merchant-icon {
+  padding: 0;
+  overflow: hidden;
+}
+.category-icon.merchant-icon img {
+  border-radius: inherit;
+}
+.category-icon.blue, .category-icon.orange, .category-icon.pink, .category-icon.brown,
+.category-icon.green, .category-icon.mint {
+  box-shadow: var(--hm-highlight), 0 2px 6px -2px rgba(16, 24, 40, .18);
+}
+.category-icon.merchant-icon {
+  box-shadow: none;
+}

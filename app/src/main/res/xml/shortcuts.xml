@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="shortcut_manual"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_manual"
+        android:shortcutShortLabel="@string/shortcut_manual_short"
+        android:shortcutLongLabel="@string/shortcut_manual_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="net.ankio.ledger"
+            android:targetClass="net.ankio.ledger.ui.MainActivity">
+            <extra android:name="net.ankio.ledger.OPEN_SCREEN" android:value="quick-manual" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="shortcut_import"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_import"
+        android:shortcutShortLabel="@string/shortcut_import_short"
+        android:shortcutLongLabel="@string/shortcut_import_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="net.ankio.ledger"
+            android:targetClass="net.ankio.ledger.ui.MainActivity">
+            <extra android:name="net.ankio.ledger.OPEN_SCREEN" android:value="quick-import" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="shortcut_checkup"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_checkup"
+        android:shortcutShortLabel="@string/shortcut_checkup_short"
+        android:shortcutLongLabel="@string/shortcut_checkup_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="net.ankio.ledger"
+            android:targetClass="net.ankio.ledger.ui.MainActivity">
+            <extra android:name="net.ankio.ledger.OPEN_SCREEN" android:value="asset-checkup" />
+        </intent>
+    </shortcut>
+</shortcuts>

@@ -75,7 +75,7 @@ def main():
             entry = dict(coordinate=coordinate, original_notices=[])
             inventory.append(entry)
         entry['original_notices'].append(dict(file=name, sha256=digest(target)))
-    add_notice('Huiming:Ledger:GPL-3.0-only', 'project-GPL-3.0.txt', ROOT / 'LICENSE')
+    add_notice('77-ledger:ledger:GPL-3.0-only', 'project-GPL-3.0.txt', ROOT / 'LICENSE')
     add_notice('PaddlePaddle:PaddleOCR:V6-Tiny', 'PaddleOCR-Apache-2.0.txt', ROOT / '.tools/ocr-ab/sdk/LICENSE')
     for notice in lock['notices']:
         coordinate = 'org.opencv:opencv:4.12.0-minimal' if notice['file'].startswith('OpenCV') else 'com.microsoft.onnxruntime:onnxruntime-android:1.21.1-reduced'

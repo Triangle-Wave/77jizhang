@@ -1,25 +1,21 @@
 package net.ankio.ledger.capture
 
 import android.content.Context
-import android.graphics.Color
-import android.graphics.drawable.GradientDrawable
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
 import android.view.animation.PathInterpolator
-import android.widget.LinearLayout
-import android.widget.ProgressBar
-import android.widget.TextView
 import net.ankio.ledger.ledger
+import net.ankio.ledger.ui.theme.AppAppearance
 import org.json.JSONObject
 
 /** Result feedback can open its saved bill; removed before every screenshot. */
 class RecognitionBanner(private val service:Context) {
     private val handler=Handler(Looper.getMainLooper())
     private val windows=service.getSystemService(WindowManager::class.java)
-    private var view:LinearLayout?=null
+    private var view:View?=null
     private var hide:Runnable?=null
     @Volatile private var lastWindowType=0
     @Volatile private var lastFailure=""
@@ -32,12 +28,7 @@ class RecognitionBanner(private val service:Context) {
             val display=compactMessage(message)
             val density=service.resources.displayMetrics.density
             fun dp(n:Int)=(n*density).toInt()
-            val row=LinearLayout(service).apply {
-                gravity=Gravity.CENTER_VERTICAL;setPadding(dp(18),dp(12),dp(18),dp(12))
-                background=GradientDrawable().apply { setColor(0xff146b55.toInt());cornerRadius=dp(28).toFloat() }
-                elevation=dp(8).toFloat();importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_YES
-                accessibilityLiveRegion=View.ACCESSIBILITY_LIVE_REGION_POLITE
-            }
+            val row=AppAppearance.current(service).recognitionBanner(service,display,loading)
             val openIntent=recordId?.takeIf { it>0 }?.let { id ->
                 android.content.Intent(service,net.ankio.ledger.ui.MainActivity::class.java).apply {
                     action=net.ankio.ledger.ui.MainActivity.OPEN_RECORD
@@ -48,10 +39,6 @@ class RecognitionBanner(private val service:Context) {
             if(onRepair!=null)row.setOnClickListener { removeNow();onRepair() }
             else if(openIntent!=null)row.setOnClickListener { removeNow();runCatching { service.startActivity(openIntent) } }
             if(onRepair!=null || openIntent!=null)row.contentDescription=if(onRepair!=null)"$display，点击补齐设置" else "$display，点击查看账单"
-            if(loading) row.addView(ProgressBar(service).apply {
-                indeterminateTintList=android.content.res.ColorStateList.valueOf(Color.WHITE)
-            },LinearLayout.LayoutParams(dp(20),dp(20)).apply { rightMargin=dp(10) })
-            row.addView(TextView(service).apply { text=display;textSize=14f;setTextColor(Color.WHITE);setSingleLine(true);ellipsize=android.text.TextUtils.TruncateAt.END;maxWidth=service.resources.displayMetrics.widthPixels-dp(104) },LinearLayout.LayoutParams(-2,-2))
             val params=WindowManager.LayoutParams(-2,-2,WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or if(onRepair==null && openIntent==null)WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE else 0,
                 android.graphics.PixelFormat.TRANSLUCENT).apply { gravity=Gravity.TOP or Gravity.CENTER_HORIZONTAL;y=dp(16) }
@@ -78,7 +65,7 @@ class RecognitionBanner(private val service:Context) {
         }
     }
     private fun compactMessage(message:String):String=when {
-        message.startsWith("已记账 ¥") -> message
+        message.startsWith("已记账 ¥") || message.startsWith("已记收入 ¥") -> message
         "全额退款" in message -> "已全额退款，不予记账"
         "这是退款记录" in message || message==net.ankio.ledger.core.StandaloneRefundReceipt.MESSAGE -> "退款记录，不予记账"
         "无法确认账单窗口" in message -> "请收起浮层后重试"

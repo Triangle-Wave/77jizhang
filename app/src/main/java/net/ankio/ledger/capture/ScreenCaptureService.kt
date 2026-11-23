@@ -7,12 +7,21 @@ import android.graphics.Bitmap
 import android.os.Build
 import android.os.SystemClock
 import android.view.Display
+import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityWindowInfo
 import kotlinx.coroutines.*
 import net.ankio.ledger.ocr.RecognitionException
 import net.ankio.ledger.core.*
+import net.ankio.ledger.data.LedgerRecord
+import net.ankio.ledger.data.LedgerStore
+import net.ankio.ledger.data.RecognitionTasks
+import net.ankio.ledger.data.isWechatPaymentDraft
 import net.ankio.ledger.ledger
+import net.ankio.ledger.ui.theme.AppAppearance
+import net.ankio.ledger.ui.theme.second.ThemeTwoAppearance
+import net.ankio.ledger.ui.theme.second.ThemeTwoWechatPaymentReview
+import net.ankio.ledger.ui.theme.second.WechatPaymentEdits
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.resumeWithException
 
@@ -23,6 +32,10 @@ open class ScreenCaptureService:AccessibilityService() {
     private var connectionRestore:Job?=null
     @Volatile private var requestId=0L
     private val banner by lazy { RecognitionBanner(this) }
+    private data class WechatReview(val windowId: Int, val taskId: Long, val record: LedgerRecord,
+        val store: LedgerStore, val tasks: RecognitionTasks, val sheet: ThemeTwoWechatPaymentReview)
+    @Volatile private var wechatReview: WechatReview? = null
+    private var reviewWindowCheck: Job? = null
     private val knownWindows=java.util.concurrent.ConcurrentHashMap<Int,String>()
     private val windowProbe=CaptureProbe()
     private val rootProbe=CaptureProbe()
@@ -45,6 +58,7 @@ open class ScreenCaptureService:AccessibilityService() {
 
     override fun onAccessibilityEvent(event:AccessibilityEvent?) {
         if(event==null || !ledger.channels.captureEnabled())return
+        if (event.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED) checkWechatReviewWindow(event)
         if(event.eventType==AccessibilityEvent.TYPE_WINDOWS_CHANGED && event.windowChanges and AccessibilityEvent.WINDOWS_CHANGE_REMOVED!=0)
             knownWindows.remove(event.windowId)
         if(event.eventType in setOf(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED,AccessibilityEvent.TYPE_WINDOWS_CHANGED)) {
@@ -158,9 +172,10 @@ open class ScreenCaptureService:AccessibilityService() {
     private fun cancelAcquisition() {
         requestId++;job?.cancel();job=null;busy.set(false);activeAutomatic=null;activePackage=null;banner.close()
     }
-    fun cancelRecognition() { cancelAcquisition();ledger.captureQueue.cancelAll() }
+    fun cancelRecognition() { cancelAcquisition();closeWechatReview();ledger.captureQueue.cancelAll() }
     fun cancelAutomaticRecognition(packageName:String?=null) {
         if(activeAutomatic==true && (packageName==null || activePackage==packageName))cancelAcquisition()
+        if (packageName == null || packageName == PaymentApps.WECHAT) closeWechatReview()
         ledger.captureQueue.cancelAutomatic(packageName)
         paymentMonitor.stop()
         refreshScope()
@@ -177,7 +192,7 @@ open class ScreenCaptureService:AccessibilityService() {
         // A completed runtime being stopped is a new recovery opportunity, not
         // another duplicate start request from the previous event burst.
         runtimeRestoreNotBefore=0L
-        cancelAcquisition();paymentMonitor.stop()
+        cancelAcquisition();closeWechatReview();paymentMonitor.stop()
     }
     fun refreshScope() {
         serviceInfo=serviceInfo.apply {
@@ -191,7 +206,7 @@ open class ScreenCaptureService:AccessibilityService() {
         }
     }
     fun checkPaymentPages() { refreshScope();paymentMonitor.schedule() }
-    internal fun automaticCaptureAvailable()=!busy.get() && ledger.captureQueue.hasCapacity()
+    internal fun automaticCaptureAvailable()=wechatReview == null && !busy.get() && ledger.captureQueue.hasCapacity()
     fun paymentDiagnostics()=paymentMonitor.diagnostics()
         .put("feedback",banner.diagnostics())
         .put("captureBusy",busy.get()).put("queueSize",ledger.captureQueue.size())
@@ -276,11 +291,16 @@ open class ScreenCaptureService:AccessibilityService() {
                 ledger.tasks.diagnose(task,"timing","captured_age_ms=${SystemClock.elapsedRealtime()-trigger.eventAtMs}")
                 val image=withContext(Dispatchers.Default) { ledger.recognizer.prepareScreenshot(bitmap!!) }
                 if(!allowed())throw CancellationException()
-                if(!ledger.tasks.queued(task,image))throw CancellationException("识别记录已删除")
                 ledger.tasks.diagnose(task,"window_details",windowDetails.toList().takeLast(2).joinToString(" | "))
                 val feedbackTask=task
-                enqueued=ledger.captureQueue.enqueue(task,pkg,automatic,processorFactory) { message,loading ->
-                    feedback(message,loading,if(!loading && message.startsWith("已记账"))ledger.tasks.recordId(feedbackTask) else null)
+                // Recovery must not claim the frame before its live window callback is registered.
+                enqueued=synchronized(ledger.captureQueue) {
+                    if(!ledger.tasks.queued(task,image))throw CancellationException("识别记录已删除")
+                    ledger.captureQueue.enqueue(task,pkg,automatic,processorFactory,
+                        onWechatReview = { record -> page != null && showWechatReview(page, feedbackTask, record) }
+                    ) { message,loading ->
+                        feedback(message,loading,if(!loading && message.startsWith("已记账"))ledger.tasks.recordId(feedbackTask) else null)
+                    }
                 }
                 if(!enqueued)throw RecognitionException("识别任务较多，请稍后重新摇一摇补录")
                 ledger.changed()
@@ -342,7 +362,108 @@ open class ScreenCaptureService:AccessibilityService() {
     internal fun showReadinessFeedback(message:String) { if(current===this)banner.show(message) }
     /** Also used by disk-backed jobs resumed without a new foreground capture callback. */
     internal fun showQueuedFeedback(message:String,loading:Boolean,recordId:Long?)=feedback(message,loading,recordId)
-    override fun onInterrupt() { cancelAcquisition() }
+
+    private fun checkWechatReviewWindow(event: AccessibilityEvent) {
+        val review = wechatReview ?: return
+        val changes = event.windowChanges
+        if (changes and AccessibilityEvent.WINDOWS_CHANGE_REMOVED != 0 && event.windowId == review.windowId) {
+            review.sheet.dismiss()
+        } else if (changes and (AccessibilityEvent.WINDOWS_CHANGE_ADDED or AccessibilityEvent.WINDOWS_CHANGE_ACTIVE or
+                AccessibilityEvent.WINDOWS_CHANGE_FOCUSED) != 0 && reviewWindowCheck?.isActive != true) {
+            reviewWindowCheck = ledger.scope.launch(Dispatchers.Main.immediate) {
+                val foreground = windowSnapshot().value?.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }
+                    ?.maxByOrNull { it.layer }
+                if (wechatReview === review && foreground != null && foreground.id != review.windowId) review.sheet.dismiss()
+            }
+        }
+    }
+
+    private fun closeWechatReview() {
+        if (wechatReview == null) return
+        ledger.scope.launch(Dispatchers.Main.immediate) { wechatReview?.sheet?.dismiss() }
+    }
+
+    private suspend fun showWechatReview(page: PaymentMatch, taskId: Long, record: LedgerRecord): Boolean {
+        if (!paymentMonitor.confirms(page)) return false
+        return presentWechatReview(page.windowId, taskId, record)
+    }
+
+    internal suspend fun presentWechatReview(windowId: Int, taskId: Long, record: LedgerRecord): Boolean {
+        val store = ledger.store
+        val tasks = ledger.tasks
+        if (tasks.recordId(taskId) != record.id || store.get(record.id)?.isWechatPaymentDraft != true) return false
+        val categories = store.wechatExpenseCategories()
+        return withContext(Dispatchers.Main.immediate) {
+            if (current !== this@ScreenCaptureService || wechatReview != null || ledger.store !== store ||
+                AppAppearance.current(this@ScreenCaptureService) !== ThemeTwoAppearance ||
+                !ledger.channels.autoAllowed(PaymentApps.WECHAT)) return@withContext false
+            lateinit var review: WechatReview
+            val sheet = ThemeTwoWechatPaymentReview(this@ScreenCaptureService, record, categories,
+                onConfirm = { edits -> decideWechatReview(review, edits) },
+                onIgnore = { decideWechatReview(review, null) },
+                onDismiss = {
+                    if (wechatReview === review) {
+                        wechatReview = null
+                        paymentMonitor.schedule()
+                    }
+                })
+            review = WechatReview(windowId, taskId, record, store, tasks, sheet)
+            banner.removeNow()
+            try {
+                sheet.show()
+                wechatReview = review
+                ledger.channels.status("请确认微信支付账单")
+                true
+            } catch (error: WindowManager.BadTokenException) {
+                ledger.executionLog.event("payment_auto", "confirmation", "window_unavailable",
+                    org.json.JSONObject().put("errorType", error.javaClass.simpleName))
+                false
+            }
+        }
+    }
+
+    private fun decideWechatReview(review: WechatReview, edits: WechatPaymentEdits?) {
+        review.sheet.setWorking(true)
+        ledger.scope.launch(Dispatchers.Main.immediate) {
+            try {
+                val message = withContext(Dispatchers.IO) {
+                    val record = synchronized(ledger.channels) {
+                        check(ledger.store === review.store && AppAppearance.current(this@ScreenCaptureService) === ThemeTwoAppearance) {
+                            "当前账本或主题已切换，请关闭弹层"
+                        }
+                        check(ledger.channels.autoAllowed(PaymentApps.WECHAT) &&
+                            ledger.channels.permitted(ChannelSettings.Channel.OCR)) { "微信支付自动识别已关闭" }
+                        if (edits == null) {
+                            review.store.ignoreWechatPayment(review.record.id)
+                            null
+                        } else review.store.confirmWechatPayment(review.record.id, edits.cents, edits.category, edits.note, edits.remember)
+                    }
+                    val text = if (record == null) "已忽略" else "已记账 ¥${Money.format(requireNotNull(record.bill.amountCents))}"
+                    review.tasks.update(review.taskId, if (record == null) "SKIPPED" else "SUCCEEDED", text, record?.id,
+                        unlinkRecord = record == null)
+                    if (record != null && ledger.store === review.store) ledger.captureHealth.successful(record.id, PaymentApps.WECHAT)
+                    ledger.changed()
+                    text
+                }
+                if (wechatReview === review) {
+                    review.sheet.dismiss()
+                    feedback(message, recordId = review.record.id.takeIf { edits != null })
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                ledger.executionLog.event("payment_auto", "confirmation", "failed",
+                    org.json.JSONObject().put("errorType", error.javaClass.simpleName))
+                val message = when (error) {
+                    is IllegalArgumentException, is IllegalStateException -> error.message
+                    else -> null
+                } ?: if (edits == null) "忽略失败，请重试" else "保存失败，请重试"
+                review.sheet.showError(message)
+            }
+        }
+    }
+
+    override fun onInterrupt() { cancelAcquisition();closeWechatReview() }
     private fun releaseConnection() {
         connectionRestore?.cancel();connectionRestore=null
         captureServiceStopped();knownWindows.clear()

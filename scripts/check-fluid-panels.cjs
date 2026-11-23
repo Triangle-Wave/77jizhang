@@ -25,16 +25,15 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
    assert.equal(await page.locator('#sheet-title').textContent(),'编辑账户');
    await page.evaluate(()=>window.LedgerUI.back());await page.waitForFunction(()=>!document.querySelector('#sheet').open);
    await page.evaluate(()=>go('ledger'));
-   await page.locator('#ledger .balance').click();await page.waitForTimeout(460);
-   assert.match(await page.locator('#sheet-title').textContent(),/每日支出/);
-   await page.evaluate(()=>window.LedgerUI.back());await page.waitForFunction(()=>!document.querySelector('#sheet').open);
+   await page.locator('#ledger-trend').click();
+   await page.locator('#trend.mobile-active').waitFor({state:'visible'});
+   assert.equal(await page.locator('#sheet[open]').count(),0,'Daily trend is a page, not a sheet');
+   await page.evaluate(()=>window.LedgerUI.back());
+   await page.locator('#ledger.mobile-active').waitFor({state:'visible'});
    await page.locator('[data-record="1"]').click();
-   if(reducedMotion==='no-preference'){
-    const geometry=await page.evaluate(()=>{const s=$('record-panel')._surface;return s?{first:s.getBoundingClientRect().toJSON(),frames:$('record-panel')._shape.effect.getKeyframes()}:null});
-    assert(geometry&&Number.parseFloat(geometry.frames[0].height)<Number.parseFloat(geometry.frames.at(-1).height),'Bill details must expand their surface bounds from the row');
-    assert.notEqual(geometry.frames[0].borderRadius,geometry.frames.at(-1).borderRadius,'Morph must interpolate corner radius');
-   }
-   await page.waitForTimeout(460);
+   assert(await page.locator('#record-panel').evaluate(panel=>
+    panel.classList.contains('record-page')&&!panel._morph&&$('record-shade').hidden
+   ),'A bill opens as a full page, while its screenshot keeps the shared viewer');
    await page.locator('[data-history-sequence="1"]').click();await page.waitForTimeout(460);
    assert.match(await page.locator('#sheet-title').textContent(),/付款截图.*1 \/ 1/);
    await page.evaluate(()=>window.LedgerUI.back());await page.waitForFunction(()=>!document.querySelector('#sheet').open);
@@ -55,14 +54,22 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
    assert.equal(await page.locator('#sheet-title').textContent(),'账单与备份');
    await page.evaluate(()=>closeSheet());await page.waitForFunction(()=>!document.querySelector('#sheet').open);
    assert.equal(await page.locator('.fluid-surface').count(),0,'Closing must release all temporary surfaces');
-   await page.evaluate(()=>go('ledger'));await page.locator('#ledger [aria-label="添加记账"]').click();
-   if(reducedMotion==='no-preference'){
-    await page.evaluate(()=>{const panel=$('manual-panel');[panel._morph,panel._shape,panel._fade,...(panel._contentAnimations||[])].filter(Boolean).forEach(a=>{a.pause();a.currentTime=150})});
-    assert.equal(await page.locator('#manual-panel .fluid-surface').evaluate(e=>getComputedStyle(e).boxShadow),'none','The manual-entry surface must not add a dark halo over the backdrop');
-    assert.equal(await page.locator('.manual-panel-content').evaluate(e=>Number(getComputedStyle(e).opacity)),0,'Manual entry content must appear after its surface expands');
-    await page.evaluate(()=>$('manual-panel')._morph.finish());
-   }
-   await page.waitForTimeout(460);
+   await page.evaluate(()=>go('ledger'));
+   const paper=await page.evaluate(()=>{
+    $('manual-add').click();
+    const panel=$('manual-panel'),effect=panel.getAnimations()[0],time=effect.effect.getTiming().duration/2;
+    const effects=[...panel.getAnimations({subtree:true}),...$('manual-shade').getAnimations()];
+    effects.forEach(a=>{a.pause();a.currentTime=time});
+    const clip=getComputedStyle(panel).clipPath,ink=Number(getComputedStyle(panel.querySelector('.manual-figure')).opacity);
+    window.LedgerUI.back();
+    const continuous=panel.getAnimations()[0]===effect&&effect.playbackRate<0&&Math.abs(effect.currentTime-time)<1;
+    beginManual();
+    return {clip,ink,continuous,reopened:effect.playbackRate>0&&document.activeElement===$('manual-amount')};
+   });
+   assert.equal(paper.clip==='none',reducedMotion==='reduce','Only normal motion crops the page');
+   assert(paper.ink>.5,'The amount must already be visible halfway through the reveal');
+   assert(paper.continuous&&paper.reopened,'A fast back/reopen must reverse the existing timeline without losing input focus');
+   await page.waitForFunction(()=>!document.querySelector('#manual-panel').getAnimations().length);
    assert(await page.locator('#manual-shade').evaluate(e=>{const r=e.getBoundingClientRect();return r.width>=innerWidth-1&&r.height>=innerHeight-1}),'The manual-entry shade must cover the viewport');
    assert(await page.locator('#manual-panel').isVisible(),'Plus must expand to a manual-entry panel');
    await page.evaluate(()=>{$('manual-amount').value='38.60';$('manual-note').value='旋转前输入';const state=getState();go('assets');restoreState(state)});

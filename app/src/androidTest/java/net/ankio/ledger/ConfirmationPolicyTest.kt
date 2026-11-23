@@ -126,8 +126,9 @@ class ConfirmationPolicyTest {
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->
                 val web=WebUiProbe(scenario);web.ready()
                 web.run("openRecord(${record.id})")
+                web.run("document.querySelector('#record-page-edit').click()")
                 assertEquals("false",web.value("document.querySelector('#amount').disabled"))
-                assertEquals("保存修改",web.text("document.querySelector('#import-form .primary').textContent"))
+                assertEquals("保存",web.text("document.querySelector('#record-page-save').textContent"))
                 assertEquals("true",web.value("document.querySelector('.scanner').hidden && !document.querySelector('#capture-gallery').hidden"))
                 val input=JSONObject().put("id",record.id).put("amount","1.00").put("direction","INCOME")
                     .put("merchant","被修改").put("category","其他").put("occurredAt",now).put("note","")

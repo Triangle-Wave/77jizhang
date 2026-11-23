@@ -1,0 +1,13 @@
+@media (max-width: 479px) {
+  header a:has(> span.truncate.font-semibold) {
+    gap: 0.375rem;
+    padding-inline: 0.375rem 0.25rem;
+  }
+
+  header a > span.truncate.font-semibold {
+    flex-shrink: 0;
+    overflow: visible;
+    text-overflow: clip;
+    font-size: 0.9375rem;
+  }
+}

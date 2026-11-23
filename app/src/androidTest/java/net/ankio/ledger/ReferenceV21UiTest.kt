@@ -6,6 +6,7 @@ import android.widget.*
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import net.ankio.ledger.ui.MainActivity
 import org.json.JSONObject
 import org.junit.Assert.*
@@ -16,16 +17,19 @@ import java.util.UUID
 @RunWith(AndroidJUnit4::class)
 class ReferenceV21UiTest {
     private val app get()=ApplicationProvider.getApplicationContext<LedgerApp>()
-    @Test fun keypadPreservesCentsAcrossRecreationAndSearchFindsTheSavedNote() {
+    @Test fun systemInputPreservesCentsAcrossRecreationAndSearchFindsTheSavedNote() {
         val note="V21-${UUID.randomUUID()}"
         try {
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->
                 val web=WebUiProbe(scenario);web.ready()
-                web.run("beginManual();for(const key of ['1','2','.','3','4','9','.','00'])document.querySelector('.entry-keyboard [aria-label=\"'+key+'\"]').click();document.querySelector('#manual-note').value=${JSONObject.quote(note)};document.querySelector('#manual-note').dispatchEvent(new Event('input',{bubbles:true}))")
+                web.run("go('ledger');beginManual()")
+                web.await("document.activeElement===document.querySelector('#manual-amount') && document.activeElement.inputMode==='decimal'")
+                InstrumentationRegistry.getInstrumentation().sendStringSync("12.34")
+                web.run("document.querySelector('#manual-note').value=${JSONObject.quote(note)};document.querySelector('#manual-note').dispatchEvent(new Event('input',{bubbles:true}))")
                 assertEquals("12.34",web.text("document.querySelector('#manual-amount').value"))
                 scenario.recreate();web.ready()
                 web.await("document.querySelector('#manual-amount').value==='12.34' && document.querySelector('#manual-note').value===${JSONObject.quote(note)}")
-                web.run("document.querySelector('.entry-save').click()")
+                web.run("document.querySelector('.manual-save').click()")
                 web.await("document.querySelector('#ledger').classList.contains('mobile-active')")
                 val saved=app.store.all().single { it.note==note }
                 assertEquals(1234L,saved.bill.amountCents)

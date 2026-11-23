@@ -51,6 +51,7 @@ class CaptureHealth(private val context:Context) {
         blocked()
         context.ledger.channels.pauseForMissingPermission()
         ScreenCaptureService.current?.cancelRecognition()
+        runCatching { net.ankio.ledger.ui.widget.BudgetAppWidgetProvider.notifyChanged(context) }
         context.ledger.changed()
         return true
     }

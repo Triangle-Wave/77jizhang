@@ -1,12 +1,12 @@
 <p align="center">
-  <img src="app/src/main/res/drawable-nodpi/zhiyu_icon.png" width="88" height="88" alt="慧铭记账" />
+  <img src="app/src/main/res/drawable-nodpi/zhiyu_icon.png" width="88" height="88" alt="77记账" />
 </p>
 
-<h1 align="center">Huiming Ledger · 慧铭记账</h1>
+<h1 align="center">77记账</h1>
 
 <p align="center"><strong>支付后自动记一笔，漏记时摇一摇。</strong></p>
 
-<p align="center">识别、账本、统计都在手机上完成，无需账号、API Key 或服务器。</p>
+<p align="center">识别、账本、统计均可离线使用；连接账号后，同步本人账本与图片。</p>
 
 <p align="center">Android 11+ · 离线 OCR · 本地账本 · GPL-3.0-only</p>
 
@@ -18,9 +18,29 @@
 - **摇一摇与截图补记**：打开单笔账单详情摇一摇，或导入已有截图。
 - **离线识别与商户图标**：提取金额、商户、时间与订单号，自动裁剪商户 Logo 或头像。
 - **退款与账单核对**：记录原付、已退与实付金额，保留截图和识别原文，支持编辑、去重与删除撤销。
-- **账本与统计**：手动记收支、自定义分类、搜索账单，查看月度分类占比与每日收支趋势。
-- **资产与负债**：管理银行卡、微信、支付宝及现金账户，手动维护余额与净资产。
-- **备份与迁移**：完整 ZIP 备份恢复、CSV 导入导出，支持钱迹模板。
+- **账本、预算与财务复盘**：支持多账本独立核算与跨月项目总预算、项目结项报告、月度 / 年度财务复盘及离线隐私晒单卡片；支持手动记收支、自定义分类、商户自动分类规则与搜索统计。
+- **资产与财务健康**：管理活钱、稳健、成长及负债账户，手动维护余额与盘点校准，追踪净资产趋势与自由生活跑道。
+- **备份与迁移**：完整 ZIP 备份恢复、官方微信 / 支付宝账单及通用 CSV 导入导出（支持按账本范围导出与钱迹模板）。
+- **账号与同步**：自托管 Supabase 提供用户名登录、多账本与私有图片同步、意见反馈与管理后台支持；离线操作先保存在手机，两端冲突由用户逐条选择，不静默覆盖。
+
+## 后端
+
+后端位于 `backend/`，固定使用 Supabase `self-hosted/v0.8.4`。仅启用认证、PostgreSQL、REST、私有存储及 Studio 所需组件；账单与退款历史按同一版本原子提交。资产余额仍由用户手动维护，不随账单变更。
+
+```powershell
+node backend/setup.mjs
+cd backend
+docker compose up -d
+node migrate.mjs
+```
+
+API 与 Studio 共用 `http://127.0.0.1:54321`。服务密钥、数据库及管理台登录信息只保存在忽略提交的 `backend/.env`。Android 构建只读取其中的公开地址与 anon key，管理密钥不进入 App。USB 设备通过 `adb reverse tcp:54321 tcp:54321` 连接。
+
+“我的 → 账号与同步”支持登录、注册、首次连接、同步与逐条冲突处理。首次连接前会明确询问是否同步本机账单和图片；切换账号使用各自的手机数据库，退出登录不删除离线账本。识别、系统权限和运行中的识别任务不会上传。
+
+用户名为 3 至 32 位字母、数字或下划线，不区分大小写；密码至少 7 位。认证服务使用固定的内部标识 `用户名@users.huiming.app`，不收集联系邮箱，也不提供邮箱登录入口。密码由管理员在后台重设。
+
+部署到服务器时使用 HTTPS，并通过 `-PledgerSupabaseUrl` 与 `-PledgerSupabaseAnonKey` 配置 App。默认不发送邮件、不接短信或收费服务。
 
 ## 界面预览
 
@@ -113,7 +133,7 @@ V6 Tiny 的检测与识别权重合计约 **5.95 MiB**，V5 mobile 约 **20.37 M
 
 部分微信支付成功页在普通无障碍服务下只返回空根节点，单纯补读取 flags 仍然无效。我们做过同一真机成功页的只读 **A→B→A** 对照：保持诊断逻辑、权限与 flags 相同，仅更换服务完整类名，普通入口的有效采样均为 **1 个空节点**，兼容入口的 8 次采样均读到 **32 个节点**及“支付成功”“完成”，换回后再次为空。
 
-当前使用沿用 `SelectToSpeakService` 完整类名的[兼容入口](app/src/main/java/com/google/android/accessibility/selecttospeak/SelectToSpeakService.kt)，内部继承慧铭自己的识别服务；系统中仍显示“慧铭记账 · 页面识别”，`isAccessibilityTool=false`。这项适配未引入 Google 代码或系统权限；微信内部判断机制并未公开，对照结果只证明已测环境中的类名差异有效。
+当前使用沿用 `SelectToSpeakService` 完整类名的[兼容入口](app/src/main/java/com/google/android/accessibility/selecttospeak/SelectToSpeakService.kt)，内部继承77记账自己的识别服务；系统中仍显示“77记账 · 页面识别”，`isAccessibilityTool=false`。这项适配未引入 Google 代码或系统权限；微信内部判断机制并未公开，对照结果只证明已测环境中的类名差异有效。
 
 支付成功页到本地账本的流程为：
 
@@ -137,4 +157,4 @@ V6 Tiny 的检测与识别权重合计约 **5.95 MiB**，V5 mobile 约 **20.37 M
 
 ## 社区交流
 
-[LINUX DO](https://linux.do/) · 真诚、友善、团结、专业。欢迎佬友交流使用体验、反馈问题，一起改进慧铭记账。
+[LINUX DO](https://linux.do/) · 真诚、友善、团结、专业。欢迎佬友交流使用体验、反馈问题，一起改进77记账。

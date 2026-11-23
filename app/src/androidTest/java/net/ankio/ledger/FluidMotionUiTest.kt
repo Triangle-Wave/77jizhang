@@ -92,13 +92,13 @@ class FluidMotionUiTest {
             web.run("closeSheet(false)")
         }
     }
-    @Test fun billDetailsAndBackdropFadeTogetherAndReverseWithoutFlashing() {
+    @Test fun recognitionDetailsAndBackdropFadeTogetherAndReverseWithoutFlashing() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             val web=WebUiProbe(scenario);web.ready()
             web.run("""
                 refresh=()=>render();ledgerView=null;
-                records=[1,2].map(id=>({id,_detailsLoaded:true,state:'POSTED',source:'OCR',amountCents:1558,occurredAt:Date.now(),direction:'EXPENSE',merchant:'动画验证'+id,category:'餐饮美食'}));render();go('ledger');
-                window.__motion={reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,enter:[],exit:[]};openRecord(1);
+                recognitionTasks=[1,2].map(id=>({id,status:'FAILED',source:'IMAGE',createdAt:Date.now(),message:'识别记录'+id}));render();go('ledger');
+                window.__motion={reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,enter:[],exit:[]};openTask(1);
                 // Check rendered intermediate styles at controlled animation times.
                 // A loaded emulator can skip every rAF in a short real-time exit;
                 // the browser regression separately samples unpaused live frames.
@@ -118,13 +118,13 @@ class FluidMotionUiTest {
                 assertEquals("Both layers must visibly fade out: ${web.text("JSON.stringify(__motion)")}", "true",web.value("__motion.exit.some(([p,s])=>p>0.01&&p<0.99&&s>0.01&&s<0.99)"))
                 // Pause at a known presented frame; emulator scheduling must not decide
                 // which fraction of the opening animation this interruption covers.
-                web.run("openRecord(1);[$('record-panel')._morph,$('record-panel')._fade,$('record-panel')._shape,...($('record-panel')._contentAnimations||[])].filter(Boolean).forEach(a=>{a.pause();a.currentTime=100})")
+                web.run("openTask(1);[$('record-panel')._morph,$('record-panel')._fade,$('record-panel')._shape,...($('record-panel')._contentAnimations||[])].filter(Boolean).forEach(a=>{a.pause();a.currentTime=100})")
                 web.run("window.__beforeReverse=Number(getComputedStyle($('record-panel').querySelector('.record-panel-content')).opacity);cancelEditor();window.__afterReverse=Number(getComputedStyle($('record-panel').querySelector('.record-panel-content')).opacity)")
                 assertEquals("Interrupting entrance must preserve current opacity", "true",web.value("__beforeReverse>0.1&&__beforeReverse<0.95&&Math.abs(__beforeReverse-__afterReverse)<0.04"))
             }
-            web.run("openRecord(1);cancelEditor();openRecord(2)")
+            web.run("openTask(1);cancelEditor();openTask(2)")
             web.await("!$('record-panel')._morph && recordPanelOpen")
-            assertEquals("动画验证2",web.text("$('merchant').value"))
+            assertEquals("2",web.value("draft.recognitionTaskId"))
             assertEquals("true",web.value("$('record-panel').contains($('import'))&&!$('record-shade').hidden"))
             web.run("window.LedgerUI.back()")
             web.await("$('record-panel').hidden&&$('record-shade').hidden&&document.querySelector('.workspace').contains($('import'))")
@@ -135,14 +135,14 @@ class FluidMotionUiTest {
             val web=WebUiProbe(scenario);web.ready()
             web.run("refresh=()=>render();ledgerView=null;month=localMonth(Date.now());records=Array.from({length:30},(_,i)=>({id:900000+i,state:'POSTED',source:'MANUAL',amountCents:100,occurredAt:Date.now(),direction:'EXPENSE',merchant:'合成商户',category:'分类'+i}));render();go('stats')")
             android.os.SystemClock.sleep(250)
-            web.run("document.querySelector('#stats').scrollTop=900;go('ledger');go('stats');window.__returnedNav=document.querySelector('#stats .bottom-nav').getBoundingClientRect().bottom;window.__retainedScroll=document.querySelector('#stats').scrollTop")
+            web.run("const nav=document.querySelector('#primary-navigation');window.__dockBottom=nav.getBoundingClientRect().bottom;document.querySelector('#stats').scrollTop=900;go('ledger');go('stats');window.__returnedNav=nav.getBoundingClientRect().bottom;window.__retainedScroll=document.querySelector('#stats').scrollTop")
             assertTrue("Statistics must really be scrolled",web.value("window.__retainedScroll").toDouble()>100)
-            assertEquals("Tabs must remain at the viewport bottom while entering",web.value("innerHeight").toDouble(),web.value("window.__returnedNav").toDouble(),2.0)
+            assertEquals("The floating dock must stay in place while entering",web.value("window.__dockBottom").toDouble(),web.value("window.__returnedNav").toDouble(),1.0)
             android.os.SystemClock.sleep(250)
-            assertEquals("true",web.value("document.querySelector('#stats .bottom-nav').contains(document.elementFromPoint(innerWidth/2,innerHeight-20))"))
+            assertEquals("true",web.value("document.querySelector('#primary-navigation').contains(document.elementFromPoint(innerWidth/2,window.__dockBottom-20))"))
         }
     }
-    @Test fun pendingPanelKeepsStableLayoutAndInterruptedCloseDoesNotLoseEditor() {
+    @Test fun pendingBillFillsViewportAndCanReopenItsEditor() {
         val app=ApplicationProvider.getApplicationContext<LedgerApp>()
         val now=System.currentTimeMillis()
         val saved=app.store.ingest(Capture(Source.OCR,"fluid-test","支付成功 合成商户 ${UUID.randomUUID()}",now),
@@ -161,7 +161,7 @@ class FluidMotionUiTest {
                 assertTrue("Detail must be expanded without animating layout: $capsule/$early/$final",final>capsule*2 && kotlin.math.abs(early-final)<2)
                 assertEquals("true",web.value("document.querySelector('#ledger').classList.contains('mobile-active') && document.querySelector('#record-panel').contains(document.querySelector('#import'))"))
                 assertEquals("SECTION",web.text("document.querySelector('#record-panel').tagName"))
-                assertEquals("true",web.value("Math.abs(document.querySelector('#record-panel').getBoundingClientRect().bottom-innerHeight)<2"))
+                assertEquals("true",web.value("document.querySelector('#record-panel').getBoundingClientRect().top===0 && Math.abs(document.querySelector('#record-panel').getBoundingClientRect().bottom-innerHeight)<2 && document.querySelector('#record-shade').hidden"))
                 web.run("cancelEditor();go('ledger');document.querySelector('[data-pending=\"${saved.record.id}\"]').click()")
                 web.await("document.querySelector('#record-panel').open && document.querySelector('#merchant').value==='合成商户'")
                 web.run("window.LedgerUI.back()")

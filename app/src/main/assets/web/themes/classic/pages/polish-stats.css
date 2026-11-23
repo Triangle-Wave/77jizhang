@@ -1,0 +1,209 @@
+/* polish-stats.css: Stats screen (#stats) and category detail sheet. Owner: stats area. */
+
+.tab-window.stats-window { background: var(--budget-paper); }
+.native-app .stats-window > #stats {
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  padding: 0 var(--folder-edge);
+  scroll-padding-bottom: var(--budget-nav-clearance);
+  background: var(--folder-desk);
+  color: var(--folder-ink);
+}
+#stats .stats-header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: .25rem;
+  padding: .55rem var(--folder-inset) .85rem;
+}
+#stats .stats-back {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 2.75rem;
+  min-block-size: 2.75rem;
+  margin-inline-start: -.5rem;
+  padding: 0;
+  color: inherit;
+  background: transparent;
+  font-size: 1.12rem;
+}
+#stats .stats-header h1 {
+  margin: 0;
+  font-size: clamp(1.35rem,6vw,1.8rem);
+  line-height: 1.3;
+  letter-spacing: 0;
+}
+#stats .stats-month-button {
+  margin-inline-start: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .35rem;
+  min-block-size: 2.75rem;
+  padding: 0 .65rem;
+  border: 1px solid var(--folder-rule);
+  border-radius: 2rem;
+  background: var(--folder-paper);
+  color: var(--folder-ink);
+  font-family: inherit;
+  font-weight: 550;
+  font-size: .95rem;
+  white-space: nowrap;
+}
+#stats .stats-month-button .budget-icon,
+#stats-category-filter .budget-icon { width: .85em; height: .85em; }
+/* Clip the three leaves as one rectangular stack; a fractional clip-path edge mixes the rear stock into the seam. */
+#stats .ledger-leaves {
+  --fold-headroom: .85rem;
+  inset-block-start: calc(0px - var(--fold-headroom));
+  clip-path: none;
+  overflow: hidden;
+}
+#stats .ledger-leaf {
+  inset-block-start: var(--fold-headroom);
+  height: calc(100% - var(--fold-headroom));
+}
+#stats .ledger-leaf.behind-folder-turn { z-index: -1; }
+#stats .stats-paper {
+  flex: 1 0 auto;
+  min-inline-size: 0;
+  padding: 0 var(--folder-inset) var(--budget-nav-clearance);
+  background: var(--folder-paper);
+  border-inline: 1px solid var(--folder-rule);
+  box-shadow: 0 .2rem .38rem rgba(63,52,42,.06);
+}
+#stats .stats-summary {
+  display: flex;
+  align-items: baseline;
+  gap: .65rem;
+  padding: .5rem .2rem .85rem;
+  border-bottom: 1px solid var(--folder-day-rule);
+}
+#stats-label { flex: none; color: var(--folder-muted); font-size: .98rem; }
+#stats-total {
+  color: var(--folder-ink);
+  font: 650 clamp(1.4rem,6.3vw,2.2rem)/1.25 Georgia,'Noto Serif',serif;
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: -.025em;
+  white-space: nowrap;
+}
+#stats-total small { font-size: .72em; margin-inline-end: .09em; }
+#stats .stats-breakdown {
+  width: 100%;
+  table-layout: fixed;
+  border-spacing: 0;
+  text-align: start;
+}
+#stats .stats-index-column { width: 30%; }
+#stats .stats-breakdown th,
+#stats .stats-breakdown td { padding: 0; font-weight: normal; }
+#stats .stats-breakdown thead th {
+  color: var(--folder-muted);
+  font-size: .84rem;
+  border-bottom: 1px solid var(--folder-rule);
+}
+#stats .stats-breakdown th:first-child { text-align: start; }
+#stats .stats-breakdown thead th:last-child { text-align: end; }
+#stats-category-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: .28em;
+  min-height: 2.75rem;
+  padding: 0;
+  color: inherit;
+  background: none;
+  font: inherit;
+}
+#stats .stats-breakdown .stats-group > * { padding-block: .88rem; vertical-align: middle; }
+#stats .stats-group + .stats-group > * { border-block-start: 1px solid var(--folder-rule); }
+#stats .stats-group button {
+  color: inherit;
+  background: transparent;
+  text-align: start;
+  font: inherit;
+  border-radius: 0;
+}
+#stats .stats-category {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: .22rem;
+  inline-size: 100%;
+  min-block-size: 2.75rem;
+  padding: .25rem .48rem .25rem 0;
+}
+#stats .stats-category-name {
+  display: flex;
+  align-items: center;
+  gap: .17rem;
+  max-width: 100%;
+  font-weight: 650;
+  font-size: clamp(.91rem,3.95vw,1.14rem);
+  line-height: 1.32;
+}
+#stats .stats-category-name b { min-width: 0; overflow-wrap: anywhere; font-weight: inherit; }
+#stats .stats-category-name .budget-icon { inline-size: .72em; block-size: .72em; }
+#stats .stats-category-name .fa-solid { font-size: .9em; }
+#stats .stats-share {
+  color: var(--folder-date-ink);
+  font: 600 clamp(1.1rem,5.1vw,1.7rem)/1.2 Georgia,'Noto Serif',serif;
+  font-variant-numeric: tabular-nums;
+}
+#stats .stats-count { color: var(--folder-muted); font-size: .83rem; }
+#stats .stats-category-amount { white-space: nowrap; font-size: .84rem; }
+#stats .stats-samples {
+  position: relative;
+  padding-inline-start: clamp(.8rem,4vw,1.4rem);
+}
+#stats .stats-samples::before {
+  content: '';
+  position: absolute;
+  inset-block: .16rem;
+  inset-inline-start: 0;
+  width: .28rem;
+  border: 1px solid var(--folder-day-rule);
+  border-inline-end: 0;
+  border-radius: .4rem 0 0 .4rem;
+}
+#stats .stats-samples ul { list-style: none; margin: 0; padding: 0; }
+#stats .stats-entry button {
+  display: flex;
+  justify-content: center;
+  flex-direction: column;
+  align-items: stretch;
+  gap: .24rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: .22rem 0;
+}
+#stats .stats-entry-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: .28rem;
+  font-size: clamp(.85rem,3.75vw,1.05rem);
+  line-height: 1.3;
+}
+#stats .stats-entry-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#stats .stats-entry-amount {
+  flex: none;
+  white-space: nowrap;
+  font-family: Georgia,'Noto Serif',serif;
+  font-weight: 650;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+#stats .stats-bar {
+  display: block;
+  width: var(--share);
+  height: .32rem;
+  border-radius: 1rem;
+  background: var(--hm-info);
+}
+#stats .stats-bar:not(.is-zero) { min-width: .32rem; }
+#stats [data-type="income"] .stats-bar { background: #00b988; }
+#stats .stats-see-all { min-height: 2.75rem; padding: .25rem 0; color: var(--folder-action); font-size: .85rem; }
+#stats button:active { opacity: .75; }
+#stats :focus-visible { outline-color: var(--folder-action); outline-offset: -2px; }
+#stats .stats-message { text-align: center; padding: 1.5rem .5rem; color: var(--folder-muted); font-size: .9rem; }
+#stats .stats-message .load-more-records { margin: .5rem auto 0; }

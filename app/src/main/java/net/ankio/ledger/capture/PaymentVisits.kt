@@ -17,14 +17,14 @@ internal class PaymentVisits(context:Context,name:String="payment_visits") {
                 !PaymentPageDetector.eligibleActivity(packageName,activity))
     }
 
-    @Synchronized fun detect(page:PaymentPage):PaymentMatch? {
+    @Synchronized fun detect(page:PaymentPage,allowLiveIncome:Boolean=false):PaymentMatch? {
         // Only the current, owner-verified page may end a visit. Raw activity
         // events from other windows or an app-resume burst are not navigation.
         if(isNavigation(page.packageName,page.activity)) {
             begin(page.packageName)
             return null
         }
-        val match=PaymentPageDetector.detect(page)
+        val match=PaymentPageDetector.detect(page, allowLiveIncome = allowLiveIncome)
         if(match==null) {
             // Inputs are observed only as a flag; their values never enter this gate.
             if(page.editable || page.texts.any { text -> listOf("确认付款","确认支付","请输入支付密码","请输入付款密码").any(text::contains) })begin(page.packageName)
@@ -34,7 +34,7 @@ internal class PaymentVisits(context:Context,name:String="payment_visits") {
         val visit=preferences.getString(page.packageName,null) ?: "${page.windowId}|${page.activity}".also {
             check(preferences.edit().putString(page.packageName,it).commit())
         }
-        return PaymentPageDetector.detect(page,visit)
+        return PaymentPageDetector.detect(page, visit, allowLiveIncome = allowLiveIncome)
     }
 
     private fun begin(packageName:String) {

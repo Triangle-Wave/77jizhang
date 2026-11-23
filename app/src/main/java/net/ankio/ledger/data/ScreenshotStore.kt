@@ -14,6 +14,8 @@ class ScreenshotStore internal constructor(context: Context, namespace: String =
     SQLiteOpenHelper(context, "$namespace.db", null, 1) {
     private val directory = File(context.filesDir, namespace).apply { check(isDirectory || mkdirs()) }
     private val preferences = context.getSharedPreferences("${namespace}_policy", Context.MODE_PRIVATE)
+    private fun imageHash(image: ByteArray) = MessageDigest.getInstance("SHA-256")
+        .digest(image).joinToString("") { "%02x".format(it) }
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE assets (hash TEXT PRIMARY KEY NOT NULL, bytes INTEGER NOT NULL)")
@@ -25,7 +27,7 @@ class ScreenshotStore internal constructor(context: Context, namespace: String =
     /** The file is durable before its reference or the caller's legacy BLOB is changed. */
     @Synchronized fun put(owner: String, image: ByteArray, createdAt: Long, state: String): String {
         require(image.isNotEmpty() && image.size <= 5 * 1024 * 1024)
-        val hash = MessageDigest.getInstance("SHA-256").digest(image).joinToString("") { "%02x".format(it) }
+        val hash = imageHash(image)
         val target = file(hash)
         if (!target.exists()) {
             val temporary = File.createTempFile("capture-", ".tmp", directory)
@@ -86,8 +88,16 @@ class ScreenshotStore internal constructor(context: Context, namespace: String =
         if(it.moveToFirst())it.getString(0) else null
     }
 
-    fun matches(owner:String,image:ByteArray):Boolean = fingerprint(owner)==
-        MessageDigest.getInstance("SHA-256").digest(image).joinToString("") { "%02x".format(it) }
+    fun matches(owner:String,image:ByteArray):Boolean = fingerprint(owner) == imageHash(image)
+
+    @Synchronized internal fun matchingOwners(image: ByteArray, prefix: String): List<String> {
+        val hash = imageHash(image)
+        if (!file(hash).isFile) return emptyList()
+        return readableDatabase.rawQuery("SELECT owner FROM refs WHERE hash=? AND substr(owner,1,?)=?",
+            arrayOf(hash, prefix.length.toString(), prefix)).use { cursor ->
+            buildList { while (cursor.moveToNext()) add(cursor.getString(0)) }
+        }
+    }
 
     @Synchronized fun state(owner: String, state: String) {
         if (state in DISCARD) { release(owner); return }

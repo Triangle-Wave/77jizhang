@@ -1,6 +1,8 @@
 package net.ankio.ledger.data
 
+import net.ankio.ledger.core.BillTags
 import net.ankio.ledger.core.Direction
+import net.ankio.ledger.core.InstallmentPlan
 import net.ankio.ledger.core.Money
 import net.ankio.ledger.core.RecordState
 import net.ankio.ledger.core.Source
@@ -21,16 +23,54 @@ object LedgerCsvExport {
         }
     }
 
+    enum class Scope(val key: String) {
+        CURRENT("current"), ALL("all"), REIMBURSE_PENDING("reimburse_pending");
+
+        companion object {
+            fun fromKey(value: String): Scope = entries.firstOrNull { it.key == value }
+                ?: throw IllegalArgumentException("不支持的账单导出范围")
+        }
+    }
+
     private val generalHeader = listOf("时间", "分类", "类型", "金额", "币种", "商户", "备注", "账单UID",
         "交易订单号", "识别来源", "来源应用", "录入时间", "时间来源", "原付款金额", "已退款金额",
-        "退款渠道", "退款模式", "退款单号", "账单状态")
+        "退款渠道", "退款模式", "退款单号", "账单状态", "标签", "报销状态", "记录成员", "分期期数", "账本")
 
     // Match the downloaded official V10 template, whose image column is last.
     private val qianjiHeader = listOf("时间", "分类", "二级分类", "类型", "金额", "账户1", "账户2", "备注",
         "账单标记", "手续费", "优惠券", "标签", "账单图片")
 
+    fun selectRecordsForScope(
+        allRecords: List<LedgerRecord>,
+        scope: Scope,
+        activeBookUid: String?,
+    ): List<LedgerRecord> {
+        if (scope == Scope.ALL) return allRecords
+        if (scope == Scope.REIMBURSE_PENDING) {
+            return allRecords.filter {
+                it.state == RecordState.POSTED &&
+                    it.bill.direction == Direction.EXPENSE &&
+                    it.reimburseStatus == "PENDING"
+            }
+        }
+        val cleanActive = activeBookUid?.trim()?.lowercase(Locale.ROOT)?.takeIf(String::isNotEmpty)
+        return allRecords.filter { record ->
+            val recBook = record.bookUid?.trim()?.lowercase(Locale.ROOT)?.takeIf(String::isNotEmpty)
+            recBook == cleanActive
+        }
+    }
+
     /** Writes every posted income/expense across all months and returns its row count. Does not close output. */
-    fun write(records: List<LedgerRecord>, format: Format, output: OutputStream): Int {
+    fun write(
+        records: List<LedgerRecord>,
+        format: Format,
+        output: OutputStream,
+        bookNames: Map<String, String> = emptyMap(),
+        installments: Map<String, InstallmentPlan> = emptyMap(),
+    ): Int {
+        val normalizedBookNames = bookNames.entries.associate { (k, v) ->
+            k.trim().lowercase(Locale.ROOT) to v.trim().ifEmpty { LedgerBook.DEFAULT_NAME }
+        }
         val posted = records.filter { it.state == RecordState.POSTED }
         // Never silently omit a corrupt posted record or leave a successful-looking partial export.
         posted.forEach { record ->
@@ -55,13 +95,27 @@ object LedgerCsvExport {
             val direction = if (bill.direction == Direction.INCOME) "收入" else "支出"
             val amount = Money.format(bill.amountCents!!)
             val refund = bill.refund
+            val tagsText = BillTags.extract(record.note).joinToString(";")
             val cells = when (format) {
-                Format.GENERAL -> listOf(at, bill.category, direction, amount, "CNY", bill.merchant,
-                    record.note, record.uid, bill.transactionId.orEmpty(), source(record.capture.source),
-                    record.capture.origin, date.format(Date(record.capture.receivedAt)),
-                    if (bill.timeExplicit) "交易时间" else "识别时间", refund?.let { Money.format(it.originalAmountCents) }.orEmpty(),
-                    refund?.let { Money.format(it.refundedCents) }.orEmpty(), refund?.provider.orEmpty(),
-                    refund?.mode.orEmpty(), refund?.refundId.orEmpty(), "已入账")
+                Format.GENERAL -> {
+                    val bookLabel = record.bookUid?.trim()?.lowercase(Locale.ROOT)
+                        ?.takeIf(String::isNotEmpty)
+                        ?.let { normalizedBookNames[it] }
+                        ?: LedgerBook.DEFAULT_NAME
+                    val reimburseLabel = when (record.reimburseStatus) {
+                        "PENDING" -> "待报销"
+                        "REIMBURSED" -> "已报销"
+                        else -> ""
+                    }
+                    val installmentLabel = installments[record.uid]?.let { "${it.periods}期" }.orEmpty()
+                    listOf(at, bill.category, direction, amount, "CNY", bill.merchant,
+                        record.note, record.uid, bill.transactionId.orEmpty(), source(record.capture.source),
+                        record.capture.origin, date.format(Date(record.capture.receivedAt)),
+                        if (bill.timeExplicit) "交易时间" else "识别时间", refund?.let { Money.format(it.originalAmountCents) }.orEmpty(),
+                        refund?.let { Money.format(it.refundedCents) }.orEmpty(), refund?.provider.orEmpty(),
+                        refund?.mode.orEmpty(), refund?.refundId.orEmpty(), "已入账",
+                        tagsText, reimburseLabel, record.authorName.orEmpty(), installmentLabel, bookLabel)
+                }
                 Format.QIANJI -> {
                     val note = buildList {
                         if (bill.merchant.isNotBlank()) add("商户：${bill.merchant}")
@@ -70,7 +124,7 @@ object LedgerCsvExport {
                         if (refund != null) add("原付款：${Money.format(refund.originalAmountCents)}；已退款：${Money.format(refund.refundedCents)}")
                     }.joinToString("；")
                     listOf(at, bill.category, "", direction, amount, "", "", note,
-                        if (bill.amountCents == 0L) "不计收支" else "", "", "", "", "")
+                        if (bill.amountCents == 0L) "不计收支" else "", "", "", tagsText, "")
                 }
             }
             row(cells,if(format==Format.GENERAL)setOf(7,8,17) else emptySet())

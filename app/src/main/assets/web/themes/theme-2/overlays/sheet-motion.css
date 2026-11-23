@@ -1,0 +1,34 @@
+/* GPU-composited modal & sheet animations for Theme 2 (transform + opacity only). */
+#sheet {
+  backface-visibility: hidden;
+}
+
+#sheet:focus {
+  outline: none;
+}
+
+#sheet.sheet-animating {
+  will-change: transform, opacity;
+}
+
+#sheet::backdrop {
+  backdrop-filter: none;
+  transition: opacity 200ms cubic-bezier(.22, 1, .36, 1);
+}
+
+#sheet.sheet-closing::backdrop {
+  opacity: 0;
+  transition: opacity 150ms cubic-bezier(.32, 0, .67, 0);
+}
+
+#sheet.sheet-entering::backdrop {
+  opacity: 0;
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #sheet::backdrop,
+  #sheet.sheet-closing::backdrop {
+    transition: none;
+  }
+}

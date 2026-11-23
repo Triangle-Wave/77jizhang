@@ -1,0 +1,269 @@
+/* Assets overview only; the account editor keeps the shared sheet styles. */
+.native-app #assets {
+  --assets-ground: #f0f1f5;
+  --assets-paper: #fff;
+  --assets-ink: #15171b;
+  --assets-muted: #646a73;
+  --assets-gutter: clamp(1rem, 6.45vw, 1.75rem);
+  padding: 0 var(--assets-gutter) max(1.25rem, env(safe-area-inset-bottom));
+  background: var(--assets-ground);
+  color: var(--assets-ink);
+  overscroll-behavior: contain;
+}
+#assets button {
+  color: inherit;
+  touch-action: manipulation;
+}
+.assets-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  min-block-size: 3.65rem;
+  margin-inline: calc(.55rem - var(--assets-gutter));
+}
+#assets-title {
+  margin: 0;
+  font-size: clamp(1.12rem, 4.85vw, 1.35rem);
+  font-weight: 750;
+  line-height: 1.2;
+  text-align: center;
+}
+.assets-header-actions {
+  display: flex;
+  align-items: center;
+  justify-self: end;
+  gap: .1rem;
+}
+#assets-back, #hide-assets, #add-account {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 2.75rem;
+  padding: 0;
+  border-radius: 99rem;
+}
+#assets-back, #hide-assets { min-inline-size: 2.75rem; }
+#assets-back { justify-self: start; }
+#assets-back svg { inline-size: 1.06rem; block-size: 1.06rem; transform: rotate(180deg); }
+#assets #hide-assets {
+  font-size: 1rem;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+#assets #add-account {
+  gap: .22rem;
+  min-block-size: 2rem;
+  padding: .27rem .62rem;
+  background: var(--assets-ink);
+  color: var(--assets-paper);
+  font-size: .88rem;
+  white-space: nowrap;
+}
+#add-account svg { inline-size: .87rem; block-size: .87rem; }
+#assets-back:active, #assets #hide-assets:active { background: #15171b0e; }
+#assets #add-account:active { background: #383c44; }
+
+.assets-overview {
+  padding: .76rem .85rem .83rem;
+  border-radius: 1rem;
+  background: #181b1f;
+  color: #fff;
+  box-shadow: 0 .19rem .5rem #25283a16;
+}
+.assets-overview-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .2rem .4rem;
+  color: #c3c6cb;
+}
+#assets-info {
+  display: inline-flex;
+  align-items: center;
+  gap: .28rem;
+  min-block-size: 1.75rem;
+  padding: 0;
+  border-radius: .35rem;
+  font-size: .88rem;
+}
+#assets-info i {
+  display: inline-grid;
+  place-items: center;
+  inline-size: .83rem;
+  block-size: .83rem;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-size: .53rem;
+}
+#assets-info:active { background: #fff2; }
+#assets-info:focus-visible { outline-color: #fff; }
+.assets-independent {
+  padding: .16rem .42rem;
+  border-radius: 99rem;
+  background: #383d45;
+  font-size: .75rem;
+  line-height: 1.22;
+}
+.assets-net {
+  display: block;
+  margin: .15rem 0 .65rem;
+  font-size: clamp(2rem, 10.15vw, 2.8rem);
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.025em;
+  line-height: 1.08;
+  overflow-wrap: anywhere;
+}
+.assets-ratio-slot { min-block-size: .47rem; margin-block-end: .72rem; }
+#assets-ratio {
+  appearance: none;
+  display: block;
+  inline-size: 100%;
+  block-size: .47rem;
+}
+#assets-ratio[hidden] { display: none; }
+#assets-ratio::-webkit-meter-bar {
+  border: 0;
+  border-radius: 99rem;
+  background: #4e5b6a;
+  box-shadow: none;
+}
+#assets-ratio::-webkit-meter-optimum-value { border-radius: 99rem; background: #fff; }
+.assets-totals {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .55rem;
+  margin: 0;
+  font-size: clamp(.75rem, 3.65vw, .94rem);
+  line-height: 1.2;
+}
+.assets-totals > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: .15rem .36rem; }
+.assets-totals > div:last-child { justify-content: flex-end; text-align: end; }
+.assets-totals dt { color: #b7bbc1; }
+.assets-totals dd { margin: 0; font-variant-numeric: tabular-nums; }
+.assets-totals > div:last-child dd { color: #c4c7cc; }
+.assets-allocation { margin-block-start: .6rem; padding-block-start: .55rem; border-block-start: 1px solid #ffffff1c; }
+.assets-allocation[hidden] { display: none; }
+.assets-alloc-head { display: flex; justify-content: space-between; align-items: center; margin-block-end: .35rem; color: #c3c6cb; font-size: .75rem; }
+.assets-alloc-bar { display: flex; gap: 2px; block-size: .42rem; border-radius: 99rem; background: #383d45; overflow: hidden; }
+.assets-alloc-bar > span { flex: 0 0 var(--alloc-w, 0%); min-inline-size: 4px; background: var(--alloc-c, #6ca6ff); }
+[data-alloc="bank"] { --alloc-c: #f06565; }
+[data-alloc="payment"] { --alloc-c: #36b395; }
+[data-alloc="crypto"] { --alloc-c: #f5b433; }
+[data-alloc="invest"] { --alloc-c: #f0834f; }
+[data-alloc="cash"] { --alloc-c: #b48b60; }
+[data-alloc="reserve"] { --alloc-c: #4eb879; }
+[data-alloc="other"] { --alloc-c: #8e86d8; }
+.assets-alloc-legend { display: flex; flex-wrap: wrap; gap: .28rem; margin-block-start: .44rem; }
+#assets .assets-alloc-chip { display: inline-flex; align-items: center; gap: .24rem; padding: .14rem .46rem; border-radius: 99rem; background: #2b3038; color: #e2e5ea; font-size: .71rem; }
+#assets .assets-alloc-chip.is-active { background: #fff; color: #181b1f; font-weight: 650; }
+.assets-alloc-chip i { inline-size: .42rem; block-size: .42rem; border-radius: 50%; background: var(--alloc-c, #6ca6ff); }
+.assets-group-share { margin-inline-start: .34rem; color: var(--assets-muted); font-size: .74rem; font-weight: 500; }
+
+.assets-filters {
+  display: flex;
+  gap: .36rem;
+  margin-block: .75rem .27rem;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+.assets-filters button {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  min-block-size: 2.75rem;
+  padding: 0;
+  scroll-snap-align: start;
+  font-size: clamp(.75rem, 3.35vw, .9rem);
+  white-space: nowrap;
+}
+.assets-filters button > span {
+  padding: .3rem .55rem;
+  border-radius: 99rem;
+  background: #e1e3e7;
+  line-height: 1.13;
+}
+.assets-filters button[aria-pressed="true"] > span { color: #fff; background: var(--assets-ink); }
+.assets-filters button:active > span { opacity: .78; }
+.assets-filters button:focus-visible { outline-offset: -2px; }
+
+.assets-groups { display: grid; gap: .9rem; }
+.assets-group-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: .5rem;
+  padding: 0 .72rem .3rem;
+  font-size: .86rem;
+}
+.assets-group-header h2 { margin: 0; font-size: inherit; font-weight: 500; }
+.assets-group-header > span { font-variant-numeric: tabular-nums; }
+.assets-group-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-radius: .9rem;
+  background: var(--assets-paper);
+  box-shadow: 0 .18rem .55rem #262a3912;
+  overflow: hidden;
+}
+#assets .assets-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  column-gap: .6rem;
+  inline-size: 100%;
+  min-block-size: 3.2rem;
+  padding: .45rem .72rem;
+  text-align: start;
+}
+.assets-group-rows li + li .assets-row::before {
+  content: '';
+  position: absolute;
+  inset: 0 .72rem auto calc(.72rem + 2.35rem + .6rem);
+  border-block-start: 1px solid #eceef1;
+}
+#assets .assets-row:active { background: #f5f5f8; }
+.assets-row:focus-visible { outline-offset: -2px; }
+.assets-row-icon {
+  --account-symbol-ink: #54323b;
+  display: grid;
+  place-items: center;
+  inline-size: 2.35rem;
+  block-size: 2.35rem;
+  margin: 0;
+  border-radius: 50%;
+  background: #f8e1e4;
+  font-size: 1.14rem;
+}
+.assets-row-icon[data-kind="wechat"] { --account-symbol-ink: #42ad86; background: #e2f7ee; }
+.assets-row-icon[data-kind="alipay"] { --account-symbol-ink: #168bbf; background: #e5f4fc; }
+.assets-row-icon[data-group="cash"], .assets-row-icon[data-group="other"], .assets-row-icon[data-group="debt"] {
+  --account-symbol-ink: #646f7b;
+  background: #eaeef2;
+}
+.assets-row-icon[data-group="crypto"], .assets-row-icon[data-kind="crypto"], .assets-row-icon[data-kind^="cry_"] { --account-symbol-ink: #b87914; background: #fef4db; }
+.assets-row-icon[data-group="invest"], .assets-row-icon[data-kind="invest"], .assets-row-icon[data-kind^="inv_"] { --account-symbol-ink: #c44735; background: #fdece8; }
+.assets-row-icon[data-kind="wallet"], .assets-row-icon[data-kind^="pay_"], .assets-row-icon[data-kind^="pre_"] { --account-symbol-ink: #1d8088; background: #e6f5f6; }
+.assets-row-icon[data-group="reserve"], .assets-row-icon[data-kind="reserve"], .assets-row-icon[data-kind^="res_"] { --account-symbol-ink: #3c7d59; background: #e9f5ed; }
+.assets-row-icon .account-bank-logo, .assets-row-icon .account-brand-svg { inline-size: 1.42rem; block-size: 1.42rem; object-fit: contain; }
+.assets-row-copy { display: grid; gap: .08rem; min-inline-size: 0; }
+.assets-row-name {
+  font-size: clamp(.92rem, 4.25vw, 1.13rem);
+  font-weight: 550;
+  line-height: 1.24;
+  overflow-wrap: anywhere;
+}
+.assets-row-note { color: var(--assets-muted); font-size: .76rem; line-height: 1.2; overflow-wrap: anywhere; }
+.assets-row-amount {
+  font-size: clamp(.9rem, 4.1vw, 1.12rem);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.22;
+  text-align: end;
+  white-space: nowrap;
+}
+.assets-row-chevron { inline-size: .73rem; block-size: .73rem; color: #9298a2; }

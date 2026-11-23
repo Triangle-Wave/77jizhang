@@ -15,8 +15,8 @@ data class LocalOcrLine(
 /** Conservative, entirely offline extraction of a single completed transaction. */
 object LocalOcrBillParser {
     private val number = Regex("(?<![0-9.])([0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(\\.[0-9]{1,2})?(?![0-9.])")
-    private val paid = Regex("支付成功|付款成功|转账成功|交易成功|扣款成功|成功扣款|已支付|已付款")
-    private val received = Regex("收款成功|收款到账|已收款|已收钱|已到账|收入")
+    private val paid = Regex("支付成功|付款成功|转账成功|交易成功|扣款成功|成功扣款|已支付|已付款|订单支付成功")
+    private val received = Regex("收款成功|收款到账|已收款|已收钱|已到账|已存入零钱|已存入余额|转账已收款|收入")
     private val pending = Regex("请输入.*密码|输入支付密码|指纹验证|面容验证|待付款|待支付|未支付|未付款|支付中|付款中|交易关闭|支付失败|付款失败|交易失败|已取消|转账中")
     private val amountLabel = Regex("^(?:实付款|实付金额|实付(?!价)|实际支付|付款金额|支付金额|转账金额|交易金额|支出金额|收款金额|到账金额|收入金额|金额)[：:]?")
     private val orderPaidTotal = Regex("^(?:实付款|实付金额|实际支付)[：:]?")
@@ -30,7 +30,7 @@ object LocalOcrBillParser {
     private val paymentTimeLabel = Regex("^(?:原(?:支付|付款|交易|转账)时间|支付时间|付款时间|交易时间|转账时间)[：:]?")
     private val idLabel = Regex("^(?:(?:原)?(?:微信|支付宝)?(?:支付|付款|交易|转账|订单))(?:编号|单号|号)[：:]?")
     private val datePattern = Regex("(20[0-9]{2})[年/.-]([0-9]{1,2})[月/.-]([0-9]{1,2})日?\\s*([0-9]{1,2})[:：]([0-9]{2})(?:[:：]([0-9]{2}))?")
-    private val uiText = Regex("支付成功|付款成功|转账成功|交易成功|账单详情|交易详情|转账详情|全部账单|返回商家|完成|当前状态|账单服务|收款方服务|支付方式|付款方式|零钱|余额|银行卡|对订单有疑惑|电子凭证|退款|返回|服务由|¥|^[+-]?[0-9,.]+$")
+    private val uiText = Regex("支付成功|付款成功|转账成功|交易成功|订单支付成功|收款成功|收款到账|已收款|已收钱|已存入零钱|已存入余额|转账已收款|京东收银台|美团收银台|多多支付|云闪付|账单详情|交易详情|转账详情|全部账单|返回商家|完成|当前状态|账单服务|收款方服务|支付方式|付款方式|零钱|余额|银行卡|对订单有疑惑|电子凭证|退款|返回|服务由|¥|^[+-]?[0-9,.]+$")
     private val ignoredMoney = Regex("优惠|红包|立减|折扣|优惠券|积分|余额|手续费|服务费|奖励|最多|最高|原价|订单金额|退款|已退")
     private val storeStatistics = Regex("好评率\\s*[0-9]|客服.*[0-9]\\s*秒.*回复|[0-9]\\s*秒.*回复|(?:已售|粉丝)\\s*[0-9]|[0-9][0-9.,万亿wWkK+＋]*人(?:喜欢|收藏|关注)")
     private val merchantNavigation = Regex("^(?:附近门店|前往小程序|商家小程序|小程序|门店|服务|交易服务|喜欢|收藏)\\s*[>〉›→]?$" )
@@ -79,6 +79,7 @@ object LocalOcrBillParser {
         livePaymentAt: Long? = null,
         expenseOnly: Boolean = false,
         origin: String = "",
+        allowLiveIncome: Boolean = false,
     ): ParsedBill? {
         val clean = lines.map { it.copy(text = normalize(it.text).trim().trim('|', '丨').trim()) }
             .filter { it.text.isNotBlank() }
@@ -86,6 +87,7 @@ object LocalOcrBillParser {
         val text = clean.joinToString("\n") { it.text }
         if(TransactionRejection.reason(text)!=null)return null
         val compact = text.filterNot(Char::isWhitespace)
+        val pkg = origin.substringAfterLast(':')
         val isRefund = refundIntent.containsMatchIn(compact)
         val paidTimes = labeledValues(clean, paymentTimeLabel)
             .mapNotNull { parseDate(it,capturedAt) }.distinct()
@@ -93,7 +95,7 @@ object LocalOcrBillParser {
         val hasOrderTotal=clean.any { orderPaidTotal.containsMatchIn(it.text.replace(" ","")) }
         val total=if(hasOrderTotal)uniqueLabeledAmount(clean.map { it.copy(text=it.text.replace(zeroAmountGlyph,"0")) },orderPaidTotal) else null
         val itemPrice=uniqueLabeledAmount(clean.map { it.copy(text=it.text.replace(priceDetails,"")) },itemPriceLabel)
-        val payLaterPrice=if(!expenseOnly && origin.substringAfter(':')==PaymentApps.TAOBAO && total==0L &&
+        val payLaterPrice=if(!expenseOnly && pkg==PaymentApps.TAOBAO && total==0L &&
             fulfilledOrder.containsMatchIn(compact))itemPrice?.takeIf { it>0 } else null
         // Keep the whitespace evidence: only an isolated glyph after two decimal
         // digits, immediately before free-shipping text, can be a help icon.
@@ -106,8 +108,10 @@ object LocalOcrBillParser {
             (hasManualTotal || payLaterPrice!=null || !unpaidOrder.containsMatchIn(compact))
         // Some scan-payment result screens expose only the merchant, amount and “完成”.
         // livePaymentAt comes from the native success-frame gate, never OCR/model fields.
-        val verifiedLiveExpense = expenseOnly && origin in setOf(PaymentApps.WECHAT,PaymentApps.ALIPAY) &&
+        val verifiedLiveExpense = expenseOnly && pkg in setOf(PaymentApps.WECHAT,PaymentApps.ALIPAY,PaymentApps.UNIONPAY) &&
             livePaymentAt?.let { it in 946_656_000_000L..capturedAt }==true && header?.second?.let { it>0 }==true
+        val liveIncomePermitted = allowLiveIncome && pkg in setOf(PaymentApps.WECHAT, PaymentApps.ALIPAY) &&
+            !Regex("账单详情|交易详情|全部账单|发出的红包|收款记录|零钱明细").containsMatchIn(compact)
         // A success banner must never override a password/pending payment on the same image.
         if (!isRefund && pending.containsMatchIn(compact)) return null
         if (!isRefund && !manualExpense && !verifiedLiveExpense && !paid.containsMatchIn(compact) && !received.containsMatchIn(compact)) return null
@@ -120,13 +124,17 @@ object LocalOcrBillParser {
             manualExpense || verifiedLiveExpense -> Direction.EXPENSE
             else -> return null
         }
-        if (expenseOnly && (direction == Direction.INCOME || isRefund)) return null
+        if (expenseOnly && (isRefund || (direction == Direction.INCOME && !liveIncomePermitted))) return null
         val reasons = mutableListOf<String>()
         val merchant = merchant(clean, header, width, height).ifBlank {
-            when(origin.substringAfter(':')) {
+            when(pkg) {
                 PaymentApps.TAOBAO -> "淘宝支出"
-                PaymentApps.WECHAT -> if(direction==Direction.INCOME)"微信收入" else "微信支出"
-                PaymentApps.ALIPAY -> if(direction==Direction.INCOME)"支付宝收入" else "支付宝支出"
+                PaymentApps.JD -> "京东购物"
+                PaymentApps.MEITUAN -> "美团消费"
+                PaymentApps.PINDUODUO -> "拼多多购物"
+                PaymentApps.UNIONPAY -> "云闪付支出"
+                PaymentApps.WECHAT -> if(direction==Direction.INCOME) (if("红包" in compact) "微信红包" else "微信收款") else "微信支出"
+                PaymentApps.ALIPAY -> if(direction==Direction.INCOME)"支付宝收款" else "支付宝支出"
                 else -> if(direction==Direction.INCOME)"收入记账" else "支出记账"
             }
         }
@@ -135,8 +143,10 @@ object LocalOcrBillParser {
         val visibleTimes = clean.mapNotNull { parseDate(it.text, capturedAt) }.filterNot { it in otherTimes }.distinct()
         val explicitTime = if (paidTimes.size==1) paidTimes.single() else if (paidTimes.size>1) null
             else if (!isRefund && visibleTimes.size == 1) visibleTimes.single() else null
-        val observedAt = livePaymentAt?.takeIf { !isRefund && direction == Direction.EXPENSE &&
-            (paid.containsMatchIn(compact) || verifiedLiveExpense) && it in 946_656_000_000L..capturedAt }
+        val observedAt = livePaymentAt?.takeIf { !isRefund &&
+            ((direction == Direction.EXPENSE && (paid.containsMatchIn(compact) || verifiedLiveExpense)) ||
+                (direction == Direction.INCOME && liveIncomePermitted)) &&
+            it in 946_656_000_000L..capturedAt }
         if (isRefund && explicitTime == null && observedAt == null) reasons += "退款原付款时间不明确"
         val transactionId = transactionId(clean)
         val amount: Long?
@@ -175,7 +185,7 @@ object LocalOcrBillParser {
             amount = if(!expenseOnly)manualAmount else agreedAmount(clean, amountLabel, header?.second)
             if (amount == null || amount <= 0) reasons += "付款金额不明确"
         }
-        return ParsedBill(amount, direction, merchant, category(clean, merchant), explicitTime ?: observedAt ?: capturedAt,
+        return ParsedBill(amount, direction, merchant, category(clean, merchant, direction), explicitTime ?: observedAt ?: capturedAt,
             transactionId, reasons.isEmpty(), if (reasons.isEmpty()) {
                 if (explicitTime == null && observedAt != null) "已识别即时支付成功页；页面未显示交易时间，使用本机捕获时间"
                 else if(explicitTime==null) "已识别；页面未显示有效付款时间，使用识别时间"
@@ -366,8 +376,16 @@ object LocalOcrBillParser {
         }.getOrNull()
     }
 
-    private fun category(lines: List<LocalOcrLine>, merchant: String): String {
+    private fun category(lines: List<LocalOcrLine>, merchant: String, direction: Direction = Direction.EXPENSE): String {
         val content = merchant + " " + labeledValues(lines, productLabel).joinToString(" ")
+        if (direction == Direction.INCOME) {
+            return when {
+                "红包" in content -> "礼物"
+                Regex("工资|薪资|薪酬").containsMatchIn(content) -> "工资"
+                Regex("奖金|奖励").containsMatchIn(content) -> "奖金"
+                else -> "其他收入"
+            }
+        }
         return when {
             transportCategory.containsMatchIn(content) -> "交通出行"
             diningCategory.containsMatchIn(content) -> "餐饮美食"

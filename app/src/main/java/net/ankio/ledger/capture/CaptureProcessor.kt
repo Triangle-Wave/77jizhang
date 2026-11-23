@@ -7,8 +7,13 @@ import kotlinx.coroutines.CancellationException
 import net.ankio.ledger.LedgerApp
 import net.ankio.ledger.ocr.OcrClient
 import net.ankio.ledger.core.Capture
+import net.ankio.ledger.core.PaymentApps
+import net.ankio.ledger.core.RecordState
 import net.ankio.ledger.core.Source
 import net.ankio.ledger.data.IngestResult
+import net.ankio.ledger.data.LedgerRecord
+import net.ankio.ledger.ui.theme.AppAppearance
+import net.ankio.ledger.ui.theme.second.ThemeTwoAppearance
 
 /** Shared local persistence pipeline; the bundled recognizer reads the exact stored image. */
 class CaptureProcessor(private val app: LedgerApp, private val client: OcrClient = app.recognizer) {
@@ -27,12 +32,20 @@ class CaptureProcessor(private val app: LedgerApp, private val client: OcrClient
         return client.recognizePrepared(image,onPrepared=prepared,stillAllowed=guard,livePaymentAt=liveAt,expenseOnly=expenseOnly,origin=origin)
     }
 
-    private fun recordedMessage(cents:Long?)=if(cents==null)"已记账" else "已记账 ¥${net.ankio.ledger.core.Money.format(cents)}"
+    private fun recordedMessage(cents:Long?, direction: net.ankio.ledger.core.Direction? = null): String {
+        val prefix = if (direction == net.ankio.ledger.core.Direction.INCOME) "已记收入" else "已记账"
+        return if (cents == null) prefix else "$prefix ¥${net.ankio.ledger.core.Money.format(cents)}"
+    }
+    private fun duplicateMessage(confirmWechat: Boolean, record: LedgerRecord?, cents: Long?): String =
+        if (confirmWechat && record?.state != RecordState.POSTED) "已跳过重复识别"
+        else recordedMessage(record?.bill?.amountCents ?: cents, record?.bill?.direction)
 
     private suspend fun processRecognition(source:Source,origin:String,taskId:Long?,beforeAccept:suspend ()->Unit,allowed:()->Boolean,
         recognize:suspend (()->Boolean)->net.ankio.ledger.ocr.RecognitionResult):IngestResult {
         require(source == Source.OCR || source == Source.IMAGE)
         val guard={ allowed() && (taskId==null || app.tasks.exists(taskId)) }
+        val confirmWechat = source == Source.OCR && origin == PaymentApps.WECHAT &&
+            taskId != null && app.tasks.automatic(taskId) && AppAppearance.current(app) === ThemeTwoAppearance
         try {
             val identity=taskId?.let(app.tasks::paymentIdentity)
             if(identity!=null && (app.store.hasCaptureEvent(identity) || app.tasks.legacyFrameRecords(taskId).any { app.store.get(it)!=null })) {
@@ -40,7 +53,7 @@ class CaptureProcessor(private val app: LedgerApp, private val client: OcrClient
                 app.store.rememberCaptureEvent(identity)
                 val record=(app.tasks.recordForPaymentIdentity(identity)?.let(app.store::get)
                     ?:app.tasks.legacyFrameRecords(taskId).firstNotNullOfOrNull(app.store::get))
-                app.tasks.update(taskId,"DUPLICATE",recordedMessage(record?.bill?.amountCents),record?.id)
+                app.tasks.update(taskId,"DUPLICATE",duplicateMessage(confirmWechat, record, null),record?.id)
                 app.tasks.diagnose(taskId,"stage","duplicate_before_model")
                 app.changed();return IngestResult.DuplicateSkipped
             }
@@ -60,7 +73,8 @@ class CaptureProcessor(private val app: LedgerApp, private val client: OcrClient
                 if(recognized.iconDetails.isNotBlank())app.tasks.diagnose(it,"icon_details",recognized.iconDetails)
                 app.tasks.diagnose(it,"stage","save_result")
             }
-            val result=app.coordinator.acceptRecognition(Capture(source, origin, recognized.rawText), recognized.bill, recognized.screenshot, recognized.merchantIcon, eventKey=identity, allowed=guard)
+            val result=app.coordinator.acceptRecognition(Capture(source, origin, recognized.rawText), recognized.bill,
+                recognized.screenshot, recognized.merchantIcon, eventKey=identity, confirmWechatPayment=confirmWechat, allowed=guard)
             if(result==IngestResult.Ignored&&!guard())throw CancellationException("识别已停止")
             taskId?.let { id ->
                 // Explain REVIEW without exporting the model response or financial fields.
@@ -74,7 +88,7 @@ class CaptureProcessor(private val app: LedgerApp, private val client: OcrClient
                     } else put("outcome",if(result==IngestResult.DuplicateSkipped)"duplicate_skipped" else "no_bill")
                 }.toString())
                 when(result) {
-                    is IngestResult.Saved -> app.tasks.update(id,if(result.record.state==net.ankio.ledger.core.RecordState.REVIEW) "REVIEW" else "SUCCEEDED",if(result.record.state==net.ankio.ledger.core.RecordState.REVIEW) result.record.reason else recordedMessage(result.record.bill.amountCents),result.record.id)
+                    is IngestResult.Saved -> app.tasks.update(id,if(result.record.state==net.ankio.ledger.core.RecordState.REVIEW) "REVIEW" else "SUCCEEDED",if(result.record.state==net.ankio.ledger.core.RecordState.REVIEW) result.record.reason else recordedMessage(result.record.bill.amountCents, result.record.bill.direction),result.record.id)
                     IngestResult.DuplicateSkipped -> {
                         val capture=Capture(source,origin,recognized.rawText)
                         // The primary legacy field may still be a Taobao order ID;
@@ -83,7 +97,7 @@ class CaptureProcessor(private val app: LedgerApp, private val client: OcrClient
                             val exact=recognized.bill?.let { bill -> net.ankio.ledger.core.DuplicateDetector.find(capture,bill,app.store.all().map { it.existing() }) } as? net.ankio.ledger.core.Duplicate.Exact
                             exact?.id?.let(app.store::get)
                         }
-                        app.tasks.update(id,"DUPLICATE",recordedMessage(original?.bill?.amountCents ?: recognized.bill?.amountCents),original?.id)
+                        app.tasks.update(id,"DUPLICATE",duplicateMessage(confirmWechat, original, recognized.bill?.amountCents),original?.id)
                     }
                     IngestResult.Ignored -> app.tasks.update(id,"NO_BILL","未识别到单笔账单，可换到账单详情页重试")
                     is IngestResult.Skipped -> app.tasks.update(id,"SKIPPED",result.message)

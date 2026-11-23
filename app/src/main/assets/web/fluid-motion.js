@@ -33,7 +33,7 @@ window.FluidMotion=(()=>{
   surface.style.background=background;
   const frames=[],reveals=[],startCorners=corners(beginRadius),endCorners=corners(endRadius);
   // Forms appear after expansion, and fade before shrinking, so fields are never cut through.
-  const staged=panel.id==='manual-panel'||!!panel.querySelector('#account-form');
+  const staged=!!panel.querySelector('#account-form');
   for(let i=0;i<=24;i++){
    const t=i/24,p=damping(t),r={left:begin.left+(end.left-begin.left)*p,top:begin.top+(end.top-begin.top)*p,width:begin.width+(end.width-begin.width)*p,height:begin.height+(end.height-begin.height)*p};
    const round=startCorners.map((n,index)=>`${n+(endCorners[index]-n)*p}px`).join(' ');
@@ -57,4 +57,59 @@ window.FluidMotion=(()=>{
   animation.onfinish=()=>{if(panel._morph!==animation)return;stop(panel);done()};
  }
  return {run,stop};
+})();
+
+// A single window reveals the real, full-size entry page. Its bottom inset
+// follows the dock even while Android resizes the WebView for the keyboard.
+window.ManualPaper=(()=>{
+ const openMs=280,closeMs=195;
+ let effects=[];
+ function stop(){
+  for(const effect of effects){effect.onfinish=null;effect.cancel()}
+  effects=[];
+ }
+ function paperFrames(panel,glyph){
+  const page=panel.getBoundingClientRect(),ink=glyph.getBoundingClientRect();
+  const left=100*(ink.left-page.left)/page.width,right=100*(page.right-ink.right)/page.width;
+  const fromTop=page.bottom-ink.top,foot=page.bottom-ink.bottom,radius=ink.height/2;
+  return Array.from({length:25},(_,i)=>{
+   const t=i/24,narrow=(1-t)**4;
+   // Wide first, then tall: a quartic spread against a smoothstep lift.
+   const low=1-t*t*t*(t*(t*6-15)+10);
+   const corner=(radius*narrow+24*(1-narrow))*low;
+   const top=`calc(${100*low}% - ${fromTop*low}px)`;
+   return {offset:t,top,opacity:Math.min(1,t*8),
+    clipPath:`inset(${top} ${right*narrow}% ${foot*narrow}px ${left*narrow}% round ${corner}px)`};
+  });
+ }
+ function play(panel,shade,add,opening,done){
+  if(!effects.length){
+   const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches||!add.getClientRects().length;
+   const timing={duration:reduce?90:openMs,fill:'both'};
+   const fade=[{opacity:0},{opacity:1}];
+   const path=reduce?null:paperFrames(panel,add.querySelector('svg'));
+   effects.push(panel.animate(reduce?fade:path.map(({top,...mask})=>mask),timing));
+   effects.push(shade.animate([{opacity:0},{offset:.44,opacity:.9},{opacity:1}],timing));
+   if(!reduce){
+    // Carry the actual tabletop on the leading edge; never show a crop of the
+    // final save button in the tiny sheet. Ink and artwork stay at 1:1 scale.
+    effects.push(panel.firstElementChild.animate(path.map(({offset,top})=>({offset,transform:`translateY(${top})`})),timing));
+    const settle=(selector,start,at,dy)=>panel.querySelector(selector).animate([
+     {opacity:0,transform:`translateY(${dy}px)`},
+     {offset:start,opacity:0,transform:`translateY(${dy}px)`,easing:'cubic-bezier(.23,1,.32,1)'},
+     {offset:at,opacity:1,transform:'none'},{opacity:1,transform:'none'}],timing);
+    effects.push(settle('.manual-toolbar',.5,.86,4),settle('.manual-figure',.42,.74,6),
+     settle('.manual-shelf',.39,.75,8),settle('.manual-actions',.50,.84,6));
+   }
+   for(const effect of effects)effect.currentTime=opening?0:timing.duration;
+  }
+  const clock=effects[0],duration=clock.effect.getTiming().duration,time=clock.currentTime;
+  // play() auto-rewinds at a boundary. A back tap before the first frame
+  // should finish there, rather than flash the fully opened sheet.
+  if(opening?time>=duration:time<=0){stop();done?.();return}
+  const rate=opening?1:duration===openMs?-openMs/closeMs:-1;
+  for(const effect of effects){effect.currentTime=time;effect.playbackRate=rate;effect.play()}
+  clock.onfinish=()=>{stop();done?.()};
+ }
+ return {play,stop};
 })();

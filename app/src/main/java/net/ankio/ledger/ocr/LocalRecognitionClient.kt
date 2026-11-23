@@ -1,5 +1,6 @@
 package net.ankio.ledger.ocr
 
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -24,7 +25,41 @@ class LocalRecognitionClient(context: android.content.Context) {
         livePaymentAt: Long? = null,
         expenseOnly: Boolean = false,
         origin: String = "",
-    ): RecognitionResult = withContext(Dispatchers.IO) {
+    ): RecognitionResult = readPrepared(submitted, onPrepared, stillAllowed) { bitmap, ocr, checkAllowed ->
+        val allowIncome = (context as? net.ankio.ledger.LedgerApp)?.channels?.incomeAutoCaptureEnabled() != false
+        val bill = LocalOcrBillParser.parse(ocr.textLines(), ocr.width, ocr.height, receivedAt, livePaymentAt, expenseOnly, origin, allowLiveIncome = allowIncome)
+        net.ankio.ledger.core.TransactionRejection.reason(ocr.rawText)?.let { reason ->
+            return@readPrepared RecognitionResult(ocr.rawText.take(16_384), null, screenshot = submitted, skipReason = reason)
+        }
+        if (bill == null) return@readPrepared RecognitionResult(ocr.rawText.take(16_384), null, screenshot = submitted)
+        checkAllowed()
+        val icon = LocalIconLocator.locate(bitmap, ocr, bill.merchant)
+        // A plausible image near unrelated text must not become this merchant's shared icon.
+        val selected = icon.selected?.takeIf { LocalIconLocator.merchantAnchorMatches(it.anchor, bill.merchant) }
+        val box = selected?.box
+        val region = box?.let { MerchantIconRegion(it.left * 1000.0 / bitmap.width, it.top * 1000.0 / bitmap.height,
+            it.right * 1000.0 / bitmap.width, it.bottom * 1000.0 / bitmap.height) }
+        val crop = region?.let { MerchantIconCropper.evaluate(bitmap, it, verifiedBox = true) }
+        checkAllowed()
+        RecognitionResult(ocr.rawText.take(16_384), bill, submitted, region, crop?.bytes,
+            if (crop?.bytes != null) "saved" else if (crop != null) "crop_rejected" else "not_located",
+            "method=local_geometry_and_ocr_v1; reason=${if (icon.selected != null && selected == null) "merchant_anchor_mismatch" else icon.reason}; ${crop?.details.orEmpty()}")
+    }
+
+    internal suspend fun recognizeText(submitted: ByteArray, stillAllowed: () -> Boolean): List<LocalOcrLine> =
+        readPrepared(submitted, {}, stillAllowed) { _, ocr, _ -> ocr.textLines() }
+
+    private fun LocalOcrResult.textLines(): List<LocalOcrLine> = lines.map { line ->
+        val box = line.box
+        LocalOcrLine(line.text, box?.left ?: 0, box?.top ?: 0, box?.right ?: 0, box?.bottom ?: 0)
+    }
+
+    private suspend fun <T> readPrepared(
+        submitted: ByteArray,
+        onPrepared: (ByteArray) -> Unit,
+        stillAllowed: () -> Boolean,
+        read: (Bitmap, LocalOcrResult, () -> Unit) -> T,
+    ): T = withContext(Dispatchers.IO) {
         val taskContext=currentCoroutineContext()
         fun checkAllowed() {
             taskContext.ensureActive()
@@ -46,27 +81,7 @@ class LocalRecognitionClient(context: android.content.Context) {
                 // A cancelled task never reaches persistence; the backend owns resources until inference ends.
                 val ocr = LocalOcr(context).use { it.recognize(bitmap) }
                 checkAllowed()
-                val lines = ocr.lines.map { line ->
-                    val box = line.box
-                    LocalOcrLine(line.text, box?.left ?: 0, box?.top ?: 0, box?.right ?: 0, box?.bottom ?: 0)
-                }
-                val bill = LocalOcrBillParser.parse(lines, ocr.width, ocr.height, receivedAt, livePaymentAt, expenseOnly, origin)
-                net.ankio.ledger.core.TransactionRejection.reason(ocr.rawText)?.let { reason ->
-                    return@run RecognitionResult(ocr.rawText.take(16_384),null,screenshot=submitted,skipReason=reason)
-                }
-                if (bill == null) return@run RecognitionResult(ocr.rawText.take(16_384), null, screenshot = submitted)
-                checkAllowed()
-                val icon = LocalIconLocator.locate(bitmap, ocr, bill.merchant)
-                // A plausible image near unrelated text must not become this merchant's shared icon.
-                val selected = icon.selected?.takeIf { LocalIconLocator.merchantAnchorMatches(it.anchor, bill.merchant) }
-                val box = selected?.box
-                val region = box?.let { MerchantIconRegion(it.left * 1000.0 / bitmap.width, it.top * 1000.0 / bitmap.height,
-                    it.right * 1000.0 / bitmap.width, it.bottom * 1000.0 / bitmap.height) }
-                val crop = region?.let { MerchantIconCropper.evaluate(bitmap, it,verifiedBox=true) }
-                checkAllowed()
-                RecognitionResult(ocr.rawText.take(16_384), bill, submitted, region, crop?.bytes,
-                    if (crop?.bytes != null) "saved" else if (crop != null) "crop_rejected" else "not_located",
-                    "method=local_geometry_and_ocr_v1; reason=${if (icon.selected != null && selected == null) "merchant_anchor_mismatch" else icon.reason}; ${crop?.details.orEmpty()}")
+                read(bitmap, ocr, ::checkAllowed)
             } finally {
                 bitmap.recycle()
             }

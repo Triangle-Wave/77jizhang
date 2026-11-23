@@ -2,6 +2,7 @@ package net.ankio.ledger
 
 import android.app.Application
 import android.content.Context
+import android.content.SharedPreferences
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import net.ankio.ledger.capture.ChannelSettings
@@ -13,6 +14,7 @@ import net.ankio.ledger.data.*
 class LedgerApp : Application() {
     override fun onCreate() {
         super.onCreate()
+        getSharedPreferences("ledger_cloud", Context.MODE_PRIVATE).registerOnSharedPreferenceChangeListener(reminderBookChange)
         recognitionSession
         getSystemService(android.app.NotificationManager::class.java).apply {
             // Remove the previous version's runtime/result channels during upgrade.
@@ -55,9 +57,26 @@ class LedgerApp : Application() {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     internal val taskRecovery = CompletableDeferred<Unit>()
     val revision = MutableStateFlow(0L)
-    val store by lazy { LedgerStore(this) }
-    val tasks by lazy { RecognitionTasks(this) }
+    private val stores=java.util.concurrent.ConcurrentHashMap<String,LedgerStore>()
+    private val taskStores=java.util.concurrent.ConcurrentHashMap<String,RecognitionTasks>()
+    private val activeUser get()=getSharedPreferences("ledger_cloud",Context.MODE_PRIVATE).getString("active_user","")!!
+    fun storeForUser(user:String):LedgerStore {
+        require(user.isEmpty() || java.util.UUID.fromString(user).toString()==user)
+        return stores.getOrPut(user) { LedgerStore(this,if(user.isEmpty())"ledger.db" else "ledger-cloud-$user.db") }
+    }
+    val store get()=storeForUser(activeUser)
+    val tasks get()=taskStores.getOrPut(activeUser) { RecognitionTasks(this,if(activeUser.isEmpty())"recognition.db" else "recognition-cloud-$activeUser.db") }
+    val cloud by lazy { net.ankio.ledger.cloud.CloudSync(this) }
+    internal val savingsReminders by lazy { SavingsReminders(this) }
+    private val reminderBookChange = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == "active_user") {
+            scope.launch { savingsReminders.reconcile() }
+            net.ankio.ledger.ui.widget.BudgetAppWidgetProvider.notifyChanged(this)
+        }
+    }
     val screenshots by lazy { ScreenshotStore.get(this) }
+    internal val wishPhotos by lazy { WishPhotos(this) }
+    internal val categoryIcons by lazy { CategoryIcons(this) }
     val captureQueue by lazy { net.ankio.ledger.capture.PaymentRecognitionQueue(this) }
     val executionLog by lazy { ExecutionLog(this) }
     val channels by lazy { ChannelSettings(this) }
@@ -66,8 +85,15 @@ class LedgerApp : Application() {
     val recognitionSession by lazy { RecognitionSession(this) }
     val recognizer by lazy { OcrClient(this) }
     val importer by lazy { ImageImporter(this) }
+    internal val screenshotBatch by lazy { net.ankio.ledger.capture.ScreenshotBatchImporter(this) }
+    internal val assetImageBatch by lazy { net.ankio.ledger.capture.AssetImageImporter(this) }
     val coordinator by lazy { CaptureCoordinator(this) }
-    fun changed() { revision.value = System.nanoTime() }
+    fun targetCaptureBookUid(): String? = store.activeBookUid()?.takeIf { cloud.isVipActive() }
+    fun localChanged() {
+        revision.value = System.nanoTime()
+        net.ankio.ledger.ui.widget.BudgetAppWidgetProvider.notifyChanged(this)
+    }
+    fun changed() { localChanged();cloud.schedule() }
 }
 
 val Context.ledger: LedgerApp get() = applicationContext as LedgerApp

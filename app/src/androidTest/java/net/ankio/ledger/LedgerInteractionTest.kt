@@ -42,10 +42,10 @@ class LedgerInteractionTest {
         try {
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->
                 val web=WebUiProbe(scenario);web.ready();web.run("go('ledger');month=localMonth($now);filter='expense';refresh()")
-                web.run("openRecord(${record.id});document.querySelector('#delete-record').click()")
+                web.run("openRecord(${record.id});document.querySelector('#record-page-edit').click();document.querySelector('#delete-record').click()")
                 web.await("document.querySelector('#confirm-delete') && document.querySelector('#sheet').open")
                 assertNotNull(app.store.get(record.id))
-                web.run("closeSheet();cancelEditor()")
+                web.run("closeSheet(false);cancelEditor();cancelEditor()")
                 web.await("!recordPanelOpen && !recordPanelClosing")
                 web.run("""
                     window.swipeTest=(selector,vertical=false)=>{const e=document.querySelector(selector),target=e.querySelector('.entry-title')||e;target.dispatchEvent(new PointerEvent('pointerdown',{pointerId:71,clientX:240,clientY:120,bubbles:true,isPrimary:true}));e.dispatchEvent(new PointerEvent('pointermove',{pointerId:71,clientX:vertical?235:100,clientY:vertical?240:122,bubbles:true,isPrimary:true,cancelable:true}));if(target!==e)target.dispatchEvent(new PointerEvent('lostpointercapture',{pointerId:71,bubbles:true}));e.dispatchEvent(new PointerEvent('pointerup',{pointerId:71,clientX:vertical?235:100,clientY:vertical?240:122,bubbles:true,isPrimary:true}));};
@@ -83,7 +83,9 @@ class LedgerInteractionTest {
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->
                 val web=WebUiProbe(scenario);web.ready()
                 web.run("month='2037-02';statsType='expense';rankingType='expense';viewKey='';refresh();go('stats')")
-                web.run("Array.from(document.querySelectorAll('#ranking .ranking-row')).find(e=>e.textContent.includes('餐饮')).click()")
+                val category = "document.querySelector('#ranking [data-ranking-category=\"餐饮\"]')"
+                web.await("$category!=null")
+                web.run("$category.click()")
                 web.await("document.querySelector('#sheet').open")
                 assertEquals(ids[0].toString(),web.text("Array.from(document.querySelectorAll('#sheet [data-category-record]')).map(e=>e.dataset.categoryRecord).join(',')"))
                 web.run("document.querySelector('[data-category-record=\"${ids[0]}\"]').click()")
@@ -100,7 +102,8 @@ class LedgerInteractionTest {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             val web=WebUiProbe(scenario);web.ready()
             web.run("""
-                newDraft();draft={...draft,id:9201,state:'POSTED',source:'MANUAL',merchant:'合成商户',category:'母婴亲子用品',amount:'26.90',occurredAt:Date.now()};updateEditor();showRecordPanel(null);
+                newDraft();draft={...draft,id:9201,state:'POSTED',source:'MANUAL',merchant:'合成商户',category:'母婴亲子用品',amountCents:2690,amount:'26.90',occurredAt:Date.now()};updateEditor();showRecordPanel(null);
+                document.querySelector('#record-page-edit').click();
             """.trimIndent())
             web.await("!document.querySelector('#record-panel').classList.contains('morphing')")
             assertEquals("true",web.value("document.querySelector('#category').closest('.record-chips') && document.querySelector('#time-label').closest('.record-chips') && document.querySelectorAll('#amount').length===1"))
@@ -143,7 +146,7 @@ class LedgerInteractionTest {
             assertEquals("true",web.value("iconForCategory('餐饮美食')==='utensils' && iconForCategory('母婴亲子')==='baby' && iconForCategory('高速代扣')==='road' && iconForCategory('城市停车服务')==='square-parking'"))
             assertEquals("true",web.value("categoryBadge('自建长分类').includes('自') && categoryBadge('<未知>').includes('&lt;')"))
             web.run("go('settings')")
-            assertEquals("true",web.value("Boolean(document.querySelectorAll('#settings [data-payment-app]').length===2 && document.querySelectorAll('#settings .account-preferences>button').length===2 && document.querySelectorAll('#settings .shake .step').length===3 && document.querySelector('#settings .shake-illustration') && !document.querySelector('#settings .eco') && document.querySelector('#settings-help') && !document.querySelector('#model-info'))"))
+            assertEquals("true",web.value("Boolean(document.querySelectorAll('#settings [data-payment-app]').length===2 && document.querySelectorAll('#settings .profile-tools>button').length===6 && document.querySelector('#cloud-account') && document.querySelector('[data-channel-info=ocr]') && !document.querySelector('#settings .steps') && document.querySelector('#settings-help') && !document.querySelector('#model-info'))"))
             web.run("document.querySelector('#settings-help').click()")
             web.await("document.querySelector('#sheet').open && document.querySelector('#sheet-content').textContent.includes('支付成功') && document.querySelector('#sheet-content').textContent.includes('摇一摇')")
         }

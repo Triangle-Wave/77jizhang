@@ -2,6 +2,7 @@ package net.ankio.ledger.data
 
 import android.graphics.BitmapFactory
 import net.ankio.ledger.capture.ChannelSettings
+import net.ankio.ledger.cloud.CloudItem
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.*
@@ -20,6 +21,7 @@ object LedgerArchive {
     const val MAX_ATTACHMENTS = 100_000
     private val hashPattern = Regex("[0-9a-f]{64}")
     private val attachmentPattern = Regex("images/([0-9a-f]{64})\\.bin")
+    private val photoPattern = Regex("wish_photos/([0-9a-f]{64}\\.jpg)")
 
     data class Summary(val records: Int, val attachments: Int, val attachmentBytes: Long)
 
@@ -30,6 +32,8 @@ object LedgerArchive {
         internal val files: Map<String, File> = emptyMap(),
         internal val historyAssets: Map<String, Map<Int, String>> = emptyMap(),
         internal val iconAssets: Map<String, String> = emptyMap(),
+        internal val plans: List<CloudItem> = emptyList(),
+        internal val photos: Map<String,File> = emptyMap(),
         val legacy: Boolean = false,
     ) : Closeable {
         val recordCount get() = backup.records.size
@@ -45,7 +49,7 @@ object LedgerArchive {
     }
 
     /** The caller owns output. A complete manifest is written only after all images succeed. */
-    fun write(store: LedgerStore, channels: ChannelSettings, output: OutputStream): Summary = synchronized(store) {
+    fun write(store: LedgerStore, channels: ChannelSettings, output: OutputStream, photo:(String)->ByteArray = { error("找不到留念照") }): Summary = synchronized(store) {
         val records = store.all()
         val ledger = JSONObject(LedgerBackup.encode(records, channels, store.accounts(), store.customCategories()))
         val histories = JSONObject()
@@ -89,7 +93,22 @@ object LedgerArchive {
                 store.merchantIcon(record.id)?.let { icons.put(record.uid, attachment(it)) }
             }
             ledger.put("histories", histories)
-            val manifest = JSONObject().put("format", "simple-ledger-archive").put("version", 1)
+            val plans=WishBackup.items(store.readableDatabase).values
+            for ((name,text) in WishBackup.encode(plans)) {
+                val data=text.toByteArray(Charsets.UTF_8)
+                bytes+=data.size
+                require(data.size<=MAX_MANIFEST_BYTES && bytes<=MAX_TOTAL_BYTES) { "备份内容超过容量限制" }
+                zip.putNextEntry(ZipEntry(name));zip.write(data);zip.closeEntry()
+            }
+            for (key in WishBackup.photoKeys(plans)) {
+                val data=photo(key)
+                require(data.size in 1..WishPhotos.MAX_BYTES && WishPhotos.key(data)==key) { "留念照已损坏" }
+                bytes+=data.size
+                require(bytes<=MAX_TOTAL_BYTES) { "备份内容超过容量限制" }
+                zip.putNextEntry(ZipEntry("wish_photos/$key"));zip.write(data);zip.closeEntry()
+            }
+            val manifest = JSONObject().put("format", "simple-ledger-archive").put("version", 2)
+                .put("schema_version",2).put("includes_wishes",true).put("includes_payment_plans",true)
                 .put("ledger", ledger).put("merchantIcons", icons).toString().toByteArray(Charsets.UTF_8)
             require(manifest.size <= MAX_MANIFEST_BYTES && bytes + manifest.size <= MAX_TOTAL_BYTES) { "备份内容超过容量限制" }
             zip.putNextEntry(ZipEntry("manifest.json"))
@@ -117,6 +136,8 @@ object LedgerArchive {
         val directory = File.createTempFile("ledger-archive-", ".tmp", cacheDir)
         check(directory.delete() && directory.mkdir()) { "无法创建备份缓存" }
         val files = linkedMapOf<String, File>()
+        val photos = linkedMapOf<String, File>()
+        val planDocuments = linkedMapOf<String,String>()
         try {
             var total = 0L
             var manifest: JSONObject? = null
@@ -139,12 +160,13 @@ object LedgerArchive {
                 val entries = zip.entries()
                 while (entries.hasMoreElements()) {
                     val entry = entries.nextElement()
-                    require(!entry.isDirectory && names.add(entry.name) && names.size <= MAX_ATTACHMENTS + 1) { "备份包含重复或无效文件" }
+                    require(!entry.isDirectory && names.add(entry.name) && names.size <= MAX_ATTACHMENTS + 1 + WishBackup.names.size) { "备份包含重复或无效文件" }
                     val match = attachmentPattern.matchEntire(entry.name)
-                    require(entry.name == "manifest.json" || match != null) { "备份包含不支持的文件" }
-                    val limit = if (match == null) MAX_MANIFEST_BYTES else MAX_IMAGE_BYTES
+                    val wishPhoto = photoPattern.matchEntire(entry.name)?.groupValues?.get(1)
+                    require(entry.name == "manifest.json" || match != null || wishPhoto != null || entry.name in WishBackup.names) { "备份包含不支持的文件" }
+                    val limit = if (wishPhoto!=null) WishPhotos.MAX_BYTES else if (match == null) MAX_MANIFEST_BYTES else MAX_IMAGE_BYTES
                     require(entry.size < 0 || entry.size <= limit) { "备份文件超过容量限制" }
-                    val target = File(directory, if (match == null) "manifest.json" else match.groupValues[1])
+                    val target = File(directory, wishPhoto ?: match?.groupValues?.get(1) ?: entry.name)
                     val digest = MessageDigest.getInstance("SHA-256")
                     val crc = CRC32()
                     var size = 0L
@@ -162,7 +184,11 @@ object LedgerArchive {
                         }
                     } }
                     require(size == entry.size && crc.value == entry.crc) { "备份文件已损坏" }
-                    if (match == null) manifest = JSONObject(target.readText(Charsets.UTF_8))
+                    if (wishPhoto!=null) {
+                        require(hex(digest.digest())+".jpg"==wishPhoto) { "留念照已损坏" }
+                        validateImage(target);photos[wishPhoto]=target
+                    } else if (entry.name in WishBackup.names) planDocuments[entry.name]=target.readText(Charsets.UTF_8)
+                    else if (match == null) manifest = JSONObject(target.readText(Charsets.UTF_8))
                     else {
                         val hash = match.groupValues[1]
                         require(size > 0 && hex(digest.digest()) == hash) { "账单图片已损坏" }
@@ -173,7 +199,16 @@ object LedgerArchive {
             }
             archive.delete()
             val root = requireNotNull(manifest) { "备份缺少账本清单" }
-            require(root.get("format") == "simple-ledger-archive" && root.get("version") == 1) { "备份格式或版本不支持" }
+            val version=root.getInt("version")
+            require(root.get("format") == "simple-ledger-archive" && version in 1..2) { "备份格式或版本不支持" }
+            val plans=if (version==2) {
+                require(root.getInt("schema_version")==2 && root.getBoolean("includes_wishes") &&
+                    root.getBoolean("includes_payment_plans") && WishBackup.validPlanDocumentNames(planDocuments.keys)) { "备份计划文件不完整" }
+                WishBackup.decode(planDocuments).also { require(WishBackup.photoKeys(it)==photos.keys) { "备份留念照不完整" } }
+            } else {
+                require(planDocuments.isEmpty() && photos.isEmpty()) { "备份版本与内容不一致" }
+                emptyList()
+            }
             val ledger = root.getJSONObject("ledger")
             // ZIP metadata must not smuggle a second, unbounded Base64 image representation.
             val historyAssets = linkedMapOf<String, Map<Int, String>>()
@@ -200,7 +235,7 @@ object LedgerArchive {
             }
             val references = historyAssets.values.flatMap { it.values }.toSet() + iconAssets.values
             require(references == files.keys) { "备份包含未关联的图片" }
-            return PreparedBackup(backup, directory, files, historyAssets, iconAssets)
+            return PreparedBackup(backup, directory, files, historyAssets, iconAssets, plans, photos)
         } catch (error: Throwable) {
             directory.listFiles()?.forEach { it.delete() }
             directory.delete()
@@ -209,10 +244,13 @@ object LedgerArchive {
     }
 
     /** Repeated imports are idempotent. Existing edits, evidence and capture permissions survive. */
-    fun restore(store: LedgerStore, prepared: PreparedBackup): Int = synchronized(store) {
+    fun restore(store: LedgerStore, prepared: PreparedBackup, photo:(String,ByteArray)->Unit = { _,_ -> error("无法恢复留念照") }): Int = synchronized(store) {
         prepared.ensureOpen()
         if (prepared.legacy) return@synchronized LedgerBackup.restore(store, prepared.backup)
-        LedgerBackup.restore(store, prepared.backup) { record ->
+        LedgerBackup.restore(store, prepared.backup, restorePlans={
+            if (prepared.plans.isNotEmpty()) WishBackup.merge(store.writableDatabase,prepared.plans)
+            prepared.photos.forEach { (key,file) -> photo(key,file.readBytes()) }
+        }) { record ->
             prepared.backup.histories[record.uid]?.let { entries ->
                 store.restoreHistory(record.id, entries) { restored ->
                     prepared.historyAssets[record.uid]?.get(restored.entry.sequence)?.let { hash ->

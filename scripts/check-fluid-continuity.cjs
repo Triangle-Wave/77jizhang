@@ -6,7 +6,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
  try{for(const viewport of [{width:320,height:640},{width:393,height:852},{width:740,height:393}]){
   const page=await browser.newPage({viewport}),errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto(pathToFileURL(path.resolve(process.env.FLUID_WEB_ROOT||path.join(__dirname,'../app/src/main/assets/web'),'index.html')).href);
-  await page.evaluate(()=>{document.body.classList.add('native-app');refresh=()=>render();records=[{id:1,state:'POSTED',source:'OCR',amountCents:1234,occurredAt:Date.now(),direction:'EXPENSE',merchant:'合成商户',category:'餐饮'}];render();go('settings')});
+  await page.evaluate(()=>{document.body.classList.add('native-app');refresh=()=>render();recognitionTasks=[{id:1,status:'FAILED',source:'IMAGE',createdAt:Date.now(),message:'识别失败'}];render();go('settings')});
   await page.evaluate(()=>{settingsHelp();window.__pendingShade=Number(getComputedStyle($('sheet'),'::backdrop').opacity)});
   await page.waitForFunction(()=>{const o=Number(getComputedStyle($('sheet'),'::backdrop').opacity);return o>0&&o<.95});
   const reverse=await page.evaluate(()=>{
@@ -22,7 +22,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   for(const kind of ['sheet','record','manual']){
    const result=await page.evaluate(async(kind)=>{
     const panel=kind==='sheet'?$('sheet'):$(kind+'-panel');
-    if(kind==='sheet')settingsHelp();else if(kind==='record'){go('ledger');openRecord(1)}else beginManual();
+    if(kind==='sheet')settingsHelp();else if(kind==='record'){go('ledger');openTask(1)}else beginManual();
     await new Promise(requestAnimationFrame);
     panel.getAnimations({subtree:true}).forEach(a=>{a.pause();a.currentTime=kind==='manual'?300:160});
     const surface=panel._surface;
