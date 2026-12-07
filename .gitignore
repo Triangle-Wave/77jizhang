@@ -1,13 +1,17 @@
 .gradle/
+**/.cxx/
 .kotlin/
 **/build/
 local.properties
+keystore.properties
 .upstream-review/
 .tools/
 .idea/
 *.iml
 *.jks
 *.keystore
+*.p12
+*.pfx
 artifacts/
 
 # Image service job records may contain temporary result URLs.
@@ -15,6 +19,7 @@ output/branding/*.job.json
 
 # Local evidence, caches, private data and signing material.
 output/
+backend/acceptance.private.json
 node_modules/
 **/node_modules/
 __pycache__/
@@ -35,6 +40,7 @@ __pycache__/
 .DS_Store
 Thumbs.db
 ci-artifacts/
+tmp/
 
 # JVM crash dumps are disposable local diagnostics.
 hs_err_pid*.log

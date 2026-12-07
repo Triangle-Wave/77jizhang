@@ -1,0 +1,14 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 社区讨论与问答 / GitHub Discussions
+    url: https://github.com/ssq123123/77jizhang/discussions
+    about: 使用交流、自部署讨论、主题分享与开放式想法请来这里
+  - name: 安全与隐私漏洞报告 / Security Policy
+    url: https://github.com/ssq123123/77jizhang/blob/main/SECURITY.md
+    about: 发现安全漏洞、权限边界或隐私问题请通过私密渠道反馈，请勿公开发布
+  - name: 使用文档与常见问题 / Reference & FAQ
+    url: https://github.com/ssq123123/77jizhang/blob/main/.github/REFERENCE.md
+    about: 查看自动记账覆盖范围、无障碍授权排查、从源码构建与常见问题解答
+  - name: 独立原创主题包指南 / Theme Packs Guide
+    url: https://github.com/ssq123123/77jizhang/blob/main/docs/THEME_PACKS.md
+    about: 了解如何安装或贡献零版权风险的独立原创整页主题包

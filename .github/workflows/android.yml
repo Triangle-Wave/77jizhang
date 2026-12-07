@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 jobs:
-  source:
+  hygiene:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -18,16 +18,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Check public sources and pinned notices
+      - name: Check secret hygiene and pinned native notices
         run: |
           python -m unittest discover -s scripts/tests
-          python scripts/check-public-source.py --output output/77-ledger-source.zip
-      - uses: actions/upload-artifact@v4
-        with:
-          name: checked-source
-          path: |
-            output/77-ledger-source.zip
-            output/77-ledger-source.sha256
+          python scripts/check-public-source.py
 
   browser:
     runs-on: ubuntu-24.04
@@ -51,6 +45,11 @@ jobs:
           node scripts/check-tab-navigation.cjs
           node scripts/check-ledger-optimization.cjs
           node scripts/check-ledger-search.cjs
+          node scripts/check-theme-ordering.cjs
+          node scripts/check-first-use-theme-onboarding.cjs
+          node scripts/check-release-css-minifier.cjs
+          node scripts/check-vip-matrix.cjs
+          node scripts/check-help-feedback.cjs
 
   verify:
     runs-on: ubuntu-24.04
@@ -80,8 +79,8 @@ jobs:
           key: v6-public-inputs-${{ runner.os }}-${{ hashFiles('third_party/ocr-runtime/config/upstream-lock.json', 'third_party/ocr-runtime/config/paddle-sdk.gradle.kts', 'scripts/prepare-paddle-sdk.py') }}
       - name: Prepare and verify pinned V6 build inputs
         run: python scripts/prepare-ledger-build.py
-      - name: Install SDK
-        run: sdkmanager 'platforms;android-36' 'build-tools;35.0.0'
+      - name: Install SDK and NDK
+        run: sdkmanager 'platforms;android-36' 'build-tools;35.0.0' 'ndk;27.1.12297006' 'cmake;3.22.1'
       - name: Build emulator APKs, lint and run core tests
         run: |
           bash ./gradlew -PledgerAbi=x86_64 :core:test :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest :app:lintDebug --stacktrace
@@ -136,9 +135,11 @@ jobs:
           path: .tools/ocr-ab
           key: v6-public-inputs-${{ runner.os }}-${{ hashFiles('third_party/ocr-runtime/config/upstream-lock.json', 'third_party/ocr-runtime/config/paddle-sdk.gradle.kts', 'scripts/prepare-paddle-sdk.py') }}
       - name: Build optimized ARM64 release
+        env:
+          RELEASE_CERT_SHA256: ${{ secrets.ANDROID_CERT_SHA256 }}
         run: |
           python scripts/prepare-ledger-build.py
-          sdkmanager 'platforms;android-36' 'build-tools;35.0.0'
+          sdkmanager 'platforms;android-36' 'build-tools;35.0.0' 'ndk;27.1.12297006' 'cmake;3.22.1'
           bash ./gradlew -PledgerAbi=arm64-v8a :app:assembleRelease --stacktrace
           python - <<'PY'
           import json, pathlib, shutil
@@ -155,7 +156,7 @@ jobs:
           }, indent=2) + '\n')
           PY
       - name: Sign trusted main builds
-        if: github.repository == 'AldenHe/huiming-ledger' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && env.ANDROID_KEYSTORE_BASE64 != ''
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}

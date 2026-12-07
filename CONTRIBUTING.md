@@ -1,6 +1,15 @@
 # 参与贡献
 
-提交代码前请阅读 [README](README.md)、[NOTICE](NOTICE.md) 与 [LICENSE](LICENSE)。有意提交供项目采用的原创贡献按 GPL-3.0-only 提供；第三方文件保留原始许可、来源及修改说明。不要提交无权公开的内容。
+欢迎参与 **77记账（77 Ledger）** 的开源共建！提交代码前请阅读 [README](README.md)、[行为准则](CODE_OF_CONDUCT.md)、[NOTICE](NOTICE.md) 与 [LICENSE](LICENSE)。
+
+本项目源代码与自研资产采用 **GNU General Public License v3.0 (`GPL-3.0-only`)** 协议开源（详见 [LICENSE](LICENSE)）；第三方开源组件保留原始许可、来源及修改说明。请确保你提交的代码、插画与素材完全原创或具备 GPL-3.0 兼容授权，严禁提交第三方受版权保护的商业 IP 角色/商标，也不要提交无权公开或未脱敏的个人账单数据。
+
+## 新手友好贡献方向（Good First Issues）
+
+- **支付解析与规则单测（`core/`）**：纯 Kotlin、无 Android 环境依赖，适合快速上手贡献新收银台/账单字段解析规则与边界用例。
+- **纯原创主题包（`docs/THEME_PACKS.md`）**：按主题包规范设计并验证原创整页配色与插画资源包（不侵入核心主包体积）。
+- **文档、翻译与自部署脚本**：完善中英文文档、常见机型无障碍授权指南、Docker/Nginx 自托管配置示例。
+- **前端与 Vben 后台优化**：严格遵循下方「业务后台开发规范」及 Playwright 视觉回归。
 
 ## 开发流程
 

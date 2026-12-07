@@ -17,7 +17,7 @@
 
 ## 微信 / 支付宝无感识别优化
 
-以下优化已落地到当前 **0.5.85-v6**。这里的“无感”是指：完成首次授权并开启对应应用后，在受支持的支付成功页上，**无需再摇动手机、手动截图或切回77记账，即可在本机识别并入账**。识别仍会短暂显示进度或结果；不代表完全没有提示，也不保证所有页面都能自动采集。
+以下优化已落地到当前 **1.0.1** 版本。这里的“无感”是指：完成首次授权并开启对应应用后，在受支持的支付成功页上，**无需再摇动手机、手动截图或切回77记账，即可在本机识别并入账**。识别仍会短暂显示进度或结果；不代表完全没有提示，也不保证所有页面都能自动采集。
 
 | 优化 | 解决的问题与当前行为 |
 | --- | --- |
@@ -124,11 +124,11 @@ V5 检测与识别 ONNX 权重合计约 **20.37 MiB**，V6 Tiny 约 **5.95 MiB**
 - **触发可靠性**：并非每笔交易都有短信或通知，通知还会受用户开关、渠道、延迟与系统策略影响。短信/通知监听不能保证补全支付成功页面，也需要独立的解析和去重维护。
 - **权限范围与用户预期**：读取短信或其他应用通知会扩大可接触的信息范围。当前保持由用户选择支付应用、在符合条件的前台页面采集；无障碍本身仍是广泛权限，需要用户知情授权，不能据此声称没有隐私风险。
 
-Manifest 不声明 `READ_SMS` / `RECEIVE_SMS` / `POST_NOTIFICATIONS`，没有注册通知监听服务，也不启动额外的前台服务或显示常驻通知。自动记账与摇一摇共用系统绑定的页面识别服务；关闭无障碍授权会停止监听。识别不需要 `INTERNET` 权限。
+Manifest 不声明 `READ_SMS` / `RECEIVE_SMS` / `POST_NOTIFICATIONS`，没有注册通知监听服务，也不启动额外的前台服务或显示常驻通知。自动记账与摇一摇共用系统绑定的页面识别服务；关闭无障碍授权会停止监听。核心识别与离线记账链路本身不依赖联网。
 
 ## 安装与快速开始
 
-需要 **Android 11 或更新版本的 ARM64 手机**。在 [最新 Release](https://github.com/AldenHe/huiming-ledger/releases/latest) 下载 `77-ledger-*-arm64-v8a.apk`；同页提供 SHA-256 校验值和对应源码。也可[自行从源码构建](#从源码构建)。
+需要 **Android 11 或更新版本的 ARM64 手机**。在 [最新 Release](https://github.com/ssq123123/77jizhang/releases/latest) 下载 `77-ledger-*-arm64-v8a.apk`；同页提供 SHA-256 校验值与构建校验信息。
 
 1. **安装应用**：下载安装 APK；打开77记账即可手动记录收支。从本地调试版切换时，若系统提示签名不一致，请先导出完整备份，再卸载旧版、安装并恢复备份。
 2. **开启自动记账**：进入「我的」，在「支付自动识别」中开启需要的微信或支付宝开关。
@@ -174,7 +174,7 @@ CSV 用于表格查看与迁移，支持本应用通用格式和钱迹 V10 模�
 
 ## 隐私与权限
 
-- **识别和数据留在本机**：当前应用不声明 `INTERNET` 权限。账本、识别截图与商户图标保存在应用私有目录，截图不会上传。
+- **识别和数据默认留在本机**：账本、识别截图与商户图标默认保存在应用私有目录，**未登录云同步账号时核心识别、记账、问账与备份 100% 离线运行，不上传任何账单或截图**。应用声明的 `INTERNET` 权限仅用于用户主动开启的自托管云同步、按需下载独立主题包与提交反馈工单。
 - **用户主动开启采集**：无障碍服务用于所选应用的页面自动识别，以及用户触发的摇一摇截图；密码、验证、可编辑等敏感页面会经过检查并跳过。
 - **系统授权范围需知晓**：无障碍是系统级权限，应用内选择目标应用不会缩小系统授予的权限范围。你可以随时暂停采集或撤销授权。
 - **备份由你保管**：卸载或清除数据前请导出备份；备份可能包含财务原文与截图。提交问题时仅使用合成或完全脱敏的数据。
@@ -248,8 +248,8 @@ bash ./gradlew -PledgerPython=python3 -PledgerAbi=arm64-v8a :app:assembleRelease
 [发布工作流](workflows/release.yml) 由 `v*` 标签触发，也可手动指定已有标签。标签必须为应用 `versionName` 加 `v`，并指向已推送 main 的同一个提交，例如：
 
 ```sh
-git tag v0.5.85-v6
-git push origin v0.5.85-v6
+git tag v1.0.1
+git push origin v1.0.1
 ```
 
 发布流程等待该提交的全部 Android 工作流任务成功，下载同一次构建的 APK 和检查过的源码，核对提交、版本、ARM64 ABI、校验值、APK 签名与固定证书，再上传至 GitHub Releases。任一检查失败均不发布；已存在的 Release 不会被覆盖。Release 页面可直接下载，无需进入 Actions 查找构建产物。
@@ -257,9 +257,10 @@ git push origin v0.5.85-v6
 </details>
 
 <details>
-<summary>验证命令与源码 ZIP 导出</summary>
+<summary>验证命令与仓库安全合规检查</summary>
 
 ```sh
+python3 -m unittest discover -s scripts/tests
 python3 scripts/check-public-source.py
 bash ./gradlew -PledgerPython=python3 :core:test :app:testDebugUnitTest :app:lintDebug
 bash ./gradlew -PledgerPython=python3 -PledgerAbi=x86_64 :app:connectedDebugAndroidTest
@@ -269,13 +270,7 @@ bash ./gradlew -PledgerPython=python3 -PledgerAbi=x86_64 :app:connectedDebugAndr
 
 贡献流程与浏览器测试见 [CONTRIBUTING.md](../CONTRIBUTING.md)，漏洞报告见 [SECURITY.md](../SECURITY.md)。
 
-生成可审查的源码 ZIP：
-
-```sh
-python3 scripts/check-public-source.py --output output/77-ledger-source.zip
-```
-
-命令检查当前文件集并排除本机缓存、日志、截图、签名文件和原型原件，不导出 Git 历史。本机工具链安装在项目目录外。生成的 `.tools/`、各模块 `build/` 和测试依赖目录仅为可重建缓存，无需提交；README 展示用截图保存在 `.github/screenshots/`；日常调试截图、验证报告及临时安装包应保存到项目外。已有 Git 历史需要单独检查。
+`scripts/check-public-source.py` 会自动核对根 `LICENSE`（GNU GPL v3.0）、锁定版本原生 OCR 运行库与第三方声明的 SHA-256，并扫描 `app/`、`core/`、`backend/`、`admin/`、`website/`、`docs/` 等全部公开目录以防止意外提交密钥、私钥或超大二进制文件。生成的 `.tools/`、各模块 `build/` 和 `node_modules/` 均为可重建缓存，无需提交；README 展示用截图保存在 `.github/screenshots/`。
 
 </details>
 
@@ -290,9 +285,13 @@ python3 scripts/check-public-source.py --output output/77-ledger-source.zip
 
 | 路径 | 职责 |
 | --- | --- |
-| `app/` | Android 权限、采集队列、数据库、备份、识别适配和 WebView 界面 |
-| `core/` | 金额、页面检测、解析与重复交易判断 |
-| `scripts/` | 构建输入准备、源码发布检查及回归工具 |
+| `app/` | Android 权限、采集队列、数据库、备份、识别适配、桌面微件和 WebView 界面 |
+| `core/` | 金额、页面检测、解析与重复交易判断（纯 Kotlin） |
+| `backend/` | 自托管 Supabase 编排、PostgreSQL 迁移、RLS 策略与运维脚本 |
+| `admin/` | Vue Vben Admin 业务与运营管理后台 |
+| `website/` | 零依赖静态产品介绍官网 |
+| `scripts/` | 构建输入准备、安全合规检查、主题包打包及回归工具 |
+| `docs/` | 独立主题包规范与扩展开发文档 |
 | `third_party/ocr-runtime/` | 固定原生 AAR、许可与源码说明 |
 | `third_party/ocr-runtime/config/` | 当前 V6 SDK / 模型锁文件和构建适配器 |
 
