@@ -39,7 +39,7 @@
 
 ## 构建
 
-- 构建、单元测试、仪器化测试与签名全部在 GitHub Actions 完成，本机不作编译。
+- 本机不执行任何编译、构建、测试或签名命令，包括 `gradlew`、`assemble`、`test`、`lint`、`sdkmanager`、`keytool`。全部在 GitHub Actions 完成；本机只做代码编辑、静态阅读与 git 操作。
 - 签名材料由仓库 secrets 提供：`ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_CERT_SHA256`，签名别名为 `ledger`。
 - 原生 OCR 输入由 `scripts/prepare-ledger-build.py` 生成到 `.tools/ocr-ab`，该目录不进入版本库。
 - 拉取 GitHub 资源时携带 `GITHUB_TOKEN`，避免未认证请求的速率限制。
@@ -52,6 +52,13 @@
 ## 测试
 
 - 改动识屏、采集或去重链路时，同步更新 `CONTRIBUTING.md` 列出的支付识别回归测试类，并在提交说明中写明实际验证的应用版本、设备与未覆盖项。
+
+## 变更记录
+
+- 新增功能或修复缺陷时，在 `docs/` 下新建目录，命名为 `YYYYMMDD-[问题或功能摘要]-[是否关闭]`。
+- 摘要用短横线连接的简短描述；是否关闭取 `未关闭` 或 `已关闭`。
+- 该目录存放方案设计、问题定位、验证结论与必要截图；功能或缺陷关闭时把目录名中的状态改为 `已关闭`。
+- 例：`docs/20261207-分期平台扩展-未关闭`、`docs/20261207-识屏误入账-已关闭`。
 
 ## 界面
 
