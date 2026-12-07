@@ -37,27 +37,21 @@
 - 本项目是上游的 GPL-3.0 衍生版本，通过 GitHub Release 分发 APK，不提交应用商店。
 - 修改与新增代码以 GPL-3.0 发布，源码地址写入 README 与 Release 说明。
 
-## 识屏路线
-
-- 识屏主通道为 Shizuku 特权通道：Shizuku 拉起特权进程，经 `IAccessibilityManager.registerUiTestAutomationService` 注册 UiAutomation 客户端，获取节点树、窗口事件、截图与手势注入。
-- 特权通道可用时不需要用户在系统设置中开启无障碍服务；无障碍服务作为可选降级通道保留。
-- 识别结果确认使用 `TYPE_APPLICATION_OVERLAY` 悬浮窗，需要 `SYSTEM_ALERT_WINDOW` 权限；常驻进程使用前台服务。`CONTRIBUTING.md`「支付自动识别回归检查点」中「不依赖通知、悬浮窗授权或额外前台服务」一条按本节执行。
-- 其余回归检查点继续有效：空树、密码、验证码与可编辑控件不得请求截图；同一成功页跨前后台只入账一次；人工确认不写成实时系统授权。
-- 改动识屏链路时同步更新 `PaymentPageDetectorTest`、`WechatAutoPaymentTest`、`PaymentVisitsTest`、`PaymentRecognitionQueueTest`、`BackgroundSettingsSyncTest`、`PermissionTrimTest`。
-
-## 分期模型
-
-- 分期计划挂在具体记录上，`installment_plans` 以 `record_uid` 为主键。
-- 新增字段使用 `CREATE TABLE IF NOT EXISTS` 配合 `PRAGMA table_info` 的幂等 ALTER 写法，不提升 `LedgerStore` 的数据库版本号。
-- 分期平台通过 provider 记录区分信用卡、花呗、京东白条与其他渠道；账单日、还款日与提醒对全部平台生效，年费规则只对信用卡生效。
-- 纯计算与判定规则放入 `core`，持久化放入 `data`。
-
 ## 构建
 
 - 构建、单元测试、仪器化测试与签名全部在 GitHub Actions 完成，本机不作编译。
 - 签名材料由仓库 secrets 提供：`ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_CERT_SHA256`，签名别名为 `ledger`。
 - 原生 OCR 输入由 `scripts/prepare-ledger-build.py` 生成到 `.tools/ocr-ab`，该目录不进入版本库。
 - 拉取 GitHub 资源时携带 `GITHUB_TOKEN`，避免未认证请求的速率限制。
+
+## 数据与分层
+
+- 数据库迁移采用 `CREATE TABLE IF NOT EXISTS` 配合 `PRAGMA table_info` 的幂等 ALTER 写法，不提升 `LedgerStore` 的数据库版本号。
+- 纯计算与判定规则放入 `core`，持久化放入 `data`，采集与识别归 `capture/`。
+
+## 测试
+
+- 改动识屏、采集或去重链路时，同步更新 `CONTRIBUTING.md` 列出的支付识别回归测试类，并在提交说明中写明实际验证的应用版本、设备与未覆盖项。
 
 ## 界面
 
