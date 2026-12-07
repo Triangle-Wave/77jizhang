@@ -1,7 +1,9 @@
 package net.ankio.ledger.core
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
 
@@ -60,5 +62,66 @@ class InstallmentScheduleTest {
         assertEquals(LocalDate.of(2026, 11, 30), CreditCardSchedule.nextDueDate(after, LocalDate.of(2026, 11, 22)))
         // On Dec 2, latest statement was Nov 10 (due Nov 30 already passed), so next due is Dec 10 + 20 = Dec 30
         assertEquals(LocalDate.of(2026, 12, 30), CreditCardSchedule.nextDueDate(after, LocalDate.of(2026, 12, 2)))
+    }
+
+    @Test fun creditCardProfileSplitsStatementDueComputesLimitAndAnnualFeeWaiver() {
+        val profile = CreditCardProfile(
+            accountUid = "acc-cmb",
+            creditLimitCents = 5_000_000L, // ¥50,000
+            statementDueCents = 320_000L,  // ¥3,200 billed
+            annualFeeMode = CreditCardProfile.ANNUAL_SWIPE_COUNT,
+            annualFeeTarget = 6,
+            annualFeeProgress = 4,
+            annualFeeMonth = 12,
+        )
+        // Total debt ¥4,680 -> ¥3,200 billed due + ¥1,480 unbilled next cycle
+        assertEquals(320_000L, profile.effectiveStatementDueCents(468_000L))
+        assertEquals(148_000L, profile.unbilledCents(468_000L))
+        assertEquals(4_532_000L, profile.availableLimitCents(468_000L))
+        assertEquals(9, profile.utilizationPercent(468_000L))
+        assertFalse(profile.isAnnualFeeMet())
+        assertTrue(profile.copy(annualFeeProgress = 6).isAnnualFeeMet())
+
+        // If total debt drops below statementDueCents, effectiveStatementDueCents clamps cleanly
+        assertEquals(180_000L, profile.effectiveStatementDueCents(180_000L))
+        assertEquals(0L, profile.unbilledCents(180_000L))
+
+        // Unset limit & unset statement split
+        val minimal = CreditCardProfile(accountUid = "acc-min")
+        assertNull(minimal.availableLimitCents(100_000L))
+        assertNull(minimal.utilizationPercent(100_000L))
+        assertEquals(100_000L, minimal.effectiveStatementDueCents(100_000L))
+        assertEquals(0L, minimal.unbilledCents(100_000L))
+    }
+
+    @Test fun creditCardProfileAutomaticallyRollsOverAcrossStatementDayAndAnnualCycle() {
+        // Card with statement day 7: on Nov 24 user settled Nov statement (0) leaving ¥1,480 unbilled
+        val novSettled = CreditCardProfile(
+            accountUid = "acc-cmb",
+            statementDueCents = 0L,
+            statementPeriodKey = CreditCardProfile.currentStatementPeriodKey(7, LocalDate.of(2026, 11, 24)),
+            annualFeeMode = CreditCardProfile.ANNUAL_SWIPE_COUNT,
+            annualFeeTarget = 6,
+            annualFeeProgress = 6,
+            annualFeeMonth = 6,
+            annualFeeCycleKey = CreditCardProfile.currentAnnualFeeCycleKey(6, LocalDate.of(2026, 5, 10)), // "2026-06"
+        )
+        assertEquals("2026-11", novSettled.statementPeriodKey)
+        assertEquals("2026-06", novSettled.annualFeeCycleKey)
+
+        // Dec 6 (before Dec 7 statement closes): still settled for Nov cycle!
+        val onDec6 = novSettled.resolveForDate(LocalDate.of(2026, 12, 6), statementDay = 7)
+        assertEquals(0L, onDec6.effectiveStatementDueCents(148_000L))
+        assertEquals(148_000L, onDec6.unbilledCents(148_000L))
+
+        // Dec 7 (new statement closes!): unbilled ¥1,480 rolls into active billed due automatically!
+        // Also since Dec 2026 is past June 2026 ("2027-06" > "2026-06"), annual fee progress resets to 0!
+        val onDec7 = novSettled.resolveForDate(LocalDate.of(2026, 12, 7), statementDay = 7)
+        assertNull(onDec7.statementDueCents)
+        assertEquals(148_000L, onDec7.effectiveStatementDueCents(148_000L))
+        assertEquals(0L, onDec7.unbilledCents(148_000L))
+        assertEquals(0, onDec7.annualFeeProgress)
+        assertEquals("2027-06", onDec7.annualFeeCycleKey)
+        assertFalse(onDec7.isAnnualFeeMet())
     }
 }

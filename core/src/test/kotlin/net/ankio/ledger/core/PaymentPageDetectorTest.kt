@@ -197,6 +197,36 @@ class PaymentPageDetectorTest {
         assertNull(PaymentPageDetector.detect(page(PaymentApps.WECHAT, wechat, "已存入零钱", "¥50.00", "账单详情"), allowLiveIncome = true))
         assertNull(PaymentPageDetector.detect(page(PaymentApps.WECHAT, wechat, "已领取1/5", "¥10.00"), allowLiveIncome = true))
     }
+
+    @Test fun douyinPayDetectsOrderSuccessAndRejectsLiveStreamOrPromoPages() {
+        val douyinActivity = "com.ss.android.ugc.aweme.ecommerce.pay.PaySuccessActivity"
+        assertTrue(PaymentPageDetector.eligibleActivity(PaymentApps.DOUYIN, douyinActivity))
+        assertTrue(PaymentPageDetector.eligibleActivity(PaymentApps.DOUYIN, "com.bytedance.android.ec.CheckoutResultActivity"))
+        assertFalse(PaymentPageDetector.eligibleActivity(PaymentApps.DOUYIN, "com.other.app.MainActivity"))
+
+        val matched = PaymentPageDetector.detect(
+            page(PaymentApps.DOUYIN, douyinActivity, "支付成功", "实付款", "¥39.90", "完成"),
+        )
+        assertNotNull(matched)
+        assertEquals(PaymentApps.DOUYIN, matched!!.packageName)
+
+        assertNull(
+            "Livestream overlay must never trigger capture",
+            PaymentPageDetector.detect(page(PaymentApps.DOUYIN, douyinActivity, "支付成功", "实付款", "¥39.90", "直播间")),
+        )
+        assertNull(
+            "Flash sale CTA must be ignored",
+            PaymentPageDetector.detect(page(PaymentApps.DOUYIN, douyinActivity, "支付成功", "实付款", "¥39.90", "去抢购")),
+        )
+        assertNull(
+            "Coupon promo CTA must be ignored",
+            PaymentPageDetector.detect(page(PaymentApps.DOUYIN, douyinActivity, "支付成功", "实付款", "¥39.90", "领券购买")),
+        )
+        assertNull(
+            "E-commerce page without paid label or transaction+time fails closed",
+            PaymentPageDetector.detect(page(PaymentApps.DOUYIN, douyinActivity, "支付成功", "¥39.90")),
+        )
+    }
 }
 
 

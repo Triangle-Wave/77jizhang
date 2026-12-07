@@ -1,7 +1,9 @@
 package net.ankio.ledger.core
 
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.temporal.ChronoUnit
+import kotlin.math.roundToInt
 
 /**
  * Pure integer-cents installment amortization and credit-card billing schedule calculators.
@@ -138,6 +140,106 @@ object CreditCardSchedule {
             days <= 7 -> "距还款日 $days 天"
             cycle.dueMode == CreditCardCycle.MODE_FIXED_DAY -> "每月 ${cycle.dueDay} 日还款"
             else -> "账单日后 ${cycle.dueDay} 天还款"
+        }
+    }
+}
+
+data class CreditCardProfile(
+    val accountUid: String,
+    val creditLimitCents: Long = 0L,
+    val statementDueCents: Long? = null,
+    val statementPeriodKey: String = "",
+    val annualFeeMode: String = ANNUAL_NONE,
+    val annualFeeTarget: Int = 0,
+    val annualFeeProgress: Int = 0,
+    val annualFeeMonth: Int = 0,
+    val annualFeeNote: String = "",
+    val annualFeeCycleKey: String = "",
+    val lastAnnualRemindedYear: Int = 0,
+    val updatedAt: Long = 0L,
+) {
+    init {
+        require(accountUid.isNotBlank()) { "账户标识无效" }
+        require(creditLimitCents in 0L..Money.MAX_CENTS) { "授信额度超出有效范围" }
+        require(statementDueCents == null || statementDueCents in 0L..Money.MAX_CENTS) { "本期已出账应还金额无效" }
+        require(statementPeriodKey.isEmpty() || PERIOD_KEY_REGEX.matches(statementPeriodKey)) { "账期标识格式无效" }
+        require(annualFeeMode in ANNUAL_MODES) { "免年费规则类型无效" }
+        require(annualFeeTarget in 0..200) { "免年费达标次数须为 0 至 200" }
+        require(annualFeeProgress in 0..999) { "已刷次数须为 0 至 999" }
+        require(annualFeeMonth in 0..12) { "年费考核月份须为 0 至 12" }
+        require(annualFeeNote.length <= 40) { "免年费备注最多 40 个字符" }
+        require(annualFeeCycleKey.isEmpty() || PERIOD_KEY_REGEX.matches(annualFeeCycleKey)) { "年费周期标识格式无效" }
+    }
+
+    /**
+     * Resolves statement-closing rollover and annual-fee assessment cycle rollover against [today]:
+     * - Once [today] crosses into a newer statement period than [statementPeriodKey], previously unbilled
+     *   balance automatically becomes billed due for the new cycle (clearing stale [statementDueCents]).
+     * - Once [today] crosses past the annual-fee assessment month into the next cycle, [annualFeeProgress]
+     *   automatically resets to 0 for the new assessment year.
+     */
+    fun resolveForDate(today: LocalDate, statementDay: Int?): CreditCardProfile {
+        val activeStmtKey = currentStatementPeriodKey(statementDay, today)
+        val stmtRolledOver = statementDueCents != null &&
+            statementPeriodKey.isNotEmpty() &&
+            statementPeriodKey < activeStmtKey
+
+        val activeAnnualKey = currentAnnualFeeCycleKey(annualFeeMonth, today)
+        val annualRolledOver = annualFeeMode == ANNUAL_SWIPE_COUNT &&
+            annualFeeCycleKey.isNotEmpty() &&
+            annualFeeCycleKey < activeAnnualKey
+
+        if (!stmtRolledOver && !annualRolledOver) return this
+        return copy(
+            statementDueCents = if (stmtRolledOver) null else statementDueCents,
+            statementPeriodKey = if (stmtRolledOver) "" else statementPeriodKey,
+            annualFeeProgress = if (annualRolledOver) 0 else annualFeeProgress,
+            annualFeeCycleKey = if (annualRolledOver) activeAnnualKey else annualFeeCycleKey,
+        )
+    }
+
+    fun effectiveStatementDueCents(totalLiabilityCents: Long): Long {
+        val cleanDebt = totalLiabilityCents.coerceAtLeast(0L)
+        return statementDueCents?.coerceIn(0L, cleanDebt) ?: cleanDebt
+    }
+
+    fun unbilledCents(totalLiabilityCents: Long): Long {
+        val cleanDebt = totalLiabilityCents.coerceAtLeast(0L)
+        return (cleanDebt - effectiveStatementDueCents(cleanDebt)).coerceAtLeast(0L)
+    }
+
+    fun availableLimitCents(totalLiabilityCents: Long): Long? {
+        if (creditLimitCents <= 0L) return null
+        val cleanDebt = totalLiabilityCents.coerceAtLeast(0L)
+        return (creditLimitCents - cleanDebt).coerceAtLeast(0L)
+    }
+
+    fun utilizationPercent(totalLiabilityCents: Long): Int? {
+        if (creditLimitCents <= 0L) return null
+        val cleanDebt = totalLiabilityCents.coerceAtLeast(0L)
+        return ((cleanDebt * 100.0) / creditLimitCents).roundToInt().coerceIn(0, 999)
+    }
+
+    fun isAnnualFeeMet(): Boolean =
+        annualFeeMode == ANNUAL_SWIPE_COUNT && annualFeeTarget > 0 && annualFeeProgress >= annualFeeTarget
+
+    companion object {
+        const val ANNUAL_NONE = "NONE"
+        const val ANNUAL_SWIPE_COUNT = "SWIPE_COUNT"
+        const val ANNUAL_POINTS_OR_DATE = "POINTS_OR_DATE"
+        val ANNUAL_MODES = setOf(ANNUAL_NONE, ANNUAL_SWIPE_COUNT, ANNUAL_POINTS_OR_DATE)
+        private val PERIOD_KEY_REGEX = Regex("(?:20[0-9]{2}|2100)-(?:0[1-9]|1[0-2])")
+
+        fun currentStatementPeriodKey(statementDay: Int?, today: LocalDate): String {
+            val ym = YearMonth.from(today)
+            if (statementDay == null || statementDay !in 1..28) return ym.toString()
+            return if (today.dayOfMonth >= statementDay) ym.toString() else ym.minusMonths(1).toString()
+        }
+
+        fun currentAnnualFeeCycleKey(annualFeeMonth: Int, today: LocalDate): String {
+            val cleanMonth = if (annualFeeMonth in 1..12) annualFeeMonth else 12
+            val targetYear = if (today.monthValue <= cleanMonth) today.year else today.year + 1
+            return "%04d-%02d".format(targetYear, cleanMonth)
         }
     }
 }

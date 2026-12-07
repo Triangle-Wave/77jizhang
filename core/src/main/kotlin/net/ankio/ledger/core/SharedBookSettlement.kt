@@ -1,17 +1,28 @@
 package net.ankio.ledger.core
 
+import java.math.BigInteger
+
 /**
- * Pure integer-cents AA settlement calculator for shared books.
+ * Pure integer-cents AA settlement calculator for shared and local AA books.
  *
- * Computes member paid vs. share obligations from expense entries and produces a
- * minimal settlement transfer plan without floating-point rounding drift.
+ * Supports equal splits, proportional shares (tenths), exact member amounts,
+ * refunds (offsetting paid/shouldPay), direct member-to-member settlements, and
+ * excluded items without floating-point rounding drift.
  */
 object SharedBookSettlement {
+    enum class EntryKind { EXPENSE, REFUND, SETTLEMENT, EXCLUDED }
+    enum class SplitMode { EQUAL, SHARES, AMOUNTS }
+
     data class ExpenseEntry(
         val uid: String,
         val amountCents: Long,
         val payer: String,
         val splitMembers: List<String> = emptyList(),
+        val kind: EntryKind = EntryKind.EXPENSE,
+        val splitMode: SplitMode = SplitMode.EQUAL,
+        val shareWeights: Map<String, Int> = emptyMap(),
+        val exactAmounts: Map<String, Long> = emptyMap(),
+        val settleTo: String? = null,
     )
 
     data class MemberBalance(
@@ -33,6 +44,9 @@ object SharedBookSettlement {
         val billCount: Int,
         val balances: List<MemberBalance>,
         val transfers: List<Transfer>,
+        val refundTotalCents: Long = 0L,
+        val settledTotalCents: Long = 0L,
+        val settlementCount: Int = 0,
     )
 
     fun calculate(
@@ -40,10 +54,18 @@ object SharedBookSettlement {
         expenses: List<ExpenseEntry>,
     ): Plan {
         val participants = linkedSetOf<String>()
-        members.mapNotNull { it.trim().takeIf(String::isNotEmpty) }.forEach(participants::add)
+        fun addName(raw: String?) {
+            val trimmed = raw?.trim().orEmpty()
+            if (trimmed.isNotEmpty()) participants.add(trimmed)
+        }
+        members.forEach(::addName)
         expenses.forEach { entry ->
-            entry.payer.trim().takeIf(String::isNotEmpty)?.let(participants::add)
-            entry.splitMembers.mapNotNull { it.trim().takeIf(String::isNotEmpty) }.forEach(participants::add)
+            if (entry.kind == EntryKind.EXCLUDED) return@forEach
+            addName(entry.payer)
+            addName(entry.settleTo)
+            entry.splitMembers.forEach(::addName)
+            entry.shareWeights.keys.forEach(::addName)
+            entry.exactAmounts.keys.forEach(::addName)
         }
         val orderedMembers = participants.toList()
         if (orderedMembers.isEmpty()) {
@@ -60,34 +82,44 @@ object SharedBookSettlement {
         val defaultTargets = orderedMembers.filter { it in activeMemberSet }.ifEmpty { orderedMembers }
         val paid = orderedMembers.associateWith { 0L }.toMutableMap()
         val shouldPay = orderedMembers.associateWith { 0L }.toMutableMap()
-        var totalExpenseCents = 0L
+        var grossExpenseCents = 0L
+        var refundTotalCents = 0L
+        var settledTotalCents = 0L
         var validBills = 0
+        var settlementCount = 0
 
         expenses.forEachIndexed { index, raw ->
-            if (raw.amountCents <= 0L) return@forEachIndexed
+            if (raw.amountCents <= 0L || raw.kind == EntryKind.EXCLUDED) return@forEachIndexed
             val payer = raw.payer.trim()
             if (payer.isEmpty() || payer !in orderedMembers) return@forEachIndexed
 
-            val requested = raw.splitMembers.mapNotNull { it.trim().takeIf(String::isNotEmpty) }.toSet()
-            val targets = if (requested.isEmpty()) {
-                defaultTargets
-            } else {
-                orderedMembers.filter { it in requested }.ifEmpty { defaultTargets }
+            if (raw.kind == EntryKind.SETTLEMENT) {
+                val target = raw.settleTo?.trim().orEmpty()
+                if (target.isEmpty() || target == payer || target !in orderedMembers) return@forEachIndexed
+                settlementCount += 1
+                settledTotalCents += raw.amountCents
+                paid[payer] = (paid[payer] ?: 0L) + raw.amountCents
+                paid[target] = (paid[target] ?: 0L) - raw.amountCents
+                return@forEachIndexed
             }
-            if (targets.isEmpty()) return@forEachIndexed
+
+            val splitIndex = validBills
+            val allocated = allocateCents(raw, orderedMembers, defaultTargets, splitIndex, index)
+            if (allocated.isEmpty()) return@forEachIndexed
 
             validBills += 1
-            totalExpenseCents += raw.amountCents
-            paid[payer] = (paid[payer] ?: 0L) + raw.amountCents
-
-            val count = targets.size
-            val base = raw.amountCents / count
-            val remainder = (raw.amountCents % count).toInt()
-            val startOffset = (validBills - 1 + index) % count
-            targets.forEachIndexed { targetIdx, member ->
-                val relative = (targetIdx - startOffset + count) % count
-                val extra = if (relative < remainder) 1L else 0L
-                shouldPay[member] = (shouldPay[member] ?: 0L) + base + extra
+            if (raw.kind == EntryKind.REFUND) {
+                refundTotalCents += raw.amountCents
+                paid[payer] = (paid[payer] ?: 0L) - raw.amountCents
+                allocated.forEach { (member, share) ->
+                    shouldPay[member] = (shouldPay[member] ?: 0L) - share
+                }
+            } else {
+                grossExpenseCents += raw.amountCents
+                paid[payer] = (paid[payer] ?: 0L) + raw.amountCents
+                allocated.forEach { (member, share) ->
+                    shouldPay[member] = (shouldPay[member] ?: 0L) + share
+                }
             }
         }
 
@@ -105,11 +137,104 @@ object SharedBookSettlement {
         val transfers = settleMinimumTransfers(balances)
         return Plan(
             members = orderedMembers,
-            totalExpenseCents = totalExpenseCents,
+            totalExpenseCents = (grossExpenseCents - refundTotalCents).coerceAtLeast(0L),
             billCount = validBills,
             balances = balances,
             transfers = transfers,
+            refundTotalCents = refundTotalCents,
+            settledTotalCents = settledTotalCents,
+            settlementCount = settlementCount,
         )
+    }
+
+    private fun allocateCents(
+        raw: ExpenseEntry,
+        orderedMembers: List<String>,
+        defaultTargets: List<String>,
+        priorValidBills: Int,
+        entryIndex: Int,
+    ): Map<String, Long> {
+        return when (raw.splitMode) {
+            SplitMode.SHARES -> {
+                val trimmedWeights = raw.shareWeights.entries
+                    .mapNotNull { (k, v) -> k.trim().takeIf(String::isNotEmpty)?.let { it to v } }
+                    .toMap()
+                val weighted = orderedMembers.mapNotNull { m ->
+                    trimmedWeights[m]?.takeIf { it > 0 }?.let { m to it.toLong() }
+                }
+                if (weighted.isEmpty()) {
+                    allocateEqual(raw.amountCents, raw.splitMembers, orderedMembers, defaultTargets, priorValidBills, entryIndex)
+                } else {
+                    allocateByWeights(raw.amountCents, weighted)
+                }
+            }
+            SplitMode.AMOUNTS -> {
+                val trimmedAmounts = raw.exactAmounts.entries
+                    .mapNotNull { (k, v) -> k.trim().takeIf(String::isNotEmpty)?.let { it to v } }
+                    .toMap()
+                val positive = orderedMembers.mapNotNull { m ->
+                    trimmedAmounts[m]?.takeIf { it > 0L }?.let { m to it }
+                }
+                if (positive.isEmpty()) {
+                    allocateEqual(raw.amountCents, raw.splitMembers, orderedMembers, defaultTargets, priorValidBills, entryIndex)
+                } else {
+                    val sum = positive.sumOf { it.second }
+                    if (sum == raw.amountCents) positive.toMap() else allocateByWeights(raw.amountCents, positive)
+                }
+            }
+            SplitMode.EQUAL -> {
+                allocateEqual(raw.amountCents, raw.splitMembers, orderedMembers, defaultTargets, priorValidBills, entryIndex)
+            }
+        }
+    }
+
+    private fun allocateEqual(
+        amountCents: Long,
+        splitMembers: List<String>,
+        orderedMembers: List<String>,
+        defaultTargets: List<String>,
+        priorValidBills: Int,
+        entryIndex: Int,
+    ): Map<String, Long> {
+        val requested = splitMembers.mapNotNull { it.trim().takeIf(String::isNotEmpty) }.toSet()
+        val targets = if (requested.isEmpty()) {
+            defaultTargets
+        } else {
+            orderedMembers.filter { it in requested }.ifEmpty { defaultTargets }
+        }
+        if (targets.isEmpty()) return emptyMap()
+        val count = targets.size
+        val base = amountCents / count
+        val remainder = (amountCents % count).toInt()
+        val startOffset = (priorValidBills + entryIndex) % count
+        val result = LinkedHashMap<String, Long>(count)
+        targets.forEachIndexed { targetIdx, member ->
+            val relative = (targetIdx - startOffset + count) % count
+            val extra = if (relative < remainder) 1L else 0L
+            result[member] = base + extra
+        }
+        return result
+    }
+
+    private fun allocateByWeights(amountCents: Long, weighted: List<Pair<String, Long>>): Map<String, Long> {
+        val totalWeight = weighted.fold(BigInteger.ZERO) { acc, (_, w) -> acc.add(BigInteger.valueOf(w)) }
+        if (totalWeight <= BigInteger.ZERO) return emptyMap()
+        val amtBig = BigInteger.valueOf(amountCents)
+        data class Part(val member: String, val order: Int, val base: Long, val rem: BigInteger)
+        val parts = weighted.mapIndexed { idx, (member, weight) ->
+            val (quotient, remainder) = amtBig.multiply(BigInteger.valueOf(weight)).divideAndRemainder(totalWeight)
+            Part(member, idx, quotient.longValueExact(), remainder)
+        }
+        val extraCount = (amountCents - parts.sumOf { it.base }).toInt().coerceAtLeast(0)
+        val extras = parts
+            .sortedWith(compareByDescending<Part> { it.rem }.thenBy { it.order })
+            .take(extraCount)
+            .mapTo(hashSetOf()) { it.order }
+        val result = LinkedHashMap<String, Long>(parts.size)
+        parts.forEach { part ->
+            result[part.member] = part.base + if (part.order in extras) 1L else 0L
+        }
+        return result
     }
 
     private fun settleMinimumTransfers(balances: List<MemberBalance>): List<Transfer> {
