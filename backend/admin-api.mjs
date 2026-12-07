@@ -1,4 +1,5 @@
-import { createCipheriv,createDecipheriv,randomBytes,timingSafeEqual } from 'node:crypto';
+import { createCipheriv,createDecipheriv,createHash,randomBytes,timingSafeEqual } from 'node:crypto';
+import { isIP } from 'node:net';
 import { readFileSync } from 'node:fs';
 import { getThemeWorkspace } from './theme-catalog.mjs';
 
@@ -6,12 +7,65 @@ const env=Object.fromEntries(readFileSync(new URL('.env',import.meta.url),'utf8'
 const cookieKey=Buffer.from(env.ADMIN_COOKIE_KEY,'hex');
 if(cookieKey.length!==32)throw Error('Run node backend/setup.mjs to configure ADMIN_COOKIE_KEY');
 const origin=new URL(env.SUPABASE_PUBLIC_URL).origin;
+const apiBase=(env.SUPABASE_INTERNAL_URL||env.SUPABASE_PUBLIC_URL).replace(/\/$/,'');
+const adminBase=('/'+(env.ADMIN_BASE_PATH||'/').trim().replace(/^\/+|\/+$/g,'')+'/').replace(/^\/\/$/,'/');
 const cookieName='huiming_admin';
+const rateProof=createHash('sha256').update('ledger-rate-source-v1\0').update(env.SERVICE_ROLE_KEY).digest('hex');
+function ratePeer(request){
+  const [proof,ip]=String(request.headers['x-ledger-rate-source']||'').split(' ');
+  if(ip&&isIP(ip)&&/^[0-9a-f]{64}$/.test(proof)&&timingSafeEqual(Buffer.from(rateProof),Buffer.from(proof)))return ip;
+  return request.socket.remoteAddress;
+}
+const loginWindow=600000,loginAttempts=new Map();
+function trimAttempts(bucket,now){
+  bucket.failures=bucket.failures.filter(t=>t>now-loginWindow);
+}
+const loginSweep=setInterval(()=>{
+  const now=Date.now();
+  for(const [key,bucket] of loginAttempts){
+    trimAttempts(bucket,now);
+    if(!bucket.inFlight&&!bucket.failures.length&&bucket.blocked<=now)loginAttempts.delete(key);
+  }
+},60000);
+loginSweep.unref();
+function limited(response,ms){
+  response.setHeader('Retry-After',String(Math.max(1,Math.ceil(ms/1000))));
+  fail(429,'登录尝试过于频繁，请稍后再试');
+}
+async function passwordGrant(request,response,ident,password){
+  const key=ratePeer(request)+'|'+ident,now=Date.now();
+  let bucket=loginAttempts.get(key);
+  if(!bucket){
+    if(loginAttempts.size>=16384)limited(response,60000);
+    bucket={failures:[],blocked:0,inFlight:0};loginAttempts.set(key,bucket);
+  }
+  trimAttempts(bucket,now);
+  if(bucket.blocked>now)limited(response,bucket.blocked-now);
+  if(bucket.inFlight>=Math.max(1,5-bucket.failures.length))limited(response,1000);
+  bucket.inFlight++;
+  const loginEmail=ident.includes('@')?ident:ident+'@users.huiming.app';
+  try{
+    const signed=await supabase('/auth/v1/token?grant_type=password',{method:'POST',token:env.ANON_KEY,body:{email:loginEmail,password}});
+    if(loginAttempts.get(key)===bucket)loginAttempts.delete(key);
+    return signed;
+  }catch(error){
+    if(error.badCredentials){
+      const time=Date.now();
+      trimAttempts(bucket,time);bucket.failures.push(time);
+      if(bucket.failures.length>=5)bucket.blocked=time+Math.min(loginWindow,30000*2**(bucket.failures.length-5));
+    }
+    throw error;
+  }finally{
+    bucket.inFlight--;
+    if(!bucket.inFlight&&!bucket.failures.length&&loginAttempts.get(key)===bucket)loginAttempts.delete(key);
+  }
+}
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const vipPlanCodes=['monthly','yearly','lifetime'];
 const vipCodeStatuses=['unused','redeemed','expired','voided'];
 const ticketCategories=['recognition','sync_vip','suggestion','other'];
 const ticketStatuses=['open','replied','closed'];
+const pollStatuses=['in_progress','planned','shipped'];
 const noticeAudiences=['all','non_vip_or_trial','expired_vip','active_vip'];
 const vipPlanLabels={monthly:'月度 VIP',yearly:'年度 VIP',lifetime:'终身 VIP'};
 const vipCodeStatusLabels={unused:'待使用',redeemed:'已核销',expired:'已过期',voided:'已作废'};
@@ -28,16 +82,22 @@ function fail(status,message){throw new ApiError(status,message)}
 async function supabase(path,{body,method='GET',token=env.SERVICE_ROLE_KEY,binary=false}={}){
   let response;
   try{
-    response=await fetch(env.SUPABASE_PUBLIC_URL+path,{method,headers:{apikey:env.ANON_KEY,Authorization:'Bearer '+token,'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(15000)});
-  }catch(error){throw new ApiError(503,'无法连接数据服务：'+error.message)}
+    response=await fetch(apiBase+path,{method,headers:{apikey:env.ANON_KEY,Authorization:'Bearer '+token,'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(15000)});
+  }catch{throw new ApiError(503,'数据服务暂不可用')}
+  if(response.status>=500)throw new ApiError(502,'数据服务暂不可用');
   if(binary&&response.ok)return{bytes:Buffer.from(await response.arrayBuffer()),mime:response.headers.get('content-type')};
   const text=await response.text();
   const data=text?JSON.parse(text):null;
   if(!response.ok){
     const detail=data?.message||data?.msg||data?.error_description||data?.error||'请求失败';
-    const message=detail==='Invalid login credentials'?'用户名或密码错误':detail;
+    const isLogin=path==='/auth/v1/token?grant_type=password';
+    const badCredentials=isLogin&&(data?.error_code==='invalid_credentials'||detail==='Invalid login credentials');
+    const message=!isLogin?detail:badCredentials?'用户名或密码错误':response.status===429?'登录尝试过于频繁，请稍后再试':
+      data?.error_code==='user_banned'?'账号已停用':data?.error_code==='email_not_confirmed'?'账号尚未启用':'登录请求失败';
     const status=data?.code==='40001'||data?.code==='PT409'?409:response.status;
-    throw new ApiError(status,message);
+    const error=new ApiError(status,message);
+    error.badCredentials=badCredentials;
+    throw error;
   }
   return data;
 }
@@ -50,8 +110,8 @@ function readSession(request){
   try{const bytes=Buffer.from(value,'base64url'),decipher=createDecipheriv('aes-256-gcm',cookieKey,bytes.subarray(0,12));decipher.setAuthTag(bytes.subarray(12,28));return JSON.parse(Buffer.concat([decipher.update(bytes.subarray(28)),decipher.final()]).toString('utf8'))}
   catch{fail(401,'登录已失效，请重新登录')}
 }
-function setSession(response,session){response.setHeader('Set-Cookie',`${cookieName}=${seal(session)}; HttpOnly; SameSite=Strict; Path=/; Max-Age=86400${origin.startsWith('https:')?'; Secure':''}`)}
-function clearSession(response){response.setHeader('Set-Cookie',`${cookieName}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0${origin.startsWith('https:')?'; Secure':''}`)}
+function setSession(response,session){response.setHeader('Set-Cookie',`${cookieName}=${seal(session)}; HttpOnly; SameSite=Strict; Path=/api/admin; Max-Age=86400${origin.startsWith('https:')?'; Secure':''}`)}
+function clearSession(response){response.setHeader('Set-Cookie',`${cookieName}=; HttpOnly; SameSite=Strict; Path=/api/admin; Max-Age=0${origin.startsWith('https:')?'; Secure':''}`)}
 function checkCsrf(request,session){const sent=Buffer.from(request.headers['x-csrf-token']||''),expected=Buffer.from(session.nonce);if(sent.length!==expected.length||!timingSafeEqual(sent,expected))fail(403,'请求校验失败，请重新登录')}
 async function authenticated(request,response){
   const session=readSession(request);
@@ -65,11 +125,48 @@ async function authenticated(request,response){
   if(request.method!=='GET')checkCsrf(request,session);
   return{session,user};
 }
-function info(user){return{userId:user.id,username:user.email.split('@')[0],realName:user.email.split('@')[0],avatar:'/ledger-icon.png',desc:'管理员',roles:['ledger_admin'],homePath:'/workspace'}}
+function displayAccount(email=''){
+  const clean=String(email||'').trim().toLowerCase();
+  return clean.endsWith('@users.huiming.app')?clean.split('@')[0]:clean;
+}
+function info(user){
+  const name=displayAccount(user.email);
+  return{userId:user.id,username:name,realName:name,avatar:`${adminBase}ledger-icon.png`,desc:'管理员',roles:['ledger_admin'],homePath:'/workspace'};
+}
 function pageParams(url){const page=Number(url.searchParams.get('page')||1),size=Number(url.searchParams.get('size')||20);if(!Number.isInteger(page)||page<1||!Number.isInteger(size)||size<1||size>100)fail(400,'分页参数无效');return{p_page:page,p_size:size}}
 function userId(value){if(!uuid.test(value))fail(400,'用户编号无效');return value}
 function planKind(value){if(!['savings_goal','payment_plan'].includes(value))fail(400,'计划类型无效');return value}
 async function body(request){const chunks=[];let size=0;for await(const chunk of request){size+=chunk.length;if(size>65536)fail(413,'请求内容过大');chunks.push(chunk)}try{return JSON.parse(Buffer.concat(chunks).toString('utf8')||'{}')}catch{fail(400,'请求格式错误')}}
+async function rawBody(request,limit=2097152){const chunks=[];let size=0;for await(const chunk of request){size+=chunk.length;if(size>limit)fail(413,'图片不能超过 2MB');chunks.push(chunk)}return Buffer.concat(chunks)}
+function detectImageType(buf){
+  if(buf.length>=8&&buf[0]===0x89&&buf[1]===0x50&&buf[2]===0x4e&&buf[3]===0x47&&buf[4]===0x0d&&buf[5]===0x0a&&buf[6]===0x1a&&buf[7]===0x0a)
+    return {mime:'image/png',ext:'png'};
+  if(buf.length>=3&&buf[0]===0xff&&buf[1]===0xd8&&buf[2]===0xff)
+    return {mime:'image/jpeg',ext:'jpg'};
+  if(buf.length>=12&&buf.subarray(0,4).toString('ascii')==='RIFF'&&buf.subarray(8,12).toString('ascii')==='WEBP')
+    return {mime:'image/webp',ext:'webp'};
+  return null;
+}
+async function uploadPublicOpsImage(objectPath,bytes,mime){
+  let response;
+  try{
+    response=await fetch(apiBase+'/storage/v1/object/ops-public/'+objectPath,{
+      method:'POST',
+      headers:{apikey:env.ANON_KEY,Authorization:'Bearer '+env.SERVICE_ROLE_KEY,'Content-Type':mime,'x-upsert':'true','cache-control':'3600'},
+      body:bytes,
+      signal:AbortSignal.timeout(15000),
+    });
+  }catch{throw new ApiError(503,'存储服务暂不可用')}
+  if(response.status>=500)throw new ApiError(502,'存储服务暂不可用');
+  if(!response.ok){
+    const text=await response.text().catch(()=>'');
+    let detail='上传二维码图片失败';
+    try{const d=text?JSON.parse(text):null;detail=d?.message||d?.error||detail}catch{}
+    throw new ApiError(response.status,detail);
+  }
+  return '/storage/v1/object/public/ops-public/'+objectPath;
+}
+const opsQrUrlPattern=/^\/storage\/v1\/object\/public\/ops-public\/[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-]+)*\.(?:png|jpg|jpeg|webp)$/;
 function send(response,data,status=200){response.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});response.end(JSON.stringify({code:status>=400?status:0,...(status>=400?{message:data}:{data})}))}
 
 export async function handleAdminApi(request,response){
@@ -79,9 +176,12 @@ export async function handleAdminApi(request,response){
   try{
     if(request.method!=='GET'&&request.headers.origin!==origin)fail(403,'请求来源无效');
     if(path==='/auth/login'&&request.method==='POST'){
-      const input=await body(request),username=String(input.username).trim().toLowerCase();
-      if(!/^[a-z0-9_]{3,32}$/.test(username)||typeof input.password!=='string'||input.password.length<7)fail(400,'请输入正确的用户名和密码');
-      const signed=await supabase('/auth/v1/token?grant_type=password',{method:'POST',token:env.ANON_KEY,body:{email:username+'@users.huiming.app',password:input.password}});
+      const input=await body(request),ident=String(input.username||'').trim().toLowerCase();
+      const validIdent=ident.includes('@')
+        ? (ident.length<=254&&!ident.endsWith('@users.huiming.app')&&/^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/.test(ident))
+        : /^[a-z0-9_]{3,32}$/.test(ident);
+      if(!validIdent||typeof input.password!=='string'||input.password.length<7)fail(400,'请输入正确的管理员账号和密码');
+      const signed=await passwordGrant(request,response,ident,input.password);
       if(signed.user.app_metadata.ledger_admin!==true){await supabase('/auth/v1/logout?scope=local',{method:'POST',token:signed.access_token});fail(403,'没有后台访问权限')}
       const session={access_token:signed.access_token,refresh_token:signed.refresh_token,expires_at:signed.expires_at,nonce:randomBytes(32).toString('base64url')};
       setSession(response,session);send(response,{csrfToken:session.nonce,user:info(signed.user)});return true;
@@ -183,13 +283,23 @@ export async function handleAdminApi(request,response){
     }
     if(path==='/vip-plans'&&request.method==='GET'){send(response,await rpc('ledger_admin_vip_plans',actor));return true}
     if(path==='/ops-config'&&request.method==='GET'){send(response,await rpc('ledger_admin_get_ops_config',actor));return true}
+    if(path==='/ops-config/qr-image'&&request.method==='POST'){
+      const bytes=await rawBody(request,2097152);
+      if(bytes.length<64)fail(400,'请选择有效的二维码图片（PNG / JPG / WebP）');
+      const detected=detectImageType(bytes);
+      if(!detected)fail(400,'仅支持 PNG、JPG 或 WebP 格式的二维码图片');
+      const hash=createHash('sha256').update(bytes).digest('hex');
+      const publicUrl=await uploadPublicOpsImage(`community-qr/${hash}.${detected.ext}`,bytes,detected.mime);
+      send(response,{url:publicUrl,mime:detected.mime,size:bytes.length});
+      return true;
+    }
     if(path==='/ops-config'&&request.method==='PATCH'){
       const input=await body(request);
       if(!Number.isInteger(input.version)||input.version<1||input.version>2147483647)fail(400,'配置版本无效');
       const patch=input.patch;
       if(!patch||typeof patch!=='object'||Array.isArray(patch))fail(400,'配置参数无效');
       const allowed=new Set([
-        'vipChannelEnabled','vipChannelTitle','vipChannelBody','vipChannelCopyLabel','vipChannelCopyValue',
+        'vipChannelEnabled','vipChannelTitle','vipChannelBody','vipChannelCopyLabel','vipChannelCopyValue','vipChannelQrUrl',
         'noticeEnabled','noticeId','noticeTitle','noticeBody',
         'noticeAudience','noticeMinVersionCode','noticeMaxVersionCode',
         'latestVersionName','latestVersionCode','releaseNotes','downloadUrl',
@@ -204,6 +314,12 @@ export async function handleAdminApi(request,response){
         fail(400,'复制按钮文案不能超过 32 个字符');
       if(patch.vipChannelCopyValue!==undefined&&(typeof patch.vipChannelCopyValue!=='string'||[...patch.vipChannelCopyValue.trim()].length>200))
         fail(400,'复制内容不能超过 200 个字符');
+      if(patch.vipChannelQrUrl!==undefined){
+        if(typeof patch.vipChannelQrUrl!=='string')fail(400,'群二维码图片地址格式无效');
+        const trimmedQr=patch.vipChannelQrUrl.trim();
+        if(trimmedQr&&([...trimmedQr].length>300||(!/^https:\/\/\S+$/.test(trimmedQr)&&!opsQrUrlPattern.test(trimmedQr))))
+          fail(400,'群二维码地址须为空、后台上传地址或 https:// 链接（不超过 300 字符）');
+      }
       if(patch.noticeEnabled!==undefined&&typeof patch.noticeEnabled!=='boolean')fail(400,'公告开关格式无效');
       if(patch.noticeId!==undefined&&(typeof patch.noticeId!=='string'||[...patch.noticeId.trim()].length>40||(patch.noticeId.trim()&&!/^[A-Za-z0-9._-]+$/.test(patch.noticeId.trim()))))
         fail(400,'公告标识需为不超过 40 位的字母、数字、点、下划线或连字符');
@@ -384,6 +500,46 @@ export async function handleAdminApi(request,response){
       send(response,await rpc('ledger_admin_close_ticket',{...actor,p_ticket:ticketId(ticketClose[1])}));
       return true;
     }
+    if(path==='/feature-polls'&&request.method==='GET'){
+      const filters={};
+      const query=(url.searchParams.get('query')||'').trim();
+      if([...query].length>120)fail(400,'搜索内容过长');
+      if(query)filters.query=query;
+      const status=url.searchParams.get('status')||'';
+      if(status){if(!pollStatuses.includes(status))fail(400,'议题状态无效');filters.status=status}
+      const isActive=url.searchParams.get('isActive')||'';
+      if(isActive){if(!['true','false'].includes(isActive))fail(400,'展示状态无效');filters.isActive=isActive}
+      send(response,await rpc('ledger_admin_feature_polls',{...actor,...pageParams(url),p_filters:filters}));
+      return true;
+    }
+    const validatePollPayload=(input)=>{
+      const code=typeof input.code==='string'?input.code.trim().toLowerCase():'';
+      if(!/^[a-z0-9][a-z0-9_-]{1,47}$/.test(code))fail(400,'议题标识须为 2 至 48 位小写字母、数字、下划线或连字符');
+      const title=typeof input.title==='string'?input.title.trim():'';
+      if([...title].length<2||[...title].length>60)fail(400,'议题标题需为 2 至 60 个字符');
+      const summary=typeof input.summary==='string'?input.summary.trim():'';
+      if([...summary].length<4||[...summary].length>160)fail(400,'价值说明需为 4 至 160 个字符');
+      const status=typeof input.status==='string'?input.status.trim():'';
+      if(!pollStatuses.includes(status))fail(400,'议题状态无效');
+      if(typeof input.isActive!=='boolean')fail(400,'展示开关格式无效');
+      if(!Number.isInteger(input.sortOrder)||input.sortOrder<0||input.sortOrder>9999)fail(400,'排序权重须为 0 至 9999 的整数');
+      return {code,title,summary,status,isActive:input.isActive,sortOrder:input.sortOrder};
+    };
+    if(path==='/feature-polls'&&request.method==='POST'){
+      const input=await body(request);
+      const payload=validatePollPayload(input);
+      send(response,await rpc('ledger_admin_save_feature_poll',{...actor,p_id:null,p_version:null,p_payload:payload}));
+      return true;
+    }
+    const pollItem=/^\/feature-polls\/([0-9a-f-]+)$/.exec(path);
+    if(pollItem&&request.method==='PATCH'){
+      if(!uuid.test(pollItem[1]))fail(400,'议题编号无效');
+      const input=await body(request);
+      if(!Number.isInteger(input.version)||input.version<1||input.version>2147483647)fail(400,'议题版本号无效');
+      const payload=validatePollPayload(input);
+      send(response,await rpc('ledger_admin_save_feature_poll',{...actor,p_id:pollItem[1],p_version:input.version,p_payload:payload}));
+      return true;
+    }
     if(path==='/records'&&request.method==='GET'){
       const filters={};for(const key of ['query','userId','direction','state','category','bookUid','start','end'])if(url.searchParams.get(key))filters[key]=url.searchParams.get(key);
       if(filters.userId)userId(filters.userId);
@@ -420,6 +576,6 @@ export async function handleAdminApi(request,response){
       send(response,null);return true;
     }
     fail(404,'接口不存在');
-  }catch(error){if(error.status===401)clearSession(response);send(response,error.message,error.status||500)}
+  }catch(error){if(error.status===401)clearSession(response);send(response,error instanceof ApiError?error.message:'后台服务暂不可用',error instanceof ApiError?error.status:500)}
   return true;
 }

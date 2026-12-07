@@ -1,6 +1,6 @@
 import { defineOverridesPreferences } from '@vben/preferences';
 
-const logoSource = '/ledger-icon.png';
+const logoSource = `${import.meta.env.BASE_URL}ledger-icon.png`;
 
 export const brandingPreferences = {
   app: { name: import.meta.env.VITE_APP_TITLE, defaultAvatar: logoSource },

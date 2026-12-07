@@ -73,9 +73,24 @@ services:
     command: ["python", "-B", "/srv/app-api.py"]
     environment:
       ANON_KEY: ${ANON_KEY}
+      SERVICE_ROLE_KEY: ${SERVICE_ROLE_KEY}
       SUPABASE_PUBLIC_URL: ${SUPABASE_PUBLIC_URL}
+      VIP_WEBHOOK_SECRET: ${VIP_WEBHOOK_SECRET:-}
+      EMAIL_PROVIDER: ${EMAIL_PROVIDER:-auto}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      RESEND_API_URL: ${RESEND_API_URL:-https://api.resend.com/emails}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-465}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_ADMIN_EMAIL: ${SMTP_ADMIN_EMAIL:-}
+      SMTP_REPLY_TO: ${SMTP_REPLY_TO:-}
+      SMTP_SENDER_NAME: ${SMTP_SENDER_NAME:-77记账}
+      SMTP_USE_TLS: ${SMTP_USE_TLS:-true}
     volumes:
       - ./app-api.py:/srv/app-api.py:ro
+      - ./pwa:/srv/pwa:ro
+      - ./theme-packs:/srv/theme-packs:ro
     depends_on:
       rest:
         condition: service_healthy

@@ -224,6 +224,14 @@ onBeforeUnmount(() => {
               <Col :span="12"><Statistic title="兑换核销率" :value="redeemRate" class="tabular-nums" /></Col>
               <Col :span="12"><Statistic title="试用转正率" :value="trialRate" class="tabular-nums" /></Col>
             </Row>
+            <Descriptions :column="{ xs: 1, sm: 2 }" size="small" class="mt-3">
+              <Descriptions.Item label="云端原图总量">
+                <span class="whitespace-nowrap tabular-nums">{{ data?.cloudMediaObjectsTotal ?? 0 }} 张</span>
+              </Descriptions.Item>
+              <Descriptions.Item label="原图满额待转化">
+                <span class="whitespace-nowrap tabular-nums">{{ data?.freeQuotaReachedUsersCount ?? 0 }} 人</span>
+              </Descriptions.Item>
+            </Descriptions>
           </Card>
         </Col>
         <Col :xs="24" :lg="8">

@@ -1,0 +1,20 @@
+{
+  "id": "/pwa/",
+  "name": "77记账 · 多人 AA 对账单",
+  "short_name": "77记账 AA",
+  "description": "免登录打开微信群链接，查看个人对账小票、协同分摊、抹零转出与收款确认。",
+  "start_url": "/pwa/",
+  "scope": "/pwa/",
+  "display": "standalone",
+  "background_color": "#f6f5f2",
+  "theme_color": "#18181b",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "/pwa/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

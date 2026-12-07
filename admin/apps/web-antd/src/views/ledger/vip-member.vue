@@ -99,8 +99,8 @@ async function apply(change: VipChange) {
 <template>
   <Modal>
     <div v-show="!confirmingRevoke">
-      <Descriptions v-if="selected" :column="1" size="small" class="mb-4">
-        <Descriptions.Item label="用户名">{{ selected.username }}</Descriptions.Item>
+      <Descriptions v-if="selected" :column="1" size="small" class="mb-5">
+        <Descriptions.Item label="账号">{{ selected.email || selected.username }}</Descriptions.Item>
         <Descriptions.Item label="当前会员">
           <Tag :color="vipStatusColors[selected.vip?.status ?? 'ordinary']">
             {{ vipStatusNames[selected.vip?.status ?? 'ordinary'] }}
@@ -112,7 +112,7 @@ async function apply(change: VipChange) {
       </Descriptions>
       <Form />
     </div>
-    <p v-if="confirmingRevoke">{{ selected?.username }} 的 VIP 将立即失效，账本不会变更。</p>
+    <p v-if="confirmingRevoke">{{ selected?.email || selected?.username }} 的 VIP 将立即失效，账本不会变更。</p>
     <Alert v-if="error" type="error" show-icon :message="error" class="mt-4" />
     <template #prepend-footer>
       <Button v-if="!confirmingRevoke && selected?.vip?.status === 'active'" danger class="mr-auto" @click="showRevoke(true)">撤销会员</Button>

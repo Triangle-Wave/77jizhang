@@ -19,6 +19,19 @@ resources:
               merge_slashes: true
               path_with_escaped_slashes_action: REJECT_REQUEST
               use_remote_address: true
+              local_reply_config:
+                mappers:
+                  - filter:
+                      and_filter:
+                        filters:
+                          - status_code_filter: { comparison: { op: EQ, value: { default_value: 429, runtime_key: ledger_local_reply_429 } } }
+                          - header_filter:
+                              header:
+                                name: ":path"
+                                string_match:
+                                  safe_regex: { regex: "/rest/v1/rpc/ledger_(redeem_vip_code|claim_vip_trial|redeem_referral_code)/?(\\?.*)?" }
+                    body_format_override:
+                      json_format: { code: PT429, message: "操作过于频繁，请稍后再试", hint: null, details: null }
               common_http_protocol_options:
                 headers_with_underscores_action: REJECT_REQUEST
               upgrade_configs:
@@ -438,6 +451,47 @@ resources:
                                           string_match:
                                             exact: '${SERVICE_ROLE_KEY_ASYMMETRIC}'
 
+                      # Each route has its own process-wide dynamic per-client bucket.
+                      - name: ledger-vip-redeem
+                        match: { safe_regex: { regex: "/rest/v1/rpc/ledger_redeem_vip_code/?" }, headers: [{ name: ":method", string_match: { exact: POST } }] }
+                        route: &ledger_rpc_upstream
+                          cluster: rest
+                          regex_rewrite: { pattern: { regex: "^/rest/v1/" }, substitution: "/" }
+                          timeout: 30s
+                        request_headers_to_add: &ledger_rest_prefix
+                          - header: { key: X-Forwarded-Prefix, value: /rest/v1/ }
+                            append_action: ADD_IF_ABSENT
+                        typed_per_filter_config: &ledger_write_filters
+                          envoy.filters.http.basic_auth:
+                            '@type': type.googleapis.com/envoy.config.route.v3.FilterConfig
+                            disabled: true
+                          envoy.filters.http.local_ratelimit:
+                            '@type': type.googleapis.com/envoy.extensions.filters.http.local_ratelimit.v3.LocalRateLimit
+                            stat_prefix: ledger_sensitive
+                            token_bucket: &ledger_write_bucket { max_tokens: 30, tokens_per_fill: 30, fill_interval: 60s }
+                            filter_enabled: { default_value: { numerator: 100, denominator: HUNDRED } }
+                            filter_enforced: { default_value: { numerator: 100, denominator: HUNDRED } }
+                            always_consume_default_token_bucket: false
+                            max_dynamic_descriptors: 4096
+                            rate_limits:
+                              - actions: [{ remote_address: {} }]
+                            descriptors:
+                              - entries: [{ key: remote_address }]
+                                token_bucket: *ledger_write_bucket
+                            response_headers_to_add:
+                              - header: { key: retry-after, value: "60" }
+                                append_action: OVERWRITE_IF_EXISTS_OR_ADD
+                      - name: ledger-trial-claim
+                        match: { safe_regex: { regex: "/rest/v1/rpc/ledger_claim_vip_trial/?" }, headers: [{ name: ":method", string_match: { exact: POST } }] }
+                        route: *ledger_rpc_upstream
+                        request_headers_to_add: *ledger_rest_prefix
+                        typed_per_filter_config: *ledger_write_filters
+                      - name: ledger-referral-redeem
+                        match: { safe_regex: { regex: "/rest/v1/rpc/ledger_redeem_referral_code/?" }, headers: [{ name: ":method", string_match: { exact: POST } }] }
+                        route: *ledger_rpc_upstream
+                        request_headers_to_add: *ledger_rest_prefix
+                        typed_per_filter_config: *ledger_write_filters
+
                       - name: rest-v1-protected
                         match:
                           prefix: /rest/v1/
@@ -679,12 +733,14 @@ resources:
                             #              address_prefix: ::1
                             #              prefix_len: 128
 
-                      - match:
-                          prefix: /api/v1/
-                        route:
+                      - match: { path: /api/v1/webhooks/vip-grant }
+                        request_headers_to_add: &ledger_rate_peer
+                          - header: { key: x-ledger-rate-source, value: "${LEDGER_RATE_PROOF} %DOWNSTREAM_REMOTE_ADDRESS_WITHOUT_PORT%" }
+                            append_action: OVERWRITE_IF_EXISTS_OR_ADD
+                        route: &ledger_api_upstream
                           cluster: ledger-app-api
                           timeout: 300s
-                        typed_per_filter_config:
+                        typed_per_filter_config: &ledger_api_filters
                           envoy.filters.http.basic_auth:
                             '@type': type.googleapis.com/envoy.config.route.v3.FilterConfig
                             disabled: true
@@ -700,13 +756,49 @@ resources:
                                     principals:
                                       - any: true
 
-                      - match:
-                          prefix: /
+                      - match: { prefix: /api/v1/auth/ }
+                        request_headers_to_add: *ledger_rate_peer
                         route:
+                          cluster: ledger-app-api
+                          timeout: 30s
+                        typed_per_filter_config: *ledger_api_filters
+
+                      - match: { prefix: /api/v1/ }
+                        route: *ledger_api_upstream
+                        typed_per_filter_config: *ledger_api_filters
+
+                      - match:
+                          prefix: /pwa
+                        route:
+                          cluster: ledger-app-api
+                          timeout: 30s
+                        typed_per_filter_config:
+                          envoy.filters.http.basic_auth:
+                            '@type': type.googleapis.com/envoy.config.route.v3.FilterConfig
+                            disabled: true
+                          envoy.filters.http.rbac:
+                            '@type': type.googleapis.com/envoy.extensions.filters.http.rbac.v3.RBACPerRoute
+                            rbac:
+                              rules:
+                                action: ALLOW
+                                policies:
+                                  allow_all:
+                                    permissions:
+                                      - any: true
+                                    principals:
+                                      - any: true
+
+                      - match: { path: /api/admin/auth/login }
+                        route: &ledger_admin_upstream
                           cluster: admin-web
                           timeout: 60s
-                        request_headers_to_remove:
-                          - authorization
+                        request_headers_to_remove: [authorization]
+                        request_headers_to_add: *ledger_rate_peer
+                        typed_per_filter_config: *ledger_api_filters
+                      - match:
+                          prefix: /
+                        route: *ledger_admin_upstream
+                        request_headers_to_remove: [authorization]
                         request_headers_to_add:
                           - header:
                               key: X-Forwarded-Prefix
@@ -1295,6 +1387,10 @@ resources:
                                 name: apikey
                                 string_match:
                                   exact: '${ANON_KEY_ASYMMETRIC}'
+                - name: envoy.filters.http.local_ratelimit
+                  typed_config:
+                    '@type': type.googleapis.com/envoy.extensions.filters.http.local_ratelimit.v3.LocalRateLimit
+                    stat_prefix: ledger_sensitive
                 - name: envoy.filters.http.router
                   typed_config:
                     '@type': >-

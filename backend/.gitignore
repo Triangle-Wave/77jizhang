@@ -4,3 +4,5 @@ upstream/volumes/db/data/
 upstream/volumes/storage/
 .env
 acceptance.private.json
+theme-packs/*.zip
+theme-packs/manifest.json

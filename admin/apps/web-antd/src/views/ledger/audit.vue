@@ -32,10 +32,11 @@ const fieldNames: Record<string, string> = {
   subject: '工单标题', closedWithReply: '回复后结单', messageId: '回复编号',
   grantedDays: '赠送天数', ticketStatus: '工单状态', closedWithReward: '奖励后结单',
   vipChannelEnabled: '购卡指引开关', vipChannelTitle: '购卡指引标题', vipChannelBody: '购卡指引说明',
-  vipChannelCopyLabel: '复制按钮文案', vipChannelCopyValue: '复制内容',
+  vipChannelCopyLabel: '复制按钮文案', vipChannelCopyValue: '复制内容', vipChannelQrUrl: '群二维码地址',
   noticeEnabled: '公告开关', noticeId: '公告标识', noticeTitle: '公告标题', noticeBody: '公告内容',
   latestVersionName: '最新版本号', latestVersionCode: '版本构建号',
   releaseNotes: '更新说明', downloadUrl: '下载链接',
+  title: '议题标题', summary: '价值说明', isActive: '前台可见', sortOrder: '排序权重',
 };
 const [Drawer, drawer] = useVbenDrawer({ title: '操作详情', showConfirmButton: false, cancelText: '关闭' });
 const [ChangesGrid, changesApi] = useVbenVxeGrid<ChangeRow>({

@@ -3,10 +3,10 @@ import type { OpsConfig, OpsNoticeAudience } from '#/api/ledger';
 
 import { computed, nextTick, onMounted, ref } from 'vue';
 import { Page } from '@vben/common-ui';
-import { Alert, Button, Card, Col, Descriptions, message, Row, Switch, Tag } from 'ant-design-vue';
+import { Alert, Button, Card, Col, Descriptions, Image, message, Row, Switch, Tag, Upload } from 'ant-design-vue';
 
 import { useVbenForm, z } from '#/adapter/form';
-import { getOpsConfig, saveOpsConfig } from '#/api/ledger';
+import { getOpsConfig, saveOpsConfig, uploadOpsQrImage } from '#/api/ledger';
 import LoadError from './load-error.vue';
 import { errorMessage, time } from './shared';
 
@@ -15,6 +15,15 @@ interface VipGuideFormValues {
   vipChannelBody?: string;
   vipChannelCopyLabel?: string;
   vipChannelCopyValue?: string;
+  vipChannelQrUrl?: string;
+}
+
+const OPS_QR_PATH_RE =
+  /^\/storage\/v1\/object\/public\/ops-public\/[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-]+)*\.(?:png|jpg|jpeg|webp)$/;
+function isValidQrUrl(val?: string) {
+  const trimmed = (val ?? '').trim();
+  if (!trimmed) return true;
+  return trimmed.length <= 300 && (/^https:\/\/\S+$/.test(trimmed) || OPS_QR_PATH_RE.test(trimmed));
 }
 
 interface NoticeFormValues {
@@ -52,6 +61,8 @@ const loading = ref(false);
 const loadError = ref('');
 const saving = ref(false);
 const saveError = ref('');
+const uploadingQr = ref(false);
+const qrPreviewUrl = ref('');
 const vipChannelEnabled = ref(true);
 const noticeEnabled = ref(false);
 
@@ -64,8 +75,8 @@ const [VipForm, vipFormApi] = useVbenForm<VipGuideFormValues>({
   schema: [
     {
       component: 'Input',
-      componentProps: { maxlength: 40, placeholder: '如：获取 VIP 兑换码指引' },
-      defaultValue: '获取兑换码指引',
+      componentProps: { maxlength: 40, placeholder: '如：加入 77记账内测交流群' },
+      defaultValue: '加入 77记账内测交流群',
       fieldName: 'vipChannelTitle',
       label: '指引弹窗标题',
       rules: z
@@ -78,7 +89,7 @@ const [VipForm, vipFormApi] = useVbenForm<VipGuideFormValues>({
       component: 'Textarea',
       componentProps: {
         maxlength: 600,
-        placeholder: '说明兑换码获取方式、核销入口与注意事项（开启且非空时在 App 会员页展示）',
+        placeholder: '说明加群方式、兑换码获取途径与注意事项（开启且非空时在 App 内展示）',
         rows: 4,
         showCount: true,
       },
@@ -89,7 +100,7 @@ const [VipForm, vipFormApi] = useVbenForm<VipGuideFormValues>({
     },
     {
       component: 'Input',
-      componentProps: { allowClear: true, maxlength: 32, placeholder: '如：复制官方客服微信号（选填）' },
+      componentProps: { allowClear: true, maxlength: 32, placeholder: '如：复制微信号（选填）' },
       defaultValue: '',
       fieldName: 'vipChannelCopyLabel',
       label: '一键复制按钮文案',
@@ -97,11 +108,35 @@ const [VipForm, vipFormApi] = useVbenForm<VipGuideFormValues>({
     },
     {
       component: 'Input',
-      componentProps: { allowClear: true, maxlength: 200, placeholder: '点击复制时写入剪贴板的内容（选填）' },
+      componentProps: { allowClear: true, maxlength: 200, placeholder: '如：gzs-47（群码过期/满员时的兜底微信号）' },
       defaultValue: '',
       fieldName: 'vipChannelCopyValue',
-      label: '一键复制内容',
+      label: '一键复制内容（兜底微信号）',
       rules: z.string().max(200, '复制内容不能超过 200 个字符').optional(),
+    },
+    {
+      component: 'Input',
+      componentProps: {
+        allowClear: true,
+        maxlength: 300,
+        onChange: (event: Event | string) => {
+          const next = typeof event === 'string'
+            ? event
+            : String((event?.target as HTMLInputElement | null)?.value ?? '');
+          const trimmed = next.trim();
+          qrPreviewUrl.value = isValidQrUrl(trimmed) ? trimmed : '';
+        },
+        placeholder: '留空使用 App 内置群码，或点下方上传新图 / 填 https:// 图片地址',
+      },
+      defaultValue: '',
+      fieldName: 'vipChannelQrUrl',
+      label: '微信群二维码地址（支持热更新）',
+      rules: z
+        .string()
+        .trim()
+        .max(300, '二维码地址不能超过 300 个字符')
+        .refine((val) => isValidQrUrl(val), '须留空、后台上传地址或 https:// 开头链接')
+        .optional(),
     },
   ],
   scrollToFirstError: true,
@@ -267,6 +302,7 @@ async function applySnapshot(snapshot: OpsConfig) {
   config.value = snapshot;
   vipChannelEnabled.value = snapshot.vipChannelEnabled;
   noticeEnabled.value = snapshot.noticeEnabled;
+  qrPreviewUrl.value = (snapshot.vipChannelQrUrl ?? '').trim();
   await nextTick();
   await Promise.all([vipFormApi.reset(), noticeFormApi.reset(), releaseFormApi.reset()]);
   await Promise.all([
@@ -276,6 +312,7 @@ async function applySnapshot(snapshot: OpsConfig) {
         vipChannelBody: snapshot.vipChannelBody,
         vipChannelCopyLabel: snapshot.vipChannelCopyLabel,
         vipChannelCopyValue: snapshot.vipChannelCopyValue,
+        vipChannelQrUrl: snapshot.vipChannelQrUrl ?? '',
       },
       false,
     ),
@@ -322,6 +359,33 @@ async function resetDraft() {
   await applySnapshot(config.value);
 }
 
+async function handleQrUpload(file: File) {
+  if (uploadingQr.value || saving.value) return false;
+  if (file.size > 2 * 1024 * 1024) {
+    message.error('二维码图片不能超过 2MB');
+    return false;
+  }
+  uploadingQr.value = true;
+  saveError.value = '';
+  try {
+    const uploaded = await uploadOpsQrImage(file);
+    qrPreviewUrl.value = uploaded.url;
+    await vipFormApi.setFieldValue('vipChannelQrUrl', uploaded.url);
+    message.success('二维码已上传，请点击「保存配置」下发到 App');
+  } catch (failure) {
+    saveError.value = errorMessage(failure);
+  } finally {
+    uploadingQr.value = false;
+  }
+  return false;
+}
+
+async function clearQrUrl() {
+  if (uploadingQr.value || saving.value) return;
+  qrPreviewUrl.value = '';
+  await vipFormApi.setFieldValue('vipChannelQrUrl', '');
+}
+
 async function submitAll() {
   if (!config.value || loading.value || saving.value) return;
   saveError.value = '';
@@ -364,6 +428,7 @@ async function submitAll() {
       vipChannelBody: (vipValues.vipChannelBody ?? '').trim(),
       vipChannelCopyLabel: (vipValues.vipChannelCopyLabel ?? '').trim(),
       vipChannelCopyValue: (vipValues.vipChannelCopyValue ?? '').trim(),
+      vipChannelQrUrl: (vipValues.vipChannelQrUrl ?? '').trim(),
       noticeEnabled: noticeEnabled.value,
       noticeId: trimmedNoticeId,
       noticeTitle: trimmedNoticeTitle,
@@ -414,7 +479,7 @@ onMounted(() => {
           <Descriptions.Item label="最近保存">
             <span class="tabular-nums">{{ time(config?.updated_at ?? null) }}</span>
           </Descriptions.Item>
-          <Descriptions.Item label="购卡指引">
+          <Descriptions.Item label="VIP 指引">
             <Tag :color="vipChannelEnabled ? 'success' : 'default'">
               {{ vipChannelEnabled ? '已启用' : '已停用' }}
             </Tag>
@@ -440,7 +505,7 @@ onMounted(() => {
 
       <Row :gutter="[16, 16]">
         <Col :xs="24" :xl="8">
-          <Card title="VIP 兑换码获取指引" size="small" :loading="loading && !config" class="h-full">
+          <Card title="VIP 指引与微信群二维码" size="small" :loading="loading && !config" class="h-full">
             <template #extra>
               <Switch
                 v-model:checked="vipChannelEnabled"
@@ -449,7 +514,46 @@ onMounted(() => {
                 un-checked-children="已停用"
               />
             </template>
-            <VipForm />
+            <div class="flex flex-col gap-3">
+              <VipForm />
+              <div class="flex flex-wrap items-center gap-3 rounded-md border border-border/70 p-3">
+                <Image
+                  v-if="qrPreviewUrl"
+                  :src="qrPreviewUrl"
+                  :width="72"
+                  :height="96"
+                  alt="微信群二维码预览"
+                  class="rounded object-cover"
+                />
+                <div class="flex min-w-0 flex-1 flex-col gap-1.5">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <Upload
+                      accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp"
+                      :before-upload="handleQrUpload"
+                      :disabled="!config || loading || saving || uploadingQr"
+                      :show-upload-list="false"
+                    >
+                      <Button size="small" :loading="uploadingQr" :disabled="!config || loading || saving">
+                        {{ qrPreviewUrl ? '更换群二维码' : '上传群二维码' }}
+                      </Button>
+                    </Upload>
+                    <Button
+                      v-if="qrPreviewUrl"
+                      size="small"
+                      type="link"
+                      danger
+                      :disabled="saving || uploadingQr"
+                      @click="clearQrUrl"
+                    >
+                      恢复内置默认
+                    </Button>
+                  </div>
+                  <div class="text-xs text-muted-foreground">
+                    {{ qrPreviewUrl ? '点击缩略图可预览原图；7 天有效期前可随时替换并保存下发。' : '未配置云端二维码，App 将显示打包内置群码；过期前可在此直接上传更新。' }}
+                  </div>
+                </div>
+              </div>
+            </div>
           </Card>
         </Col>
 

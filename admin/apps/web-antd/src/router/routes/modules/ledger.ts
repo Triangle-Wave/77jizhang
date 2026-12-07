@@ -32,6 +32,7 @@ const routes:RouteRecordRaw[]=[
       },
     ],
   },
-  {path:'/audit',name:'Audit',component:()=>import('#/views/ledger/audit.vue'),meta:{title:'操作日志',icon:'lucide:scroll-text',order:11,authority:['ledger_admin']}},
+  {path:'/co-creation',name:'CoCreation',component:()=>import('#/views/ledger/feature-polls.vue'),meta:{title:'共创实验室',icon:'lucide:flask-conical',order:11,authority:['ledger_admin']}},
+  {path:'/audit',name:'Audit',component:()=>import('#/views/ledger/audit.vue'),meta:{title:'操作日志',icon:'lucide:scroll-text',order:12,authority:['ledger_admin']}},
 ];
 export default routes;

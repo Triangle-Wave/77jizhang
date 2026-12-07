@@ -4,12 +4,14 @@ set -e
 # Generate SHA1 base64 hash for Envoy basic auth user list
 PASSWORD_HASH=$(printf '%s' "${DASHBOARD_PASSWORD}" | openssl sha1 -binary | openssl base64)
 DASHBOARD_BASIC_AUTH="${DASHBOARD_USERNAME}:{SHA}${PASSWORD_HASH}"
+LEDGER_RATE_PROOF=$(printf 'ledger-rate-source-v1\000%s' "$SERVICE_ROLE_KEY" | openssl dgst -sha256 -r | cut -d' ' -f1)
 
 echo "Generating Envoy configuration..."
 
 # Process the lds.yaml template with environment variables using sed
 # Using | as delimiter since JWT tokens contain /
 sed -e "s|\${ANON_KEY}|${ANON_KEY}|g" \
+    -e "s|\${LEDGER_RATE_PROOF}|${LEDGER_RATE_PROOF}|g" \
     -e "s|\${ANON_KEY_ASYMMETRIC}|${ANON_KEY_ASYMMETRIC}|g" \
     -e "s|\${SERVICE_ROLE_KEY}|${SERVICE_ROLE_KEY}|g" \
     -e "s|\${SERVICE_ROLE_KEY_ASYMMETRIC}|${SERVICE_ROLE_KEY_ASYMMETRIC}|g" \

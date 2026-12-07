@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>隐私政策 — 77记账</title>
+  <link rel="icon" type="image/webp" href="assets/app-icon.webp" />
+  <style>
+    :root { --bg:#faf7f4; --card:#ffffff; --ink:#221b18; --sub:#5e534d; --muted:#8c8079; --accent:#ea5e44; --line:rgba(34,27,24,.08); }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.75 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif; }
+    .wrap { max-width:780px; margin:0 auto; padding:28px 20px 64px; }
+    .topbar { display:flex; align-items:center; justify-content:space-between; margin-bottom:20px; }
+    .back { display:inline-flex; align-items:center; gap:6px; padding:8px 16px; border-radius:999px; background:#fff; border:1px solid var(--line); color:var(--ink); text-decoration:none; font-size:13.5px; font-weight:600; }
+    .switch { color:var(--accent); text-decoration:none; font-size:13.5px; font-weight:600; }
+    article { background:var(--card); border:1px solid var(--line); border-radius:24px; padding:32px 28px; box-shadow:0 12px 32px -12px rgba(34,27,24,.08); }
+    h1 { margin:0 0 6px; font-size:24px; letter-spacing:-0.01em; }
+    .meta { margin:0 0 24px; color:var(--muted); font-size:13px; }
+    h2 { margin:24px 0 8px; font-size:16.5px; color:var(--ink); }
+    p { margin:0 0 10px; color:var(--sub); }
+    @media (max-width:600px) { article { padding:24px 18px; border-radius:20px; } h1 { font-size:21px; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <a class="back" href="index.html">← 返回 77记账官网</a>
+      <a class="switch" href="terms.html">查看《用户服务协议》 →</a>
+    </div>
+    <article>
+      <h1>77记账隐私政策</h1>
+      <p class="meta">更新日期：2026年11月30日 · 生效日期：2026年11月30日</p>
+
+      <h2>一、本地优先与最小必要原则</h2>
+      <p>1. 纯离线可用：你无需注册账号即可完整使用 77记账的日常记账、多账本核算、净资产管理、月度预算、心愿储蓄与桌面微件功能，所有离线账务数据默认仅保存在你的手机本地私有目录中。</p>
+      <p>2. 邮箱注册与云同步（可选）：仅当你主动注册、登录或开启多端云同步时，我们会收集你提供的电子邮箱地址（用于发送 6 位数字验证码、登录认证与密码找回），以及你授权同步的账本记录、自定义分类及账单/心愿图片。</p>
+
+      <h2>二、无障碍服务（自动记账）专项说明</h2>
+      <p>1. 仅按需在支付结果页触发：只有当你在应用内主动开启「自动记账 · 灵动胶囊」无障碍权限后，应用才会在你完成微信或支付宝支付并停留在支付成功页时读取当页交易文本或截取当前支付成功页以提取金额与商户。</p>
+      <p>2. 100% 手机本地离线识别：票据与支付页面的 OCR 文字识别全部由内置于手机本地的 PaddleOCR V6 Tiny 模型端侧推理完成，不会将页面内容发送至任何外部 AI 或第三方识别接口。</p>
+      <p>3. 敏感界面硬拦截：密码输入框、支付验证页、聊天会话及非目标应用窗口均设有严格过滤规则，绝不采集或截屏；未开启云同步时，本机截屏绝不离开你的设备。</p>
+
+      <h2>三、设备权限说明</h2>
+      <p>1. 无障碍服务与悬浮窗/胶囊提示：用于支付成功页秒记确认，可随时在系统设置或应用内关闭。</p>
+      <p>2. 相册与文件选择（可选）：仅在你主动导入小票截图、对账官方 CSV/ZIP 账单或恢复本地备份时通过系统选择器单次读取。</p>
+      <p>3. 麦克风权限（可选）：仅在你按住语音快记按钮说话期间临时调用。</p>
+
+      <h2>四、数据加密与安全保护</h2>
+      <p>云端同步全程强制采用 HTTPS（TLS 1.2+）加密传输；账号密码经单向加盐哈希存储；本机会话令牌采用 Android KeyStore 硬件密钥保护；应用内置指纹/面容隐私锁完全在系统本地验证，不收集任何生物特征。</p>
+
+      <h2>五、数据导出与自助注销账号</h2>
+      <p>1. 你可随时在应用内「我的 → 账单与备份」导出全量 CSV 表格或 ZIP 备份包。</p>
+      <p>2. 你可随时在应用内「我的 → 账号与同步 → 注销云端账号」验证当前登录密码后，立即永久删除云端账号、全部云端账单、云端原图与心愿照、共享账本成员关系及 VIP 记录（手机本地离线账单默认为你保留，也可在「数据与隐私」中一键清除）。</p>
+      <p>3. 如有任何隐私相关疑问或申诉，请通过应用内「我的 → 帮助与反馈」工单、在官网扫码加入「77记账」<a href="index.html#community" style="color:var(--accent);font-weight:600;text-decoration:none;">内测微信交流群</a>或添加开发者微信（微信号：<strong>gzs-47</strong>）联系我们。</p>
+    </article>
+  </div>
+</body>
+</html>

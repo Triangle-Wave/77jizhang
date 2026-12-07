@@ -28,18 +28,20 @@ const [SyncDrawer, syncDrawer] = useVbenDrawer<string>({ connectedComponent: Use
 
 function buildColumns(mobile: boolean): VxeTableGridOptions<UserRow>['columns'] {
   return [
-    { field: 'username', title: '用户名', minWidth: 135 },
-    { field: 'administrator', title: '权限', minWidth: 86, slots: { default: 'role' } },
-    { field: 'enabled', title: '状态', align: 'center', minWidth: 74, slots: { default: 'state' } },
-    { field: 'vip', title: '会员', minWidth: 196, slots: { default: 'vip' } },
-    { field: 'bill_count', title: '账单数', align: 'right', minWidth: 76, slots: { default: 'billCount' } },
-    { field: 'custom_book_count', title: '自定义账本', align: 'right', minWidth: 96, slots: { default: 'bookCount' } },
-    { field: 'created_at', title: '注册时间', minWidth: 146, formatter: ({ cellValue }) => time(cellValue) },
-    { field: 'last_sign_in_at', title: '最近登录', minWidth: 146, formatter: ({ cellValue }) => time(cellValue) },
+    { field: 'username', title: '账号 / 邮箱', minWidth: 212, showOverflow: false, slots: { default: 'account' } },
+    { field: 'administrator', title: '权限', width: 88, showOverflow: false, slots: { default: 'role' } },
+    { field: 'enabled', title: '状态', align: 'center', width: 70, showOverflow: false, slots: { default: 'state' } },
+    { field: 'vip', title: '会员', minWidth: 102, showOverflow: false, slots: { default: 'vip' } },
+    { field: 'bill_count', title: '账单', align: 'right', width: 58, slots: { default: 'billCount' } },
+    { field: 'cloud_media_count', title: '云端原图', align: 'right', width: 88, showOverflow: false, slots: { default: 'cloudMedia' } },
+    { field: 'custom_book_count', title: '账本', align: 'right', width: 68, showOverflow: false, slots: { default: 'bookCount' } },
+    { field: 'created_at', title: '注册时间', minWidth: 144, showOverflow: false, formatter: ({ cellValue }) => time(cellValue) },
+    { field: 'last_sign_in_at', title: '最近登录', minWidth: 144, showOverflow: false, formatter: ({ cellValue }) => time(cellValue) },
     {
       title: '操作',
       align: 'center',
-      ...(mobile ? { minWidth: 164 } : { fixed: 'right', width: 164 }),
+      showOverflow: false,
+      ...(mobile ? { minWidth: 184 } : { fixed: 'right', width: 184 }),
       slots: { default: 'action' },
     },
   ];
@@ -50,9 +52,9 @@ const [Grid, gridApi] = useVbenVxeGrid<UserRow, { query?: string }>({
     ...searchFormConfig,
     schema: [{
       component: 'Input',
-      componentProps: { allowClear: true, placeholder: '搜索用户名' },
+      componentProps: { allowClear: true, placeholder: '搜索注册邮箱或用户名' },
       fieldName: 'query',
-      label: '用户名',
+      label: '账号',
     }],
   },
   gridOptions: {
@@ -180,6 +182,9 @@ function toggle(row: UserRow) {
       <template #toolbar-tools>
         <Button @click="() => vipPlans.open()">套餐设置</Button>
       </template>
+      <template #account="{ row }">
+        <span class="break-all">{{ row.email || row.username }}</span>
+      </template>
       <template #role="{ row }">
         <Tag :color="row.administrator ? 'processing' : 'default'">{{ row.administrator ? '管理员' : '普通用户' }}</Tag>
       </template>
@@ -187,16 +192,34 @@ function toggle(row: UserRow) {
         <Tag :color="row.enabled ? 'success' : 'error'">{{ row.enabled ? '正常' : '已停用' }}</Tag>
       </template>
       <template #vip="{ row }">
-        <Tag :color="vipStatusColors[row.vip?.status ?? 'ordinary']">{{ vipStatusNames[row.vip?.status ?? 'ordinary'] }}</Tag>
-        <Tag v-if="row.vip?.isTrial && row.vip?.status === 'active'" color="cyan">体验中</Tag>
-        <span v-if="row.vip?.status === 'active'" class="text-muted-foreground tabular-nums">{{ row.vip.expiresOn ?? '终身有效' }}</span>
-        <span v-else-if="row.vip?.status === 'expired'" class="text-muted-foreground tabular-nums">{{ row.vip.expiresOn }}</span>
+        <div class="flex flex-col items-start gap-0.5 leading-tight">
+          <div class="flex flex-wrap items-center gap-1">
+            <Tag :color="vipStatusColors[row.vip?.status ?? 'ordinary']" class="!m-0">{{ vipStatusNames[row.vip?.status ?? 'ordinary'] }}</Tag>
+            <Tag v-if="row.vip?.isTrial && row.vip?.status === 'active'" color="cyan" class="!m-0">体验中</Tag>
+          </div>
+          <span v-if="row.vip?.status === 'active'" class="text-muted-foreground text-xs tabular-nums">{{ row.vip.expiresOn ?? '终身有效' }}</span>
+          <span v-else-if="row.vip?.status === 'expired'" class="text-muted-foreground text-xs tabular-nums">{{ row.vip.expiresOn }}</span>
+        </div>
       </template>
       <template #billCount="{ row }">
         <span class="tabular-nums">{{ row.bill_count }}</span>
       </template>
+      <template #cloudMedia="{ row }">
+        <Tag
+          v-if="row.vip?.status !== 'active' && (row.cloud_media_count ?? 0) >= (row.cloud_media_limit ?? 50)"
+          color="warning"
+        >
+          满额
+        </Tag>
+        <span class="tabular-nums">
+          {{ row.cloud_media_count ?? 0 }} / {{ row.cloud_media_limit ?? (row.vip?.status === 'active' ? 5000 : 50) }}
+        </span>
+      </template>
       <template #bookCount="{ row }">
         <span class="tabular-nums">{{ row.custom_book_count ?? 0 }}</span>
+        <span v-if="(row.shared_book_count ?? 0) > 0" class="text-muted-foreground ml-1 tabular-nums">
+          · 共享 {{ row.shared_book_count }}
+        </span>
       </template>
       <template #action="{ row }">
         <VbenTableAction align="center" :actions="[
@@ -213,13 +236,13 @@ function toggle(row: UserRow) {
     <SyncDrawer />
     <PasswordModal>
       <Descriptions :column="1" size="small" class="mb-4">
-        <Descriptions.Item label="用户名">{{ selected?.username }}</Descriptions.Item>
+        <Descriptions.Item label="账号">{{ selected?.email || selected?.username }}</Descriptions.Item>
       </Descriptions>
       <PasswordForm />
       <Alert v-if="passwordError" type="error" show-icon :message="passwordError" class="mt-4" />
     </PasswordModal>
     <StatusModal>
-      <p>{{ selected?.username }}</p>
+      <p>{{ selected?.email || selected?.username }}</p>
       <Alert v-if="statusError" type="error" show-icon :message="statusError" class="mt-4" />
       <template #footer>
         <Button :disabled="statusState.submitting" @click="() => statusModal.close()">取消</Button>

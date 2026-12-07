@@ -151,10 +151,14 @@ export interface VipBatchStatsResponse {
 export interface UserRow {
   id: string;
   username: string;
+  email?: string | null;
   enabled: boolean;
   administrator: boolean;
   bill_count: number;
   custom_book_count: number;
+  shared_book_count?: number;
+  cloud_media_count?: number;
+  cloud_media_limit?: number;
   created_at: string;
   last_sign_in_at: string | null;
   vip: VipMembership | null;
@@ -269,6 +273,8 @@ export interface Summary {
   vipCodesTotal: number;
   vipCodesRedeemed: number;
   vipCodesUnused: number;
+  cloudMediaObjectsTotal?: number;
+  freeQuotaReachedUsersCount?: number;
   openTicketsCount: number;
   openVipTicketsCount: number;
   ticketCategories?: Record<TicketCategory, number>;
@@ -402,9 +408,15 @@ export interface LedgerReport {
 }
 export interface UserSync {
   username: string;
+  email?: string | null;
   posted_count: number;
   revision: number | null;
   last_app_push: string | null;
+  vip?: VipMembership | null;
+  cloud_media_used?: number;
+  cloud_media_limit?: number;
+  custom_book_count?: number;
+  shared_book_count?: number;
 }
 
 export type OpsNoticeAudience = 'all' | 'non_vip_or_trial' | 'expired_vip' | 'active_vip';
@@ -415,6 +427,7 @@ export interface OpsConfig {
   vipChannelBody: string;
   vipChannelCopyLabel: string;
   vipChannelCopyValue: string;
+  vipChannelQrUrl: string;
   noticeEnabled: boolean;
   noticeId: string;
   noticeTitle: string;
@@ -439,6 +452,12 @@ export const saveOpsConfig = (version: number, patch: OpsConfigPatch) =>
     method: 'PATCH',
     data: { version, patch },
   });
+export const uploadOpsQrImage = async (file: File) => {
+  const bytes = await file.arrayBuffer();
+  return requestClient.post<{ mime: string; size: number; url: string }>('/ops-config/qr-image', bytes, {
+    headers: { 'Content-Type': file.type || 'application/octet-stream' },
+  });
+};
 
 export interface GrowthFunnelSummary {
   registeredUsers: number;
@@ -505,3 +524,45 @@ export const getLedgerReport = (filters: ReportFilters) =>
     params: { ...filters, zone: Intl.DateTimeFormat().resolvedOptions().timeZone },
   });
 export const getUserSync = (userId: string) => requestClient.get<UserSync>(`/users/${userId}/sync`);
+
+export type FeaturePollStatus = 'in_progress' | 'planned' | 'shipped';
+
+export interface FeaturePollRow {
+  id: string;
+  code: string;
+  title: string;
+  summary: string;
+  status: FeaturePollStatus;
+  is_active: boolean;
+  sort_order: number;
+  votes_count: number;
+  version: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface FeaturePollSavePayload {
+  code: string;
+  title: string;
+  summary: string;
+  status: FeaturePollStatus;
+  isActive: boolean;
+  sortOrder: number;
+}
+
+export const getFeaturePolls = (params: {
+  page: number;
+  size: number;
+  query?: string;
+  status?: FeaturePollStatus;
+  isActive?: 'true' | 'false';
+}) => requestClient.get<PageResult<FeaturePollRow>>('/feature-polls', { params });
+
+export const createFeaturePoll = (data: FeaturePollSavePayload) =>
+  requestClient.post<FeaturePollRow>('/feature-polls', data);
+
+export const updateFeaturePoll = (id: string, version: number, data: FeaturePollSavePayload) =>
+  requestClient.request<FeaturePollRow>(`/feature-polls/${id}`, {
+    method: 'PATCH',
+    data: { ...data, version },
+  });

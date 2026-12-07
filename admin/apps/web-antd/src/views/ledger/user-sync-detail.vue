@@ -12,6 +12,7 @@ import { getUserBooks, getUserSync } from '#/api/ledger';
 
 import LoadError from './load-error.vue';
 import { time, useLoad } from './shared';
+import { vipStatusColors, vipStatusNames } from './vip-display';
 
 const router = useRouter();
 
@@ -69,15 +70,54 @@ async function viewBookBills(row: UserBookRow) {
   <Drawer class="w-full md:w-2/5" :loading="detail.loading.value">
     <LoadError v-if="detail.error.value" :message="detail.error.value" @retry="detail.load" />
     <div v-else-if="detail.data.value && !detail.loading.value" class="flex flex-col gap-4">
-      <Descriptions :column="1" bordered size="small">
-        <Descriptions.Item label="用户名">{{ detail.data.value.sync.username }}</Descriptions.Item>
-        <Descriptions.Item label="已入账云端笔数">
+      <Descriptions :column="1" bordered size="small" :label-style="{ width: '92px', whiteSpace: 'nowrap' }">
+        <Descriptions.Item label="账号">{{ detail.data.value.sync.email || detail.data.value.sync.username }}</Descriptions.Item>
+        <Descriptions.Item label="会员状态">
+          <Tag :color="vipStatusColors[detail.data.value.sync.vip?.status ?? 'ordinary']">
+            {{ vipStatusNames[detail.data.value.sync.vip?.status ?? 'ordinary'] }}
+          </Tag>
+          <Tag
+            v-if="detail.data.value.sync.vip?.isTrial && detail.data.value.sync.vip?.status === 'active'"
+            color="cyan"
+          >
+            体验中
+          </Tag>
+          <span v-if="detail.data.value.sync.vip?.expiresOn" class="text-muted-foreground ml-1 tabular-nums">
+            {{ detail.data.value.sync.vip.expiresOn }}
+          </span>
+        </Descriptions.Item>
+        <Descriptions.Item label="原图配额">
+          <span class="tabular-nums">
+            {{ detail.data.value.sync.cloud_media_used ?? 0 }} / {{ detail.data.value.sync.cloud_media_limit ?? 50 }} 张
+          </span>
+          <Tag
+            v-if="detail.data.value.sync.vip?.status !== 'active' && (detail.data.value.sync.cloud_media_used ?? 0) >= (detail.data.value.sync.cloud_media_limit ?? 50)"
+            color="warning"
+            class="ml-2"
+          >
+            免费额度已满
+          </Tag>
+        </Descriptions.Item>
+        <Descriptions.Item label="账本与共享">
+          <span class="tabular-nums">
+            <span class="whitespace-nowrap">
+              {{
+                detail.data.value.sync.vip?.status === 'active'
+                  ? `自定义 ${detail.data.value.sync.custom_book_count ?? 0} / 20 个`
+                  : `自定义 ${detail.data.value.sync.custom_book_count ?? 0} 个`
+              }}
+            </span>
+            <span> · </span>
+            <span class="whitespace-nowrap">发起共享 {{ detail.data.value.sync.shared_book_count ?? 0 }} 个</span>
+          </span>
+        </Descriptions.Item>
+        <Descriptions.Item label="云端笔数">
           <span class="tabular-nums">{{ detail.data.value.sync.posted_count }}</span>
         </Descriptions.Item>
         <Descriptions.Item label="云端版本">
           <span class="tabular-nums">{{ detail.data.value.sync.revision ?? '暂无版本' }}</span>
         </Descriptions.Item>
-        <Descriptions.Item label="最近一次 App 提交">
+        <Descriptions.Item label="最近提交">
           {{ detail.data.value.sync.last_app_push ? time(detail.data.value.sync.last_app_push) : '暂无提交记录' }}
         </Descriptions.Item>
       </Descriptions>

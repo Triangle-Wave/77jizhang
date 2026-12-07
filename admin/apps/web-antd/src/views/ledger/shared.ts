@@ -35,7 +35,18 @@ export const actionNames: Record<string, string> = {
   'vip.plan_price': '修改套餐价格',
   'vip.code_create': '生成兑换码', 'vip.code_void': '作废兑换码',
   'ticket.reply': '回复工单', 'ticket.close': '关闭工单', 'ticket.reward_vip': '工单奖励会员',
+  'poll.create': '创建共创议题', 'poll.update': '更新共创议题',
   'ops.config_update': '更新运营配置',
+};
+export const featurePollStatusNames: Record<'in_progress' | 'planned' | 'shipped', string> = {
+  in_progress: '打磨中',
+  planned: '规划中',
+  shipped: '已上线',
+};
+export const featurePollStatusColors: Record<'in_progress' | 'planned' | 'shipped', string> = {
+  in_progress: 'processing',
+  planned: 'purple',
+  shipped: 'success',
 };
 export const ticketCategoryNames: Record<TicketCategory, string> = {
   recognition: '账单识别',
@@ -62,6 +73,7 @@ export function auditTargetName(row: AuditRow) {
     return vipPlanNames[row.target_key as VipPlanCode] ?? row.target_name;
   }
   if (row.action === 'vip.code_void') return row.target_key ?? row.target_name;
+  if (row.action === 'poll.create' || row.action === 'poll.update') return row.target_name || row.target_key || '共创议题';
   if (row.action === 'ops.config_update') return '运营与版本配置';
   return row.target_name;
 }
