@@ -14,6 +14,7 @@ import shutil
 import tarfile
 import time
 import urllib.request
+from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser(description=__doc__)
@@ -34,7 +35,8 @@ def get(url):
         raise RuntimeError(f'Pinned input unavailable in offline cache: {url}')
     headers = {'User-Agent': '77-Ledger-Build'}
     token = os.environ.get('GITHUB_TOKEN', '').strip()
-    if token:
+    host = (urlparse(url).hostname or '').lower()
+    if token and (host == 'api.github.com' or host.endswith('.github.com') or host.endswith('githubusercontent.com')):
         headers['Authorization'] = f'Bearer {token}'
     for attempt in range(3):
         try:
