@@ -218,29 +218,32 @@ internal object OfficialStatementImport {
         rows: List<List<String>>,
         customCategories: List<CustomCategory>,
         merchantRules: Map<String, String> = emptyMap(),
-    ): LedgerCsvImport.Document? = parseOfficialRows(rows, customCategories, merchantRules)
+        zoneId: ZoneId = ZoneId.systemDefault(),
+    ): LedgerCsvImport.Document? = parseOfficialRows(rows, customCategories, merchantRules, zoneId)
 
     fun tryReadBundleFromXlsx(
         bytes: ByteArray,
         customCategories: List<CustomCategory>,
         merchantRules: Map<String, String> = emptyMap(),
+        zoneId: ZoneId = ZoneId.systemDefault(),
     ): StatementBundle? {
         if (bytes.size >= 8 && bytes[2] == 0x03.toByte() && bytes[3] == 0x04.toByte() &&
             (bytes[6].toInt() and 0x01) != 0) {
             return null
         }
         val rows = extractXlsxRows(bytes)
-        return parseStatementBundle(rows, customCategories, merchantRules)
+        return parseStatementBundle(rows, customCategories, merchantRules, zoneId)
     }
 
     fun tryReadBundleFromCsvBytes(
         bytes: ByteArray,
         customCategories: List<CustomCategory>,
         merchantRules: Map<String, String> = emptyMap(),
+        zoneId: ZoneId = ZoneId.systemDefault(),
     ): StatementBundle? {
         val text = decodeCsvText(bytes).removePrefix("\uFEFF")
         val rows = runCatching { parseLooseOfficialCsv(text) }.getOrNull() ?: return null
-        return parseStatementBundle(rows, customCategories, merchantRules)
+        return parseStatementBundle(rows, customCategories, merchantRules, zoneId)
     }
 
     fun parseLooseOfficialCsv(text: String): List<List<String>> {
@@ -624,12 +627,14 @@ internal object OfficialStatementImport {
         rows: List<List<String>>,
         customCategories: List<CustomCategory>,
         merchantRules: Map<String, String>,
-    ): LedgerCsvImport.Document? = parseStatementBundle(rows, customCategories, merchantRules)?.toDocument()
+        zoneId: ZoneId = ZoneId.systemDefault(),
+    ): LedgerCsvImport.Document? = parseStatementBundle(rows, customCategories, merchantRules, zoneId)?.toDocument()
 
     fun parseStatementBundle(
         rows: List<List<String>>,
         customCategories: List<CustomCategory>,
         merchantRules: Map<String, String>,
+        zoneId: ZoneId = ZoneId.systemDefault(),
     ): StatementBundle? {
         val headerIdx = rows.take(MAX_HEADER_SCAN_ROWS).indexOfFirst { row ->
             val names = row.mapTo(mutableSetOf()) { it.trim() }
@@ -690,7 +695,7 @@ internal object OfficialStatementImport {
                         (status.contains("退款") || txType.contains("退款") || product.startsWith("退款"))
 
                     if (isStandaloneRefund) {
-                        val at = parseOfficialDate(timeText)
+                        val at = parseOfficialDate(timeText, zoneId)
                         val refundCents = parseOfficialMoney(amountText)
                         if (refundCents == 0L) {
                             skippedNeutral++
@@ -714,7 +719,7 @@ internal object OfficialStatementImport {
                     }
 
                     if (directionRaw == "支出" && status in wechatFullRefundStatuses) {
-                        val at = parseOfficialDate(timeText)
+                        val at = parseOfficialDate(timeText, zoneId)
                         val amountCents = parseOfficialMoney(amountText)
                         if (amountCents > 0L) {
                             val merchant = resolveMerchant(counterparty, product, "微信账单")
@@ -746,7 +751,7 @@ internal object OfficialStatementImport {
                     }
 
                     val direction = parseOfficialDirection(directionRaw)
-                    val at = parseOfficialDate(timeText)
+                    val at = parseOfficialDate(timeText, zoneId)
                     val amountCents = parseOfficialMoney(amountText)
                     if (amountCents == 0L) {
                         skippedNeutral++
@@ -816,7 +821,7 @@ internal object OfficialStatementImport {
 
                     val isRefundRow = status == "退款成功" || categoryRaw == "退款" || product.startsWith("退款-")
                     if (isRefundRow) {
-                        val at = parseOfficialDate(timeText)
+                        val at = parseOfficialDate(timeText, zoneId)
                         val refundCents = parseOfficialMoney(amountText)
                         if (refundCents == 0L) {
                             skippedNeutral++
@@ -843,7 +848,7 @@ internal object OfficialStatementImport {
                     }
 
                     if (directionRaw == "支出" && status in alipayFullRefundStatuses) {
-                        val at = parseOfficialDate(timeText)
+                        val at = parseOfficialDate(timeText, zoneId)
                         val amountCents = parseOfficialMoney(amountText)
                         if (amountCents > 0L) {
                             val merchant = resolveMerchant(counterparty, product, "支付宝账单")
@@ -872,7 +877,7 @@ internal object OfficialStatementImport {
                     }
 
                     val direction = parseOfficialDirection(directionRaw)
-                    val at = parseOfficialDate(timeText)
+                    val at = parseOfficialDate(timeText, zoneId)
                     val amountCents = parseOfficialMoney(amountText)
                     if (amountCents == 0L) {
                         skippedNeutral++
@@ -1082,10 +1087,13 @@ internal object OfficialStatementImport {
         return cents
     }
 
-    private fun parseOfficialDate(value: String): Long {
+    private fun parseOfficialDate(value: String, zoneId: ZoneId): Long {
         val trimmed = value.trim().replace(Regex("\\s+"), " ")
         for (pattern in datePatterns) {
-            val format = SimpleDateFormat(pattern, Locale.ROOT).apply { isLenient = false }
+            val format = SimpleDateFormat(pattern, Locale.ROOT).apply {
+                isLenient = false
+                timeZone = java.util.TimeZone.getTimeZone(zoneId)
+            }
             val pos = ParsePosition(0)
             val parsed = format.parse(trimmed, pos)
             if (parsed != null && pos.index == trimmed.length && format.format(parsed) == trimmed &&
@@ -1093,10 +1101,9 @@ internal object OfficialStatementImport {
                 return parsed.time
             }
         }
-        val zone = ZoneId.systemDefault()
         for (formatter in flexibleStrictDateFormatters) {
             val millis = runCatching {
-                LocalDateTime.parse(trimmed, formatter).atZone(zone).toInstant().toEpochMilli()
+                LocalDateTime.parse(trimmed, formatter).atZone(zoneId).toInstant().toEpochMilli()
             }.getOrNull()
             if (millis != null && millis in 1L..4_102_444_800_000L) {
                 return millis
@@ -1107,7 +1114,10 @@ internal object OfficialStatementImport {
             if (serial != null && serial >= BigDecimal(25_569) && serial <= BigDecimal(73_050)) {
                 val formatted = formatExcelSerialDate(trimmed, date1904 = false)
                 if (formatted != null) {
-                    val format = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.ROOT).apply { isLenient = false }
+                    val format = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.ROOT).apply {
+                        isLenient = false
+                        timeZone = java.util.TimeZone.getTimeZone(zoneId)
+                    }
                     val parsed = format.parse(formatted, ParsePosition(0))
                     if (parsed != null && parsed.time in 1L..4_102_444_800_000L) {
                         return parsed.time

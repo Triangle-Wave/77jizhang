@@ -14,6 +14,7 @@ import java.nio.charset.Charset
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZonedDateTime
+import java.util.TimeZone
 import java.util.UUID
 import java.util.zip.CRC32
 import java.util.zip.ZipEntry
@@ -24,6 +25,21 @@ class OfficialReconciliationAndEncryptedZipTest {
 
     private fun ts(year: Int, month: Int, day: Int, hour: Int, min: Int, sec: Int = 0): Long =
         ZonedDateTime.of(year, month, day, hour, min, sec, 0, zone).toInstant().toEpochMilli()
+
+    /**
+     * 验证账单 CSV 时间按显式 zone 解析：UTC 默认时区下若实现回退到 systemDefault，
+     * 09:10 会被解析为 09:10 UTC（Shanghai 的 17:10），与本地 09:14+08:00 相差近 8 小时。
+     * 该断言与下面的对账断言共同锁定「解析时区 = 本地时区」这一产品意图。
+     */
+    private fun assertOfficialDateParsedInExplicitZone(csv: String) {
+        val parsed = OfficialStatementImport.tryReadBundleFromCsvBytes(
+            csv.toByteArray(),
+            emptyList(),
+            zoneId = zone,
+        )!!
+        val fuzzyItem = parsed.activeItems.first { it.txId == "4200001002" }
+        assertEquals(ts(2026, 11, 18, 9, 10), fuzzyItem.record.bill.occurredAt)
+    }
 
     @Test
     fun decryptsAesWechatXlsxZipInMemoryAndWipesPassword() {
@@ -149,7 +165,22 @@ class OfficialReconciliationAndEncryptedZipTest {
             2026-11-18 18:30:00,商户消费,合成地铁,乘车,支出,¥15.00,零钱,支付成功,4200001004,M4,/
             2026-11-18 20:00:00,商户消费,深夜便利店,饮料,支出,¥9.90,零钱,支付成功,4200001005,M5,/
         """.trimIndent()
-        val bundle = OfficialStatementImport.tryReadBundleFromCsvBytes(csv.toByteArray(), emptyList())!!
+        // 账单 CSV 的时间字符串必须按账单时区解析，不受 JVM 默认时区影响。
+        // 以 UTC 默认时区模拟 Linux CI runner：若解析回退到 systemDefault，12:00 与手记 20:30+08:00
+        // 只差 30 分钟（MANUAL_ALIGN_MS 边界），会被 Pass2 误对齐并抢占该手记记录。
+        val originalDefaultTz = TimeZone.getDefault()
+        try {
+            TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
+            assertOfficialDateParsedInExplicitZone(csv)
+        } finally {
+            TimeZone.setDefault(originalDefaultTz)
+        }
+
+        val bundle = OfficialStatementImport.tryReadBundleFromCsvBytes(
+            csv.toByteArray(),
+            emptyList(),
+            zoneId = zone,
+        )!!
 
         val exactLocal = LedgerRecord(
             id = 1L,
@@ -238,7 +269,7 @@ class OfficialReconciliationAndEncryptedZipTest {
             2026-11-13 10:00:00,商户消费,取消未付店,耳机,支出,¥199.00,零钱,交易关闭,4200002004,M2004,/
             2026-11-19 16:00:00,商户消费退款,跨月商户,十月退货,收入,¥40.00,零钱,已存入零钱,4200002099_ref,M1099,/
         """.trimIndent()
-        val bundle = OfficialStatementImport.tryReadBundleFromCsvBytes(csv.toByteArray(), emptyList())!!
+        val bundle = OfficialStatementImport.tryReadBundleFromCsvBytes(csv.toByteArray(), emptyList(), zoneId = zone)!!
 
         val partialOriginal = LedgerRecord(
             id = 11L,
@@ -365,7 +396,7 @@ class OfficialReconciliationAndEncryptedZipTest {
             2026-11-20 12:00:00,商户消费,滴滴出行,快车,支出,¥45.00,零钱,支付成功,4200003002,M3002,/
             2026-11-20 15:00:00,商户消费,街角奶茶,果茶,支出,¥18.00,零钱,支付成功,4200003003,M3003,/
         """.trimIndent()
-        val bundle = OfficialStatementImport.tryReadBundleFromCsvBytes(csv.toByteArray(), emptyList())!!
+        val bundle = OfficialStatementImport.tryReadBundleFromCsvBytes(csv.toByteArray(), emptyList(), zoneId = zone)!!
 
         val alreadyInTravelBook = LedgerRecord(
             id = 21L,
@@ -628,7 +659,7 @@ class OfficialReconciliationAndEncryptedZipTest {
             交易时间,交易类型,交易对方,商品,收/支,金额(元),支付方式,当前状态,交易单号,商户单号,备注
             2026-11-20 12:00:00,商户消费,滴滴快车,快车,支出,¥35.00,零钱,支付成功,4200009001202611200001,M901,/
         """.trimIndent()
-        val bundle = OfficialStatementImport.tryReadBundleFromCsvBytes(csv.toByteArray(), emptyList())!!
+        val bundle = OfficialStatementImport.tryReadBundleFromCsvBytes(csv.toByteArray(), emptyList(), zoneId = zone)!!
         val plan = StatementReconciler.analyze(
             bundle = bundle,
             existingRecords = emptyList(),
