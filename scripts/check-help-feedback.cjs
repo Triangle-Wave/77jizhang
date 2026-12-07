@@ -355,15 +355,21 @@ assert.equal(/backdrop-filter/i.test(cssText), false, 'help-feedback.css must no
       await page.locator('#support-close-btn').click();
       await page.waitForSelector('#support-ticket-detail .support-closed-tip');
 
-      // Verify LedgerUI.back() chain returns cleanly to #help-feedback then #settings
-      const backRes = await page.evaluate(() => {
-        const b1 = window.LedgerUI.back();
-        const p1 = page;
-        const b2 = window.LedgerUI.back();
-        const p2 = page;
-        return { b1, p1, b2, p2 };
-      });
-      assert.deepEqual(backRes, { b1: true, p1: 'help-feedback', b2: true, p2: 'settings' });
+      // Verify LedgerUI.back() chain returns cleanly to #help-feedback then #settings.
+      // backFromDetail() bails while a support request is submitting, so wait for the
+      // observable submitting=false state before asserting navigation (no fixed sleep).
+      await page.waitForFunction(() => window.LedgerSupport?._internalState?.().submitting === false);
+      const b1 = await page.evaluate(() => window.LedgerUI.back());
+      await page.locator('#help-feedback.mobile-active').waitFor({ state: 'visible' });
+      const p1 = await page.evaluate(() => window.LedgerUI.getState().page);
+      assert.equal(b1, true, 'back() from ticket detail should be handled');
+      assert.equal(p1, 'help-feedback', `First back should land on help-feedback, got ${p1}`);
+
+      const b2 = await page.evaluate(() => window.LedgerUI.back());
+      await page.locator('#settings.mobile-active').waitFor({ state: 'visible' });
+      const p2 = await page.evaluate(() => window.LedgerUI.getState().page);
+      assert.equal(b2, true, 'back() from help-feedback hub should be handled');
+      assert.equal(p2, 'settings', `Second back should land on settings, got ${p2}`);
 
       assert.deepEqual(errors, [], `Unexpected pageerror(s): ${errors.join('; ')}`);
       await context.close();
