@@ -30,7 +30,7 @@
 同一 run 中：
 
 - `verify` 的 `OfficialReconciliationAndEncryptedZipTest > threeColumnDiffHandlesExclusiveOneToOneManualMatchingAndTxIdBinding` 在 `OfficialReconciliationAndEncryptedZipTest.kt:190` 断言失败。
-- `browser` 的 `check-ledger-search.cjs` 导航断言失败，期望 `{ b1: true, p1: 'help-feedback', b2: true, p2: 'settings' }`。
+- `browser` 的 `check-help-feedback.cjs` 导航断言失败，期望 `{ b1: true, p1: 'help-feedback', b2: true, p2: 'settings' }`。
 
 上游仓库提交 `3910582`、`60af528` 的 Android run 同样失败，属既有基线问题，与本仓库改动无关。
 
