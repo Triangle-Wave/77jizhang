@@ -30,7 +30,8 @@
         "pages/expense-category.css",
         "pages/account-profile.css",
         "pages/theme-settings.css",
-        "pages/nextgen-growth.css"
+        "pages/nextgen-growth.css",
+        "../theme-2/pages/statement-reconcile.css"
     ],
     shell: ClassicThemeShell,
     pages: Object.assign({}, ClassicBookPages, ClassicPlanPages, ClassicProfilePages, ClassicEditorForms, ClassicThemeSettingsPages),

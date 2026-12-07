@@ -117,12 +117,20 @@ class ScreenshotStore internal constructor(context: Context, namespace: String =
     }
 
     @Synchronized fun stats(): JSONObject {
-        val assets = readableDatabase.rawQuery("SELECT COUNT(*),COALESCE(SUM(bytes),0) FROM assets", null).use {
+        val db = readableDatabase
+        val assets = db.rawQuery("SELECT COUNT(*),COALESCE(SUM(bytes),0) FROM assets", null).use {
             it.moveToFirst(); it.getLong(0) to it.getLong(1)
         }
-        val protectedBytes = readableDatabase.rawQuery("SELECT COALESCE(SUM(bytes),0) FROM assets WHERE hash IN " +
+        val protectedBytes = db.rawQuery("SELECT COALESCE(SUM(bytes),0) FROM assets WHERE hash IN " +
             "(SELECT hash FROM refs WHERE state IN ('CAPTURING','QUEUED','RECOGNIZING','UNDO'))", null).use { it.moveToFirst(); it.getLong(0) }
+        val linkedBytes = db.rawQuery("SELECT COALESCE(SUM(bytes),0) FROM assets WHERE hash IN " +
+            "(SELECT hash FROM refs WHERE state IN ('HISTORY','UNDO','CAPTURING','QUEUED','RECOGNIZING'))", null).use { it.moveToFirst(); it.getLong(0) }
+        val failedBytes = db.rawQuery("SELECT COALESCE(SUM(bytes),0) FROM assets a WHERE EXISTS " +
+            "(SELECT 1 FROM refs r WHERE r.hash=a.hash AND r.state='FAILED') AND NOT EXISTS " +
+            "(SELECT 1 FROM refs r2 WHERE r2.hash=a.hash AND r2.state!='FAILED')", null).use { it.moveToFirst(); it.getLong(0) }
+        val unlinkedBytes = (assets.second - linkedBytes - failedBytes).coerceAtLeast(0L)
         return JSONObject().put("count", assets.first).put("bytes", assets.second).put("protectedBytes", protectedBytes)
+            .put("linkedBytes", linkedBytes).put("unlinkedBytes", unlinkedBytes).put("failedBytes", failedBytes)
             .put("maxBytes", MAX_BYTES).put("retentionDays", retentionDays()).put("failedRetentionDays", 7)
     }
 

@@ -223,9 +223,14 @@ object AutoBackupManager {
         try {
             val summary = temporary.outputStream().use { out ->
                 val store = app.store
-                LedgerArchive.write(store, app.channels, out) { key ->
-                    app.cloud.wishPhoto(store.databaseName, key, thumb = false)
-                }
+                    LedgerArchive.write(
+                        store,
+                        app.channels,
+                        out,
+                        photo = { key -> app.cloud.wishPhoto(store.databaseName, key, thumb = false) },
+                        coolingPhoto = { key -> app.coolingPhotos.read(store.databaseName, key) },
+                        reimburseInvoice = { key -> app.reimburseInvoices.read(store.databaseName, key) },
+                    )
             }
             targetDocUri = DocumentsContract.createDocument(resolver, parentDocUri, "application/zip", fileName)
                 ?: throw IllegalStateException("无法在所选目录创建备份文件")

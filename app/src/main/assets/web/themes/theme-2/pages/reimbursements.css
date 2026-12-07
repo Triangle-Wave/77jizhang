@@ -1,0 +1,2206 @@
+/* reimbursements.css: Theme-2 ("奶油蜜桃软糖风") dedicated Reimbursement Folio module (#reimbursements).
+   Editorial 2-block composition (Hero Folio + Unified White Ledger Sheet) with petite tactile pills
+   and 44px invisible touch targets. Strictly consumes --t2-* tokens. Android 11 WebView compatible. */
+
+.native-app #reimbursements {
+  --rb-gutter: clamp(.78rem, 3.6vw, 1.15rem);
+  margin-inline: auto;
+  padding: 0 var(--rb-gutter) max(1.6rem, env(safe-area-inset-bottom));
+  background: var(--t2-canvas);
+  color: var(--t2-ink);
+  font-family: var(--t2-font-sans);
+  font-variant-numeric: tabular-nums;
+  overscroll-behavior-y: contain;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.native-app #reimbursements.has-dock,
+.native-app #reimbursements.has-undo {
+  padding-bottom: max(5.8rem, calc(5.2rem + env(safe-area-inset-bottom)));
+}
+
+.native-app #reimbursements.has-dock.has-undo {
+  padding-bottom: max(9.6rem, calc(9rem + env(safe-area-inset-bottom)));
+}
+
+#reimbursements [hidden] {
+  display: none !important;
+}
+
+body:has(#sheet[open], #record-panel:not([hidden]), #manual-panel:not([hidden])) #reimbursements .rb-dock,
+body:has(#sheet[open], #record-panel:not([hidden]), #manual-panel:not([hidden])) #reimbursements .rb-undo-toast {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+#reimbursements h1,
+#reimbursements h2,
+#reimbursements p,
+#reimbursements ul,
+#reimbursements li {
+  margin: 0;
+}
+
+#reimbursements ul {
+  padding: 0;
+  list-style: none;
+}
+
+#reimbursements button,
+#reimbursements input {
+  font-family: inherit;
+  touch-action: manipulation;
+}
+
+#reimbursements button {
+  color: inherit;
+  cursor: pointer;
+}
+
+#reimbursements button:focus-visible,
+#reimbursements input:focus-visible {
+  outline: 2px solid var(--t2-accent);
+  outline-offset: 2px;
+}
+
+/* ---------- Balanced Sticky Top Bar ---------- */
+#reimbursements .rb-header {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  min-block-size: 2.95rem;
+  margin: 0 calc(0px - var(--rb-gutter)) .26rem;
+  padding: calc(var(--home-status-inset, 0px) + .12rem) var(--rb-gutter) .22rem;
+  background:
+    radial-gradient(ellipse 92% 24rem at 100% 0%, var(--t2-canvas-glow-peach), transparent 52%),
+    radial-gradient(ellipse 88% 22rem at 0% 0%, var(--t2-canvas-glow-cream), transparent 50%),
+    var(--t2-canvas-base);
+}
+
+#reimbursements .rb-back-btn {
+  display: inline-grid;
+  place-items: center;
+  justify-self: start;
+  inline-size: max(2.75rem, 44px);
+  block-size: max(2.75rem, 44px);
+  margin-inline-start: -.55rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  background: transparent;
+  color: var(--t2-ink);
+}
+
+#reimbursements .rb-back-btn .budget-icon {
+  inline-size: 1.05rem;
+  block-size: 1.05rem;
+  transform: rotate(180deg);
+}
+
+#reimbursements .rb-back-btn:active {
+  background: var(--t2-well);
+}
+
+#reimbursements-title {
+  color: var(--t2-ink);
+  font-size: 1.08rem;
+  font-weight: 760;
+  letter-spacing: -.01em;
+  line-height: 1.25;
+  text-align: center;
+  white-space: nowrap;
+}
+
+#reimbursements-title:focus:not(:focus-visible) {
+  outline: none;
+}
+
+#reimbursements .rb-header-side {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+}
+
+#reimbursements .rb-add-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .2rem;
+  block-size: 1.7rem;
+  padding: 0 .66rem;
+  border: 1px solid var(--t2-glass-border);
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-glass);
+  box-shadow: var(--t2-shadow-pill);
+  color: var(--t2-accent);
+  font-size: .76rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+#reimbursements .rb-add-pill::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
+  border-radius: var(--t2-r-pill);
+}
+
+#reimbursements .rb-add-pill .budget-icon {
+  inline-size: .72rem;
+  block-size: .72rem;
+}
+
+#reimbursements .rb-add-pill:active {
+  background: var(--t2-accent-soft);
+}
+
+/* ---------- Page Body ---------- */
+#reimbursements .rb-body {
+  display: grid;
+  gap: .68rem;
+  max-inline-size: 35rem;
+  margin-inline: auto;
+}
+
+/* ---------- Block 1: Unified Reimbursement Folio Card ---------- */
+#reimbursements .rb-folio {
+  overflow: hidden;
+  border: 1px solid var(--t2-glass-border);
+  border-radius: var(--t2-r-card);
+  background: var(--t2-surface);
+  box-shadow: var(--t2-shadow-card);
+}
+
+#reimbursements .rb-folio-top {
+  display: grid;
+  gap: .58rem;
+  padding: .78rem clamp(.84rem, 3.6vw, 1.08rem) .72rem;
+  background: var(--t2-surface-peach);
+}
+
+#reimbursements .rb-folio-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .36rem .45rem;
+}
+
+#reimbursements .rb-folio-head-left {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  min-inline-size: 0;
+}
+
+#reimbursements .rb-folio-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: .15rem .54rem;
+  border: 1px solid var(--t2-accent-border);
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-surface);
+  color: var(--t2-accent-strong);
+  font-size: .72rem;
+  font-weight: 720;
+  line-height: 1.28;
+  white-space: nowrap;
+}
+
+#reimbursements .rb-folio-sub {
+  color: var(--t2-ink-2);
+  font-size: .72rem;
+  font-weight: 560;
+  white-space: nowrap;
+}
+
+#reimbursements .rb-scope-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: .16rem;
+  max-inline-size: 8.6rem;
+  padding: .14rem .5rem;
+  border: 1px solid var(--t2-glass-border);
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-glass);
+  color: var(--t2-ink-2);
+  font-size: .7rem;
+  font-weight: 660;
+  line-height: 1.25;
+}
+
+#reimbursements .rb-scope-chip::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
+  border-radius: var(--t2-r-pill);
+}
+
+#reimbursements .rb-scope-chip span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#reimbursements .rb-scope-chip .budget-icon {
+  flex: none;
+  inline-size: .64rem;
+  block-size: .64rem;
+  color: var(--t2-muted);
+}
+
+#reimbursements .rb-scope-chip:active {
+  background: var(--t2-surface);
+  color: var(--t2-accent);
+}
+
+#reimbursements .rb-proof-badge {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: .28rem;
+  flex: none;
+  padding: .16rem .52rem;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  font-size: .7rem;
+  font-weight: 680;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+#reimbursements .rb-proof-badge i {
+  display: inline-block;
+  inline-size: .36rem;
+  block-size: .36rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+#reimbursements .rb-proof-badge.is-mint {
+  border: 1px solid var(--t2-mint-edge);
+  background: var(--t2-mint-bg);
+  color: var(--t2-mint-ink);
+}
+
+#reimbursements .rb-proof-badge.is-butter {
+  border: 1px solid var(--t2-butter-edge);
+  background: var(--t2-butter-bg);
+  color: var(--t2-butter-ink);
+}
+
+#reimbursements .rb-proof-badge.is-butter::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
+  border-radius: var(--t2-r-pill);
+}
+
+#reimbursements .rb-proof-badge.is-butter.is-active {
+  background: var(--t2-cta);
+  color: var(--t2-surface);
+  box-shadow: var(--t2-cta-shadow-sm);
+}
+
+/* 3-Column Open Typographic Metrics */
+#reimbursements .rb-folio-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  padding-top: .56rem;
+  border-top: 1px solid var(--t2-line);
+}
+
+#reimbursements .rb-metric {
+  display: grid;
+  justify-items: start;
+  gap: .14rem;
+  min-inline-size: 0;
+  padding: 0 .45rem 0 0;
+}
+
+#reimbursements .rb-metric + .rb-metric {
+  padding-inline-start: .58rem;
+  border-inline-start: 1px solid var(--t2-line);
+}
+
+#reimbursements .rb-metric:last-child {
+  padding-inline-end: 0;
+}
+
+#reimbursements .rb-metric-label {
+  color: var(--t2-muted);
+  font-size: .72rem;
+  font-weight: 560;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+#reimbursements .rb-metric-val {
+  display: inline-flex;
+  align-items: baseline;
+  max-inline-size: 100%;
+  color: var(--t2-ink);
+  line-height: 1.15;
+  letter-spacing: -.02em;
+  white-space: nowrap;
+}
+
+#reimbursements .rb-metric-val.is-accent {
+  color: var(--t2-accent);
+}
+
+#reimbursements .rb-metric-val.is-mint {
+  color: var(--t2-mint-ink);
+}
+
+#reimbursements .rb-fig-sym {
+  font-size: .76rem;
+  font-weight: 720;
+  margin-inline-end: 1px;
+}
+
+#reimbursements .rb-fig-int {
+  font-size: clamp(1rem, 4.4vw, 1.2rem);
+  font-weight: 800;
+}
+
+#reimbursements .rb-fig-dec {
+  font-size: .72rem;
+  font-weight: 680;
+  opacity: .88;
+}
+
+#reimbursements .rb-metric-foot {
+  color: var(--t2-muted);
+  font-size: .68rem;
+  line-height: 1.25;
+  white-space: nowrap;
+  max-inline-size: 100%;
+}
+
+#reimbursements .rb-metric-foot.is-warn {
+  color: var(--t2-accent-strong);
+  font-weight: 640;
+}
+
+/* Bottom Rule Status Strip */
+#reimbursements .rb-folio-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  min-block-size: 2.2rem;
+  padding: .36rem clamp(.84rem, 3.6vw, 1.08rem);
+  background: var(--t2-surface);
+  border-top: 1px solid var(--t2-line);
+}
+
+#reimbursements .rb-rule-summary {
+  min-inline-size: 0;
+  color: var(--t2-ink-2);
+  font-size: .74rem;
+  font-weight: 520;
+  line-height: 1.38;
+  overflow-wrap: anywhere;
+}
+
+#reimbursements .rb-rule-link {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: .12rem;
+  padding: .1rem 0;
+  border: 0;
+  background: transparent;
+  color: var(--t2-accent-strong);
+  font-size: .75rem;
+  font-weight: 680;
+  white-space: nowrap;
+}
+
+#reimbursements .rb-rule-link::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
+}
+
+#reimbursements .rb-rule-link .budget-icon {
+  inline-size: .68rem;
+  block-size: .68rem;
+}
+
+/* ---------- Compact Segmented Toolbar ---------- */
+#reimbursements .rb-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .45rem;
+}
+
+#reimbursements .rb-seg {
+  display: inline-flex;
+  align-items: center;
+  gap: .14rem;
+  padding: .18rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-track);
+}
+
+#reimbursements .rb-toolbar.is-solo .rb-seg {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  inline-size: 100%;
+}
+
+#reimbursements .rb-ctx-pill .budget-icon {
+  flex: none;
+  inline-size: .64rem;
+  block-size: .64rem;
+  color: var(--t2-muted);
+}
+
+#reimbursements .rb-seg-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .24rem;
+  block-size: 1.84rem;
+  padding: 0 .74rem;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  background: transparent;
+  color: var(--t2-ink-2);
+  font-size: .78rem;
+  font-weight: 640;
+  white-space: nowrap;
+}
+
+#reimbursements .rb-seg-btn::before {
+  content: "";
+  position: absolute;
+  inset: -.52rem 0;
+  border-radius: var(--t2-r-pill);
+}
+
+#reimbursements .rb-seg-btn span {
+  font-size: .7rem;
+  font-weight: 700;
+  opacity: .72;
+}
+
+#reimbursements .rb-seg-btn[aria-selected="true"] {
+  background: var(--t2-surface);
+  color: var(--t2-accent);
+  font-weight: 740;
+  box-shadow: var(--t2-shadow-soft);
+}
+
+#reimbursements .rb-seg-btn[aria-selected="true"] span {
+  opacity: 1;
+}
+
+#reimbursements .rb-ctx-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: .2rem;
+  block-size: 1.66rem;
+  padding: 0 .6rem;
+  border: 1px solid var(--t2-glass-border);
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-glass);
+  box-shadow: var(--t2-shadow-pill);
+  color: var(--t2-ink-2);
+  font-size: .73rem;
+  font-weight: 640;
+  white-space: nowrap;
+}
+
+#reimbursements .rb-ctx-pill::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
+  border-radius: var(--t2-r-pill);
+}
+
+#reimbursements .rb-ctx-pill.is-butter {
+  border-color: var(--t2-butter-edge);
+  background: var(--t2-butter-bg);
+  color: var(--t2-butter-ink);
+  box-shadow: none;
+}
+
+#reimbursements .rb-ctx-pill.is-lavender {
+  border-color: var(--t2-lavender-edge);
+  background: var(--t2-lavender-bg);
+  color: var(--t2-lavender-ink);
+  box-shadow: none;
+}
+
+/* ---------- Block 2: Unified Pure-White Ledger Sheet ---------- */
+#reimbursements .rb-sheet {
+  overflow: hidden;
+  border: 1px solid var(--t2-glass-border);
+  border-radius: var(--t2-r-card);
+  background: var(--t2-surface);
+  box-shadow: var(--t2-shadow-card);
+}
+
+/* Stage Section Headers (待提单 / 已提单待打款) */
+#reimbursements .rb-stage-section.has-top-divider {
+  border-top: 2px solid var(--t2-line-strong);
+}
+
+#reimbursements .rb-stage-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .45rem;
+  padding: .46rem clamp(.84rem, 3.6vw, 1.04rem);
+  border-bottom: 1px solid var(--t2-line);
+  background: var(--t2-surface-soft);
+}
+
+#reimbursements .rb-stage-left {
+  display: inline-flex;
+  align-items: center;
+  gap: .36rem;
+}
+
+#reimbursements .rb-stage-left strong,
+#reimbursements .rb-submitted-top strong {
+  color: var(--t2-ink);
+  font-size: .82rem;
+  font-weight: 740;
+  white-space: nowrap;
+}
+
+#reimbursements .rb-stage-dot {
+  flex: none;
+  inline-size: .42rem;
+  block-size: .42rem;
+  border-radius: 50%;
+}
+
+#reimbursements .rb-stage-dot.is-peach {
+  background: var(--t2-accent);
+}
+
+#reimbursements .rb-stage-dot.is-lavender {
+  background: var(--t2-lavender-ink);
+}
+
+#reimbursements .rb-stage-sum {
+  color: var(--t2-muted);
+  font-size: .74rem;
+  font-weight: 660;
+  white-space: nowrap;
+}
+
+/* Submitted Stage Header (Two-Row Clean Header inside Single Sheet) */
+#reimbursements .rb-submitted-head {
+  display: grid;
+  gap: .34rem;
+  padding: .56rem clamp(.84rem, 3.6vw, 1.04rem);
+  border-bottom: 1px solid var(--t2-line);
+  background: var(--t2-canvas-base);
+}
+
+#reimbursements .rb-submitted-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .4rem;
+}
+
+#reimbursements .rb-submitted-pick {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .34rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: start;
+}
+
+#reimbursements .rb-submitted-pick::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
+}
+
+#reimbursements .rb-wait-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: .06rem .42rem;
+  border-radius: var(--t2-r-pill);
+  font-size: .65rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+#reimbursements .rb-wait-pill.is-lavender {
+  background: var(--t2-lavender-bg);
+  color: var(--t2-lavender-ink);
+}
+
+#reimbursements .rb-wait-pill.is-butter {
+  background: var(--t2-butter-bg);
+  color: var(--t2-butter-ink);
+}
+
+#reimbursements .rb-submitted-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .36rem .5rem;
+}
+
+#reimbursements .rb-submitted-note {
+  flex: 1 1 13rem;
+  min-inline-size: 0;
+  color: var(--t2-ink-2);
+  font-size: .73rem;
+  line-height: 1.38;
+  overflow-wrap: anywhere;
+}
+
+#reimbursements .rb-submitted-actions,
+#reimbursements .rb-batch-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: .56rem;
+  flex: none;
+}
+
+#reimbursements .rb-mini-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  block-size: 1.48rem;
+  padding: 0 .56rem;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-well);
+  color: var(--t2-ink-2);
+  font-size: .68rem;
+  font-weight: 680;
+  white-space: nowrap;
+}
+
+#reimbursements .rb-mini-pill::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
+  border-radius: var(--t2-r-pill);
+}
+
+#reimbursements .rb-mini-pill:active {
+  background: var(--t2-well-hover);
+}
+
+#reimbursements .rb-mini-pill.is-accent {
+  background: var(--t2-accent-soft);
+  color: var(--t2-accent-strong);
+}
+
+#reimbursements .rb-mini-pill.is-accent:active {
+  background: var(--t2-accent-soft-2);
+}
+
+#reimbursements .rb-mini-pill.is-warn {
+  background: var(--t2-danger-soft);
+  color: var(--t2-danger-ink);
+}
+
+/* Group & Batch Headers */
+#reimbursements .rb-group-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .28rem .5rem;
+  inline-size: 100%;
+  min-block-size: max(2.75rem, 44px);
+  padding: .48rem clamp(.84rem, 3.6vw, 1.04rem);
+  border: 0;
+  border-bottom: 1px solid var(--t2-line);
+  background: var(--t2-canvas-base);
+  text-align: start;
+}
+
+#reimbursements .rb-group + .rb-group .rb-group-head,
+#reimbursements .rb-batch + .rb-batch .rb-batch-head {
+  border-top: 1px solid var(--t2-line);
+}
+
+#reimbursements .rb-group-left,
+#reimbursements .rb-batch-left {
+  display: inline-flex;
+  align-items: center;
+  gap: .36rem;
+  min-inline-size: 0;
+}
+
+#reimbursements .rb-group-left strong,
+#reimbursements .rb-batch-left strong {
+  color: var(--t2-ink);
+  font-size: .82rem;
+  font-weight: 740;
+  white-space: nowrap;
+}
+
+#reimbursements .rb-group-left strong.is-lavender-text {
+  color: var(--t2-lavender-ink);
+}
+
+#reimbursements .rb-cross-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: .06rem .38rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-peach-bg);
+  color: var(--t2-peach-ink);
+  font-size: .64rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+#reimbursements .rb-group-right {
+  display: inline-flex;
+  align-items: center;
+  gap: .36rem;
+  color: var(--t2-muted);
+  font-size: .74rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+#reimbursements .rb-group-toggle {
+  color: var(--t2-accent-strong);
+  font-size: .72rem;
+  font-weight: 680;
+}
+
+/* Settled Batch Header (Two-Row Wrapping, Zero Truncation) */
+#reimbursements .rb-batch-head {
+  display: grid;
+  gap: .34rem;
+  padding: .56rem clamp(.84rem, 3.6vw, 1.04rem);
+  border-bottom: 1px solid var(--t2-line);
+  background: var(--t2-canvas-base);
+}
+
+#reimbursements .rb-batch-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .36rem .5rem;
+}
+
+#reimbursements .rb-batch-dot {
+  flex: none;
+  inline-size: .42rem;
+  block-size: .42rem;
+  border-radius: 50%;
+  background: var(--t2-mint-ink);
+}
+
+#reimbursements .rb-batch-sum {
+  color: var(--t2-mint-ink);
+  font-size: .75rem;
+  font-weight: 720;
+  white-space: nowrap;
+}
+
+#reimbursements .rb-batch-meta {
+  display: grid;
+  gap: .28rem;
+}
+
+#reimbursements .rb-batch-note-full {
+  color: var(--t2-ink-2);
+  font-size: .75rem;
+  font-weight: 540;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+#reimbursements .rb-batch-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .28rem;
+}
+
+/* Hairline Ledger Rows (Zero Card Soup, Zero Nested Buttons) */
+#reimbursements .rb-row {
+  display: flex;
+  align-items: flex-start;
+  padding-inline: .24rem clamp(.74rem, 3.2vw, .96rem);
+}
+
+#reimbursements .rb-row.is-settled-row {
+  padding-inline: clamp(.82rem, 3.5vw, 1rem);
+}
+
+#reimbursements .rb-row + .rb-row {
+  border-top: 1px solid var(--t2-line);
+}
+
+#reimbursements .rb-row.is-selected {
+  background: var(--t2-surface);
+}
+
+#reimbursements .rb-check-btn {
+  position: relative;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  inline-size: 2.25rem;
+  block-size: 3.35rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+#reimbursements .rb-check-btn::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
+}
+
+#reimbursements .rb-check-orb {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 1.26rem;
+  block-size: 1.26rem;
+  border: 1.6px solid var(--t2-faint);
+  border-radius: 50%;
+  background: var(--t2-surface);
+  color: transparent;
+}
+
+#reimbursements .rb-check-orb svg {
+  inline-size: .74rem;
+  block-size: .74rem;
+}
+
+#reimbursements .rb-check-btn[aria-checked="true"] .rb-check-orb {
+  border-color: transparent;
+  background: var(--t2-cta);
+  color: var(--t2-surface);
+  box-shadow: var(--t2-cta-shadow-sm);
+}
+
+#reimbursements .rb-row-main {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  display: grid;
+  gap: .14rem;
+  padding: .46rem 0 .52rem;
+}
+
+#reimbursements .rb-row-hit {
+  display: flex;
+  align-items: center;
+  gap: .54rem;
+  inline-size: 100%;
+  min-block-size: max(2.75rem, 44px);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: start;
+}
+
+#reimbursements .rb-row-hit:active {
+  opacity: .72;
+}
+
+#reimbursements .rb-row-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: 2.16rem;
+  block-size: 2.16rem;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--t2-well);
+}
+
+#reimbursements .rb-row-icon .category-image {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+#reimbursements .rb-row-title-block {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  display: grid;
+  gap: .12rem;
+}
+
+#reimbursements .rb-row-title-line {
+  display: flex;
+  align-items: center;
+  gap: .36rem;
+  min-inline-size: 0;
+}
+
+#reimbursements .rb-row-title-line b {
+  min-inline-size: 0;
+  color: var(--t2-ink);
+  font-size: .92rem;
+  font-weight: 720;
+  line-height: 1.28;
+  overflow-wrap: anywhere;
+}
+
+#reimbursements .rb-row-meta-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .06rem .26rem;
+  color: var(--t2-muted);
+  font-size: .72rem;
+  line-height: 1.32;
+  overflow-wrap: anywhere;
+}
+
+#reimbursements .rb-meta-seg {
+  display: inline-block;
+  max-inline-size: 100%;
+}
+
+#reimbursements .rb-row-proofs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .45rem .62rem;
+  padding-inline-start: 2.7rem;
+}
+
+#reimbursements .rb-row-proofs.is-plain {
+  justify-content: space-between;
+}
+
+#reimbursements .rb-row-proof-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .34rem;
+}
+
+#reimbursements .rb-micro-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  block-size: 1.38rem;
+  padding: 0 .48rem;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  font-size: .64rem;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+#reimbursements .rb-micro-btn::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
+  border-radius: var(--t2-r-pill);
+}
+
+#reimbursements .rb-micro-btn.is-sky {
+  background: var(--t2-sky-bg);
+  color: var(--t2-sky-ink);
+}
+
+#reimbursements .rb-micro-btn.is-butter {
+  background: var(--t2-butter-bg);
+  color: var(--t2-butter-ink);
+}
+
+#reimbursements .rb-micro-btn.is-mint {
+  background: var(--t2-mint-bg);
+  color: var(--t2-mint-ink);
+}
+
+#reimbursements .rb-micro-btn.is-well {
+  background: var(--t2-well);
+  color: var(--t2-ink-2);
+}
+
+#reimbursements .rb-micro-tag {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  padding: .06rem .38rem;
+  border-radius: var(--t2-r-pill);
+  font-size: .62rem;
+  font-weight: 680;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+#reimbursements .rb-micro-tag.is-sky {
+  background: var(--t2-sky-bg);
+  color: var(--t2-sky-ink);
+}
+
+#reimbursements .rb-micro-tag.is-butter {
+  background: var(--t2-butter-bg);
+  color: var(--t2-butter-ink);
+}
+
+#reimbursements .rb-micro-tag.is-mint {
+  background: var(--t2-mint-bg);
+  color: var(--t2-mint-ink);
+}
+
+#reimbursements .rb-micro-tag.is-lavender {
+  background: var(--t2-lavender-bg);
+  color: var(--t2-lavender-ink);
+}
+
+#reimbursements .rb-row-right {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: .1rem;
+  white-space: nowrap;
+}
+
+#reimbursements .rb-row-amt {
+  color: var(--t2-ink);
+  font-size: .96rem;
+  font-weight: 760;
+}
+
+#reimbursements .rb-row-amt.is-mint {
+  color: var(--t2-mint-ink);
+}
+
+#reimbursements .rb-row-chevron {
+  inline-size: .72rem;
+  block-size: .72rem;
+  color: var(--t2-faint);
+}
+
+/* ---------- Pick Mode (Integrated Search + Hairline Candidates) ---------- */
+#reimbursements .rb-pick-head {
+  display: grid;
+  gap: .5rem;
+  padding: .72rem clamp(.82rem, 3.5vw, 1rem) .64rem;
+  border-bottom: 1px solid var(--t2-line);
+  background: var(--t2-surface);
+}
+
+#reimbursements .rb-pick-search {
+  display: flex;
+  align-items: center;
+  gap: .46rem;
+  min-block-size: max(2.75rem, 44px);
+  padding: 0 .74rem;
+  border: 1px solid var(--t2-line);
+  border-radius: var(--t2-r-md);
+  background: var(--t2-well);
+}
+
+#reimbursements .rb-pick-search:focus-within {
+  border-color: var(--t2-accent);
+  background: var(--t2-surface);
+  box-shadow: var(--t2-focus-ring);
+}
+
+#reimbursements .rb-pick-search > svg {
+  flex: none;
+  inline-size: .96rem;
+  block-size: .96rem;
+  color: var(--t2-muted);
+}
+
+#reimbursements .rb-pick-search input {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  min-block-size: 2.2rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--t2-ink);
+  font-size: .9rem;
+  -webkit-appearance: none;
+}
+
+#reimbursements .rb-pick-search input::placeholder {
+  color: var(--t2-faint);
+  opacity: 1;
+}
+
+#reimbursements .rb-pick-search input:focus-visible {
+  outline: none;
+}
+
+#reimbursements .rb-pick-clear {
+  position: relative;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  inline-size: 1.4rem;
+  block-size: 1.4rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--t2-track);
+  color: var(--t2-ink-2);
+  font-size: .88rem;
+  line-height: 1;
+}
+
+#reimbursements .rb-pick-clear::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+}
+
+#reimbursements .rb-pick-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .52rem .42rem;
+}
+
+#reimbursements .rb-pick-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  block-size: 1.68rem;
+  padding: 0 .62rem;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-well);
+  color: var(--t2-ink-2);
+  font-size: .74rem;
+  font-weight: 640;
+  white-space: nowrap;
+}
+
+#reimbursements .rb-pick-chip::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
+  border-radius: var(--t2-r-pill);
+}
+
+#reimbursements .rb-pick-chip[aria-pressed="true"] {
+  background: var(--t2-cta);
+  color: var(--t2-surface);
+  box-shadow: var(--t2-cta-shadow-sm);
+  font-weight: 700;
+}
+
+#reimbursements .rb-pick-row {
+  display: flex;
+  align-items: center;
+  gap: .52rem;
+  min-block-size: 3.65rem;
+  padding: .46rem clamp(.82rem, 3.5vw, 1rem);
+}
+
+#reimbursements .rb-pick-row + .rb-pick-row {
+  border-top: 1px solid var(--t2-line);
+}
+
+#reimbursements .rb-pick-row .rb-row-hit.is-pick {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
+#reimbursements .rb-pick-mark {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  block-size: 1.7rem;
+  padding: 0 .64rem;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-accent-soft);
+  color: var(--t2-accent-strong);
+  font-size: .74rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+#reimbursements .rb-pick-mark::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
+  border-radius: var(--t2-r-pill);
+}
+
+#reimbursements .rb-pick-mark:active {
+  background: var(--t2-accent-soft-2);
+}
+
+/* ---------- Empty & Error Stages ---------- */
+#reimbursements .rb-empty-stage {
+  display: grid;
+  justify-items: center;
+  gap: .36rem;
+  padding: 1.55rem 1.15rem 1.45rem;
+  background: radial-gradient(circle 8.5rem at 50% 34%, var(--t2-accent-soft), transparent 72%);
+  text-align: center;
+}
+
+#reimbursements .rb-sticker-cluster {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  block-size: 3.9rem;
+  margin-bottom: .18rem;
+}
+
+#reimbursements .rb-cluster-main {
+  position: relative;
+  z-index: 2;
+  inline-size: 3.4rem;
+  block-size: 3.4rem;
+  border-radius: 50%;
+  box-shadow: var(--t2-shadow-soft);
+}
+
+#reimbursements .rb-cluster-side {
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  border-radius: 50%;
+  opacity: .92;
+}
+
+#reimbursements .rb-cluster-side.is-left {
+  margin-inline-end: -.56rem;
+  transform: translateY(-.12rem) rotate(-9deg);
+}
+
+#reimbursements .rb-cluster-side.is-right {
+  margin-inline-start: -.56rem;
+  transform: translateY(-.12rem) rotate(9deg);
+}
+
+#reimbursements .rb-solo-sticker {
+  inline-size: 3.3rem;
+  block-size: 3.3rem;
+  border-radius: 50%;
+  margin-bottom: .16rem;
+}
+
+#reimbursements .rb-empty-stage h2 {
+  color: var(--t2-ink);
+  font-size: 1rem;
+  font-weight: 760;
+  line-height: 1.32;
+}
+
+#reimbursements .rb-empty-stage p {
+  max-inline-size: 19.5rem;
+  color: var(--t2-ink-2);
+  font-size: .81rem;
+  line-height: 1.48;
+}
+
+#reimbursements .rb-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: .52rem;
+  margin-top: .5rem;
+}
+
+#reimbursements .rb-petite-cta,
+#reimbursements .rb-petite-soft {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  block-size: 2.08rem;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  font-size: .8rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+#reimbursements .rb-petite-cta::before,
+#reimbursements .rb-petite-soft::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
+  border-radius: var(--t2-r-pill);
+}
+
+#reimbursements .rb-petite-cta {
+  background: var(--t2-cta);
+  color: var(--t2-surface);
+  box-shadow: var(--t2-cta-shadow-sm);
+}
+
+#reimbursements .rb-petite-cta:active {
+  background: var(--t2-cta-press);
+}
+
+#reimbursements .rb-petite-soft {
+  background: var(--t2-well);
+  color: var(--t2-ink-2);
+}
+
+#reimbursements .rb-petite-soft:active {
+  background: var(--t2-well-hover);
+}
+
+/* ---------- Undo Toast Pill ---------- */
+#reimbursements .rb-undo-toast {
+  position: fixed;
+  right: var(--rb-gutter);
+  bottom: max(4.4rem, calc(3.9rem + env(safe-area-inset-bottom)));
+  left: var(--rb-gutter);
+  z-index: 7;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+#reimbursements:not(.has-dock) .rb-undo-toast {
+  bottom: max(.85rem, env(safe-area-inset-bottom));
+}
+
+#reimbursements .rb-undo-pill {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: .75rem;
+  min-block-size: max(2.75rem, 44px);
+  padding: .24rem .36rem .24rem .9rem;
+  border: 1px solid var(--t2-glass-border);
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-ink);
+  color: var(--t2-surface);
+  box-shadow: var(--t2-shadow-modal);
+  font-size: .79rem;
+  font-weight: 620;
+}
+
+#reimbursements .rb-undo-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  block-size: 2rem;
+  padding: 0 .82rem;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-cta);
+  color: var(--t2-surface);
+  font-size: .76rem;
+  font-weight: 720;
+  white-space: nowrap;
+}
+
+#reimbursements .rb-undo-btn::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
+  border-radius: var(--t2-r-pill);
+}
+
+/* ---------- Floating Action Dock (Pending Tab Only) ---------- */
+#reimbursements .rb-dock {
+  position: fixed;
+  right: var(--rb-gutter);
+  bottom: max(.65rem, env(safe-area-inset-bottom));
+  left: var(--rb-gutter);
+  z-index: 5;
+  max-inline-size: 35rem;
+  margin-inline: auto;
+  pointer-events: none;
+}
+
+#reimbursements .rb-dock-bar {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .44rem;
+  min-block-size: 3.15rem;
+  padding: .34rem .46rem .34rem .4rem;
+  border: 1px solid var(--t2-glass-border);
+  border-radius: var(--t2-r-lg);
+  background: var(--t2-surface);
+  box-shadow: var(--t2-shadow-modal);
+}
+
+#reimbursements .rb-dock-left {
+  display: flex;
+  align-items: center;
+  gap: .14rem;
+  min-inline-size: 0;
+}
+
+#reimbursements .rb-dock-all {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: .28rem;
+  min-block-size: max(2.75rem, 44px);
+  padding: 0 .28rem;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  background: transparent;
+  color: var(--t2-ink-2);
+  font-size: .75rem;
+  font-weight: 660;
+  white-space: nowrap;
+}
+
+#reimbursements .rb-dock-all[aria-checked="true"] .rb-check-orb {
+  border-color: transparent;
+  background: var(--t2-cta);
+  color: var(--t2-surface);
+  box-shadow: var(--t2-cta-shadow-sm);
+}
+
+#reimbursements .rb-dock-summary {
+  display: grid;
+  min-inline-size: 0;
+  padding-inline-start: .18rem;
+}
+
+#reimbursements .rb-dock-summary small {
+  color: var(--t2-muted);
+  font-size: .65rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#reimbursements .rb-dock-summary strong {
+  color: var(--t2-accent);
+  font-size: .95rem;
+  font-weight: 800;
+  line-height: 1.18;
+  white-space: nowrap;
+}
+
+#reimbursements .rb-dock-summary strong.is-empty {
+  color: var(--t2-muted);
+}
+
+#reimbursements .rb-dock-actions {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: .36rem;
+}
+
+#reimbursements .rb-dock-pack,
+#reimbursements .rb-dock-settle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  block-size: 2.08rem;
+  padding: 0 .8rem;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  font-size: .78rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+#reimbursements .rb-dock-pack::before,
+#reimbursements .rb-dock-settle::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
+  border-radius: var(--t2-r-pill);
+}
+
+#reimbursements .rb-dock-pack {
+  background: var(--t2-well);
+  color: var(--t2-ink-2);
+}
+
+#reimbursements .rb-dock-pack:active:not(:disabled) {
+  background: var(--t2-well-hover);
+}
+
+#reimbursements .rb-dock-settle {
+  padding-inline: .88rem;
+  background: var(--t2-cta);
+  color: var(--t2-surface);
+  box-shadow: var(--t2-cta-shadow-sm);
+}
+
+#reimbursements .rb-dock-settle:active:not(:disabled) {
+  background: var(--t2-cta-press);
+}
+
+#reimbursements .rb-dock-pack:disabled,
+#reimbursements .rb-dock-settle:disabled {
+  opacity: .42;
+  box-shadow: none;
+  cursor: default;
+}
+
+/* ---------- Focused Marshmallow Sheets (#sheet) ---------- */
+#sheet:is([data-sheet-variant="reimburse-export"], [data-sheet-variant="reimburse-settle"], [data-sheet-variant="reimburse-batch-note"], [data-sheet-variant="reimburse-revert"], [data-sheet-variant="reimburse-proof"]) #sheet-title {
+  flex: 1 1 auto;
+  text-align: center;
+  padding-inline-start: 1.85rem;
+}
+
+#sheet:is([data-sheet-variant="reimburse-export"], [data-sheet-variant="reimburse-settle"], [data-sheet-variant="reimburse-batch-note"]) .month-input {
+  min-block-size: max(2.75rem, 44px);
+  padding: .55rem .82rem;
+  font-size: .9rem;
+}
+
+.rb-sheet-body {
+  display: grid;
+  gap: .62rem;
+}
+
+.rb-sheet-summary {
+  display: grid;
+  gap: .2rem;
+  padding: .75rem .9rem;
+  border-radius: var(--t2-r-lg);
+  background: var(--t2-surface-peach);
+}
+
+.rb-sheet-summary strong {
+  color: var(--t2-ink);
+  font-size: .94rem;
+  font-weight: 760;
+}
+
+.rb-sheet-summary small {
+  color: var(--t2-ink-2);
+  font-size: .77rem;
+  line-height: 1.42;
+}
+
+.rb-sheet-hint {
+  margin: 0;
+  padding: .54rem .76rem;
+  border-radius: var(--t2-r-md);
+  background: var(--t2-butter-bg);
+  color: var(--t2-butter-ink);
+  font-size: .76rem;
+  line-height: 1.45;
+}
+
+.rb-after-guide {
+  display: grid;
+  gap: .16rem;
+  padding: .62rem .82rem;
+  border: 1px solid var(--t2-mint-edge);
+  border-radius: var(--t2-r-md);
+  background: var(--t2-mint-bg);
+  color: var(--t2-mint-ink);
+}
+
+.rb-after-guide strong {
+  font-size: .82rem;
+  font-weight: 740;
+}
+
+.rb-after-guide small {
+  font-size: .74rem;
+  line-height: 1.38;
+}
+
+.rb-field-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+}
+
+.rb-inline-link {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--t2-accent-strong);
+  font-size: .75rem;
+  font-weight: 680;
+}
+
+.rb-inline-link::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
+}
+
+.rb-amount-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: .36rem;
+  padding-inline-start: .82rem;
+  border: 1px solid var(--t2-line);
+  border-radius: var(--t2-r-md);
+  background: var(--t2-well);
+}
+
+.rb-amount-input-wrap:focus-within {
+  border-color: var(--t2-accent);
+  background: var(--t2-surface);
+  box-shadow: var(--t2-focus-ring);
+}
+
+.rb-amount-input-wrap > span {
+  color: var(--t2-ink);
+  font-size: 1rem;
+  font-weight: 760;
+}
+
+.rb-amount-input-wrap .month-input {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding-inline-start: 0 !important;
+  font-size: 1.05rem !important;
+  font-weight: 760;
+}
+
+.rb-diff-box {
+  display: grid;
+  gap: .38rem;
+  padding: .62rem .8rem;
+  border: 1px solid var(--t2-butter-edge);
+  border-radius: var(--t2-r-md);
+  background: var(--t2-butter-bg);
+  color: var(--t2-butter-ink);
+}
+
+.rb-diff-head {
+  display: grid;
+  gap: .1rem;
+}
+
+.rb-diff-head strong {
+  font-size: .82rem;
+  font-weight: 740;
+}
+
+.rb-diff-head small {
+  font-size: .72rem;
+  opacity: .9;
+}
+
+.rb-diff-toggle {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  min-block-size: max(2.75rem, 44px);
+  font-size: .78rem;
+  font-weight: 680;
+  cursor: pointer;
+}
+
+.rb-diff-toggle input {
+  inline-size: 1.05rem;
+  block-size: 1.05rem;
+  accent-color: var(--t2-accent);
+  flex: none;
+}
+
+.rb-reconcile-box {
+  display: grid;
+  gap: .5rem;
+}
+
+.rb-cand-list {
+  display: grid;
+  gap: .38rem;
+  margin-top: .25rem;
+}
+
+.rb-cand-row {
+  display: flex;
+  align-items: center;
+  gap: .52rem;
+  inline-size: 100%;
+  min-block-size: max(2.75rem, 44px);
+  padding: .46rem .68rem;
+  border: 1px solid var(--t2-line);
+  border-radius: var(--t2-r-md);
+  background: var(--t2-well);
+  color: var(--t2-ink);
+  text-align: start;
+}
+
+.rb-cand-row.is-active {
+  border-color: var(--t2-accent-border);
+  background: var(--t2-accent-soft);
+}
+
+.rb-cand-orb {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  inline-size: 1.16rem;
+  block-size: 1.16rem;
+  border: 1.6px solid var(--t2-faint);
+  border-radius: 50%;
+  background: var(--t2-surface);
+  color: transparent;
+}
+
+.rb-cand-orb svg {
+  inline-size: .68rem;
+  block-size: .68rem;
+}
+
+.rb-cand-row.is-active .rb-cand-orb {
+  border-color: transparent;
+  background: var(--t2-cta);
+  color: var(--t2-surface);
+}
+
+.rb-cand-copy {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  display: grid;
+  gap: .08rem;
+}
+
+.rb-cand-copy b {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .3rem;
+  font-size: .8rem;
+  font-weight: 700;
+}
+
+.rb-cand-copy small {
+  color: var(--t2-muted);
+  font-size: .7rem;
+  overflow-wrap: anywhere;
+}
+
+.rb-cand-amt {
+  flex: none;
+  color: var(--t2-mint-ink);
+  font-size: .84rem;
+  font-weight: 760;
+}
+
+.rb-acc-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem .4rem;
+  margin-top: .26rem;
+}
+
+.rb-acc-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  block-size: 1.85rem;
+  padding: 0 .68rem;
+  border: 1px solid var(--t2-line);
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-well);
+  color: var(--t2-ink-2);
+  font-size: .75rem;
+  font-weight: 660;
+  white-space: nowrap;
+}
+
+.rb-acc-chip::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
+  border-radius: var(--t2-r-pill);
+}
+
+.rb-acc-chip.is-active {
+  border-color: var(--t2-mint-edge);
+  background: var(--t2-mint-bg);
+  color: var(--t2-mint-ink);
+  font-weight: 720;
+}
+
+.rb-sheet-label {
+  display: block;
+  margin-top: .08rem;
+  color: var(--t2-ink-2);
+  font-size: .8rem;
+  font-weight: 660;
+}
+
+.rb-note-chips {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .52rem .42rem;
+}
+
+.rb-note-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  block-size: 1.9rem;
+  padding: 0 .6rem;
+  border: 1px solid var(--t2-line);
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-well);
+  color: var(--t2-ink-2);
+  font-size: .75rem;
+  font-weight: 640;
+  white-space: nowrap;
+}
+
+.rb-note-chip::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
+  border-radius: var(--t2-r-pill);
+}
+
+.rb-note-chip[aria-pressed="true"] {
+  border-color: var(--t2-accent-border);
+  background: var(--t2-accent-soft);
+  color: var(--t2-accent-strong);
+  font-weight: 700;
+}
+
+.rb-note-chip:active {
+  background: var(--t2-accent-soft-2);
+}
+
+.rb-sheet-submit-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 100%;
+  min-block-size: max(2.75rem, 44px);
+  padding: 0 1rem;
+  border: 1px solid var(--t2-accent-border);
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-accent-soft);
+  color: var(--t2-accent-strong);
+  font-size: .82rem;
+  font-weight: 720;
+}
+
+.rb-sheet-submit-pill.is-highlighted {
+  border-color: transparent;
+  background: var(--t2-cta);
+  color: var(--t2-surface);
+  box-shadow: var(--t2-cta-shadow-sm);
+}
+
+.rb-sheet-text-danger {
+  position: relative;
+  justify-self: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: max(2.75rem, 44px);
+  margin-top: .08rem;
+  padding: 0 .9rem;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  background: transparent;
+  color: var(--t2-danger-ink);
+  font-size: .78rem;
+  font-weight: 660;
+}
+
+#sheet[data-sheet-variant^="reimburse-"]:not([data-sheet-variant="reimburse-export"]) > #sheet-content {
+  padding-bottom: 0;
+}
+
+#sheet[data-sheet-variant^="reimburse-"]:not([data-sheet-variant="reimburse-export"]) .rb-sheet-body > .sheet-actions:last-child {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin-top: .2rem;
+  padding: .55rem 0 1rem;
+  border-top: 1px solid var(--t2-line);
+  background: var(--t2-surface);
+}
+
+body:has(#reimbursements.mobile-active) .toast {
+  pointer-events: none;
+}
+
+.rb-proof-preview {
+  display: flex;
+  justify-content: center;
+  max-block-size: 14rem;
+  overflow: hidden;
+  border-radius: var(--t2-r-md);
+  background: var(--t2-well);
+}
+
+.rb-proof-preview img {
+  display: block;
+  max-inline-size: 100%;
+  max-block-size: 14rem;
+  object-fit: contain;
+}
+
+.rb-pdf-card {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  padding: .78rem .88rem;
+  border-radius: var(--t2-r-md);
+  background: var(--t2-well);
+}
+
+.rb-pdf-badge {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  inline-size: 2.4rem;
+  block-size: 2.4rem;
+  border-radius: var(--t2-r-sm);
+  background: var(--t2-mint-bg);
+  color: var(--t2-mint-ink);
+  font-size: .76rem;
+  font-weight: 800;
+}
+
+.rb-pdf-card strong {
+  display: block;
+  color: var(--t2-ink);
+  font-size: .84rem;
+  font-weight: 720;
+  overflow-wrap: anywhere;
+}
+
+.rb-pdf-card small {
+  display: block;
+  color: var(--t2-muted);
+  font-size: .72rem;
+  margin-top: .12rem;
+}
+
+/* ---------- Motion & Narrow Screen Adaptation ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  #reimbursements .rb-add-pill,
+  #reimbursements .rb-seg-btn,
+  #reimbursements .rb-petite-cta,
+  #reimbursements .rb-petite-soft,
+  #reimbursements .rb-dock-pack,
+  #reimbursements .rb-dock-settle,
+  #reimbursements .rb-pick-mark,
+  #reimbursements .rb-mini-pill {
+    transition: transform 140ms cubic-bezier(.2, .8, .2, 1);
+  }
+
+  #reimbursements .rb-add-pill:active,
+  #reimbursements .rb-petite-cta:active,
+  #reimbursements .rb-petite-soft:active,
+  #reimbursements .rb-dock-pack:active:not(:disabled),
+  #reimbursements .rb-dock-settle:active:not(:disabled),
+  #reimbursements .rb-pick-mark:active,
+  #reimbursements .rb-mini-pill:active {
+    transform: scale(.96);
+  }
+}
+
+@media (max-width: 22.5rem) {
+  #reimbursements .rb-folio-top {
+    padding-inline: .72rem;
+  }
+
+  #reimbursements .rb-metric + .rb-metric {
+    padding-inline-start: .42rem;
+  }
+
+  #reimbursements .rb-fig-int {
+    font-size: .92rem;
+  }
+
+  #reimbursements .rb-fig-dec,
+  #reimbursements .rb-fig-sym {
+    font-size: .66rem;
+  }
+
+  #reimbursements .rb-seg-btn {
+    padding-inline: .52rem;
+    font-size: .73rem;
+  }
+
+  #reimbursements .rb-row {
+    padding-inline: .1rem .66rem;
+  }
+
+  #reimbursements .rb-row.is-settled-row {
+    padding-inline: .72rem;
+  }
+
+  #reimbursements .rb-check-btn {
+    inline-size: 2.15rem;
+  }
+
+  #reimbursements .rb-row-icon {
+    inline-size: 2.04rem;
+    block-size: 2.04rem;
+  }
+
+  #reimbursements .rb-row-hit {
+    gap: .46rem;
+  }
+
+  #reimbursements .rb-row-proofs {
+    padding-inline-start: 2.5rem;
+    gap: .42rem .54rem;
+  }
+
+  #reimbursements .rb-dock-bar {
+    gap: .28rem;
+    padding: .3rem .36rem .3rem .32rem;
+  }
+
+  #reimbursements .rb-dock-all {
+    gap: .18rem;
+    padding-inline: .16rem;
+    font-size: .7rem;
+  }
+
+  #reimbursements .rb-dock-summary {
+    padding-inline-start: .12rem;
+  }
+
+  #reimbursements .rb-dock-summary small {
+    font-size: .62rem;
+  }
+
+  #reimbursements .rb-dock-summary strong {
+    font-size: .86rem;
+  }
+
+  #reimbursements .rb-dock-actions {
+    gap: .28rem;
+  }
+
+  #reimbursements .rb-dock-pack {
+    padding-inline: .58rem;
+    font-size: .73rem;
+  }
+
+  #reimbursements .rb-dock-settle {
+    padding-inline: .68rem;
+    font-size: .73rem;
+  }
+}
+
+@media (max-width: 21.5rem) {
+  #reimbursements .rb-row-amt {
+    font-size: .88rem;
+  }
+}

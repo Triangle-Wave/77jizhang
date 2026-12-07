@@ -1,0 +1,1782 @@
+/* gear-studio.css: Theme-2 ("奶油蜜桃软糖风") Equipment Cost module (#gear-studio).
+   Follows authentic 77记账 editorial language (unified sheets, hairline dividers, canvas amount stage,
+   petite visual buttons with invisible 44px touch targets). Strictly consumes --t2-* tokens. */
+
+.native-app #gear-studio {
+  --gs-gutter: clamp(.72rem, 3.4vw, 1.15rem);
+  margin-inline: auto;
+  padding: 0 var(--gs-gutter) max(1.6rem, env(safe-area-inset-bottom));
+  background: var(--t2-canvas);
+  color: var(--t2-ink);
+  font-family: var(--t2-font-sans);
+  font-variant-numeric: tabular-nums;
+  overscroll-behavior-y: contain;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#gear-studio [hidden] {
+  display: none !important;
+}
+
+#gear-studio h1,
+#gear-studio h2,
+#gear-studio p,
+#gear-studio dl,
+#gear-studio dd {
+  margin: 0;
+}
+
+#gear-studio button {
+  box-sizing: border-box;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  touch-action: manipulation;
+}
+
+#gear-studio button:focus-visible,
+#gear-studio input:focus-visible {
+  outline: 2px solid var(--t2-accent);
+  outline-offset: 2px;
+}
+
+#gear-studio .gs-nowrap {
+  white-space: nowrap;
+}
+
+/* ---------- Sticky Header ---------- */
+#gear-studio .gs-header {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .3rem;
+  min-block-size: 3.1rem;
+  margin: 0 calc(0px - var(--gs-gutter)) .28rem;
+  padding: calc(var(--home-status-inset, 0px) + .16rem) var(--gs-gutter) .32rem;
+  background:
+    radial-gradient(ellipse 92% 24rem at 100% 0%, var(--t2-canvas-glow-peach), transparent 52%),
+    radial-gradient(ellipse 88% 22rem at 0% 0%, var(--t2-canvas-glow-cream), transparent 50%),
+    var(--t2-canvas-base);
+}
+
+#gear-studio .gs-back-btn {
+  display: inline-grid;
+  place-items: center;
+  justify-self: start;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  margin-inline-start: -.48rem;
+  padding: 0;
+  border-radius: var(--t2-r-pill);
+  color: var(--t2-ink);
+}
+
+#gear-studio .gs-back-btn .budget-icon {
+  inline-size: 1.08rem;
+  block-size: 1.08rem;
+  transform: rotate(180deg);
+}
+
+#gear-studio .gs-back-btn:active {
+  background: var(--t2-well);
+}
+
+#gear-studio-title {
+  color: var(--t2-ink);
+  font-size: clamp(1.12rem, 4.8vw, 1.3rem);
+  font-weight: 760;
+  letter-spacing: -.012em;
+  line-height: 1.22;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#gear-studio-title:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* Petite Header Action (30px visual pill or clean text link, 44px hit box) */
+#gear-studio .gs-head-action {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 2.75rem;
+  min-block-size: 2.75rem;
+  padding: 0 .72rem;
+  border-radius: var(--t2-r-pill);
+  font-size: .8rem;
+  font-weight: 680;
+  white-space: nowrap;
+}
+
+#gear-studio .gs-head-action[data-style="pill"] {
+  color: var(--t2-surface);
+}
+
+#gear-studio .gs-head-action[data-style="pill"]::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: .44rem 0;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-cta);
+  box-shadow: var(--t2-cta-shadow-sm);
+}
+
+#gear-studio .gs-head-action[data-style="pill"]:active::before {
+  background: var(--t2-cta-press);
+}
+
+#gear-studio .gs-head-action[data-style="text"] {
+  margin-inline-end: -.35rem;
+  padding-inline: .45rem;
+  color: var(--t2-accent-strong);
+  font-size: .92rem;
+  font-weight: 700;
+}
+
+/* ---------- Body Layout ---------- */
+#gear-studio .gs-body {
+  display: grid;
+  gap: .68rem;
+  max-inline-size: 35rem;
+  margin-inline: auto;
+}
+
+/* ---------- Petite Reusable Buttons (Refined 32-38px visual height + 44px hit area) ---------- */
+#gear-studio .gs-pill-cta,
+#gear-studio .gs-pill-soft {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 2.75rem;
+  min-block-size: 2.75rem;
+  padding: 0 1.02rem;
+  border-radius: var(--t2-r-pill);
+  font-size: .83rem;
+  font-weight: 660;
+  white-space: nowrap;
+}
+
+#gear-studio .gs-pill-cta {
+  color: var(--t2-surface);
+}
+
+#gear-studio .gs-pill-cta::before,
+#gear-studio .gs-pill-soft::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: .34rem 0;
+  border-radius: var(--t2-r-pill);
+}
+
+#gear-studio .gs-pill-cta::before {
+  background: var(--t2-cta);
+  box-shadow: var(--t2-cta-shadow-sm);
+}
+
+#gear-studio .gs-pill-cta:active::before {
+  background: var(--t2-cta-press);
+}
+
+#gear-studio .gs-pill-cta.is-wide {
+  inline-size: 100%;
+  max-inline-size: 17.5rem;
+  font-size: .92rem;
+  font-weight: 700;
+}
+
+#gear-studio .gs-pill-cta.is-wide::before {
+  inset: .2rem 0;
+  box-shadow: var(--t2-cta-shadow);
+}
+
+#gear-studio .gs-pill-soft {
+  color: var(--t2-ink-2);
+}
+
+#gear-studio .gs-pill-soft::before {
+  background: var(--t2-well);
+  border: 1px solid var(--t2-line);
+}
+
+#gear-studio .gs-pill-soft:active::before {
+  background: var(--t2-well-hover);
+}
+
+#gear-studio .gs-pill-soft.is-danger {
+  color: var(--t2-danger-ink);
+}
+
+#gear-studio .gs-pill-soft.is-danger::before {
+  background: var(--t2-danger-soft);
+  border-color: transparent;
+}
+
+#gear-studio .gs-text-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-inline-size: 2.75rem;
+  min-block-size: 2.75rem;
+  margin-block: -.5rem;
+  padding: 0 .1rem;
+  color: var(--t2-accent-strong);
+  font-size: .78rem;
+  font-weight: 640;
+  white-space: nowrap;
+}
+
+/* ---------- Top Unified 3-Column Summary Panel (Like Home Monthly Budget) ---------- */
+#gear-studio .gs-summary-panel {
+  padding: .72rem clamp(.82rem, 3.6vw, 1.05rem) .8rem;
+  border: 1px solid var(--t2-glass-border);
+  border-radius: var(--t2-r-card);
+  background: var(--t2-surface-peach);
+  box-shadow: var(--t2-shadow-card);
+}
+
+#gear-studio .gs-summary-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  padding-bottom: .56rem;
+  border-bottom: 1px solid var(--t2-line);
+}
+
+#gear-studio .gs-summary-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: .16rem .58rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-cta);
+  color: var(--t2-surface);
+  font-size: .73rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+#gear-studio .gs-summary-right {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+}
+
+#gear-studio .gs-dot {
+  color: var(--t2-faint);
+  font-size: .74rem;
+}
+
+#gear-studio .gs-summary-info {
+  color: var(--t2-ink-2);
+  font-size: .76rem;
+}
+
+#gear-studio .gs-summary-info b {
+  color: var(--t2-accent-deep);
+  font-weight: 740;
+}
+
+#gear-studio .gs-summary-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding-top: .6rem;
+}
+
+#gear-studio .gs-summary-col {
+  display: grid;
+  gap: .14rem;
+  min-inline-size: 0;
+  padding-inline: .55rem;
+}
+
+#gear-studio .gs-summary-col:first-child {
+  padding-inline-start: 0;
+}
+
+#gear-studio .gs-summary-col:last-child {
+  padding-inline-end: 0;
+}
+
+#gear-studio .gs-summary-col + .gs-summary-col {
+  border-inline-start: 1px solid var(--t2-line);
+}
+
+#gear-studio .gs-m-label {
+  color: var(--t2-ink-2);
+  font-size: .74rem;
+  font-weight: 560;
+  line-height: 1.25;
+}
+
+#gear-studio .gs-m-val {
+  color: var(--t2-ink);
+  font-size: clamp(1.06rem, 4.7vw, 1.3rem);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -.02em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#gear-studio .gs-m-val.is-accent {
+  color: var(--t2-accent);
+}
+
+#gear-studio .gs-m-val.is-mint {
+  color: var(--t2-mint-ink);
+}
+
+#gear-studio .gs-m-sub {
+  color: var(--t2-muted);
+  font-size: .69rem;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- Unified White Deck Sheet ---------- */
+#gear-studio .gs-deck-sheet {
+  border: 1px solid var(--t2-glass-border);
+  border-radius: var(--t2-r-card);
+  background: var(--t2-surface);
+  box-shadow: var(--t2-shadow-card);
+  overflow: hidden;
+}
+
+/* Empty Stage (Trio Floating Sticker Cluster + Petite Inline Actions + Borderless Shelf) */
+#gear-studio .gs-empty-stage {
+  display: grid;
+  justify-items: center;
+  gap: .36rem;
+  padding: 1.35rem 1rem 1.15rem;
+  background: radial-gradient(circle 8.5rem at 50% 34%, var(--t2-accent-soft), transparent 72%);
+  text-align: center;
+}
+
+#gear-studio .gs-sticker-cluster {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  block-size: 3.9rem;
+  margin-bottom: .18rem;
+}
+
+#gear-studio .gs-cluster-main {
+  position: relative;
+  z-index: 2;
+  inline-size: 3.45rem;
+  block-size: 3.45rem;
+  border-radius: 50%;
+  box-shadow: var(--t2-shadow-soft);
+}
+
+#gear-studio .gs-cluster-side {
+  inline-size: 2.55rem;
+  block-size: 2.55rem;
+  border-radius: 50%;
+  opacity: .92;
+}
+
+#gear-studio .gs-cluster-side.is-left {
+  margin-inline-end: -.58rem;
+  transform: translateY(-.12rem) rotate(-9deg);
+}
+
+#gear-studio .gs-cluster-side.is-right {
+  margin-inline-start: -.58rem;
+  transform: translateY(-.12rem) rotate(9deg);
+}
+
+#gear-studio .gs-solo-sticker {
+  inline-size: 3.4rem;
+  block-size: 3.4rem;
+  border-radius: 50%;
+}
+
+#gear-studio .gs-empty-stage h2 {
+  color: var(--t2-ink);
+  font-size: 1rem;
+  font-weight: 740;
+  line-height: 1.32;
+}
+
+#gear-studio .gs-empty-stage p {
+  max-inline-size: 19.5rem;
+  color: var(--t2-muted);
+  font-size: .79rem;
+  line-height: 1.48;
+}
+
+#gear-studio .gs-inline-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  margin-top: .2rem;
+}
+
+/* Borderless Circular Sticker Shelf (Like #manual category shelf) */
+#gear-studio .gs-shelf-block {
+  padding: .72rem clamp(.65rem, 3vw, 1rem) .9rem;
+  border-top: 1px solid var(--t2-line);
+}
+
+#gear-studio .gs-shelf-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 0 .25rem .45rem;
+}
+
+#gear-studio .gs-shelf-head span {
+  color: var(--t2-ink-2);
+  font-size: .8rem;
+  font-weight: 660;
+}
+
+#gear-studio .gs-shelf-head small {
+  color: var(--t2-muted);
+  font-size: .72rem;
+}
+
+#gear-studio .gs-sticker-shelf {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  row-gap: .35rem;
+  column-gap: .2rem;
+}
+
+#gear-studio .gs-shelf-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .22rem;
+  min-block-size: 3.6rem;
+  padding: .22rem .1rem;
+  border-radius: var(--t2-r-md);
+  color: var(--t2-ink-2);
+}
+
+#gear-studio .gs-shelf-icon {
+  inline-size: clamp(2.45rem, 11.2vw, 2.85rem);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+}
+
+#gear-studio .gs-sticker {
+  inline-size: 100%;
+  block-size: 100%;
+  border-radius: 50%;
+  object-fit: contain;
+}
+
+#gear-studio .gs-shelf-label {
+  font-size: .75rem;
+  font-weight: 560;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+/* ---------- Populated Sheet Underline Tabs & Search ---------- */
+#gear-studio .gs-sheet-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .25rem;
+  padding: .12rem clamp(.68rem, 3vw, .95rem) 0;
+  border-bottom: 1px solid var(--t2-line);
+}
+
+#gear-studio .gs-tabs {
+  display: flex;
+  align-items: center;
+  gap: clamp(.15rem, 1.5vw, .5rem);
+  min-inline-size: 0;
+}
+
+#gear-studio .gs-tabs button {
+  position: relative;
+  min-inline-size: 2.75rem;
+  min-block-size: 2.75rem;
+  padding: 0 .22rem .14rem;
+  color: var(--t2-muted);
+  font-size: .84rem;
+  font-weight: 580;
+  white-space: nowrap;
+}
+
+#gear-studio .gs-tabs button i {
+  font-style: normal;
+  font-size: .72rem;
+  opacity: .82;
+}
+
+#gear-studio .gs-tabs button[aria-selected="true"] {
+  color: var(--t2-ink);
+  font-weight: 740;
+}
+
+#gear-studio .gs-tabs button[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset-inline: .32rem;
+  bottom: 0;
+  block-size: .16rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-accent);
+}
+
+#gear-studio .gs-bar-tools {
+  display: flex;
+  align-items: center;
+  gap: .05rem;
+  flex: none;
+}
+
+#gear-studio .gs-icon-tool {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  margin-inline-end: -.2rem;
+  border-radius: 50%;
+  color: var(--t2-ink-2);
+}
+
+#gear-studio .gs-icon-tool[aria-pressed="true"] {
+  color: var(--t2-accent);
+}
+
+#gear-studio .gs-icon-tool .budget-icon {
+  inline-size: .98rem;
+  block-size: .98rem;
+}
+
+#gear-studio .gs-inline-search {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .4rem;
+  padding: 0 .35rem 0 .9rem;
+  border-bottom: 1px solid var(--t2-line);
+  background: var(--t2-surface-soft);
+}
+
+#gear-studio .gs-inline-search .budget-icon {
+  inline-size: .96rem;
+  block-size: .96rem;
+  color: var(--t2-muted);
+}
+
+#gear-studio .gs-inline-search input {
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--t2-ink);
+  font: inherit;
+  font-size: .86rem;
+}
+
+#gear-studio .gs-clear-btn {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  padding: 0;
+  color: var(--t2-muted);
+  font-size: 1.05rem;
+}
+
+#gear-studio .gs-tab-empty {
+  display: grid;
+  justify-items: center;
+  gap: .3rem;
+  padding: 1.65rem 1rem 1.45rem;
+  text-align: center;
+}
+
+#gear-studio .gs-tab-empty p {
+  max-inline-size: 18rem;
+  color: var(--t2-muted);
+  font-size: .82rem;
+  line-height: 1.5;
+}
+
+/* ---------- Hairline Equipment Rows (Clean List Like Plans & Ledger) ---------- */
+#gear-studio .gs-row-list {
+  display: grid;
+}
+
+#gear-studio .gs-item-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .45rem;
+  padding: .62rem clamp(.72rem, 3.2vw, .98rem);
+}
+
+#gear-studio .gs-item-row + .gs-item-row {
+  border-top: 1px solid var(--t2-line);
+}
+
+#gear-studio .gs-item-row.is-retired {
+  opacity: .88;
+}
+
+#gear-studio .gs-item-open {
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr);
+  align-items: center;
+  gap: .62rem;
+  min-inline-size: 0;
+  min-block-size: 2.85rem;
+  padding: 0;
+  text-align: start;
+}
+
+#gear-studio .gs-row-icon {
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  display: grid;
+  place-items: center;
+}
+
+#gear-studio .gs-row-copy {
+  display: grid;
+  gap: .16rem;
+  min-inline-size: 0;
+}
+
+#gear-studio .gs-row-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .16rem .35rem;
+}
+
+#gear-studio .gs-row-title strong {
+  color: var(--t2-ink);
+  font-size: .94rem;
+  font-weight: 700;
+  line-height: 1.28;
+  overflow-wrap: anywhere;
+}
+
+#gear-studio .gs-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: .1rem .44rem;
+  border-radius: var(--t2-r-pill);
+  font-size: .68rem;
+  font-weight: 640;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+#gear-studio .gs-tag.is-mint {
+  background: var(--t2-mint-bg);
+  color: var(--t2-mint-ink);
+}
+
+#gear-studio .gs-tag.is-lavender {
+  background: var(--t2-lavender-bg);
+  color: var(--t2-lavender-ink);
+}
+
+#gear-studio .gs-tag.is-butter {
+  background: var(--t2-butter-bg);
+  color: var(--t2-butter-ink);
+}
+
+#gear-studio .gs-tag.is-peach {
+  background: var(--t2-peach-bg);
+  color: var(--t2-peach-ink);
+}
+
+/* Inline 4px Progress Meter (No Gray Box Wrapper!) */
+#gear-studio .gs-row-meter {
+  display: flex;
+  align-items: center;
+  gap: .38rem;
+  max-inline-size: 11.5rem;
+}
+
+#gear-studio .gs-thin-track {
+  flex: 1;
+  display: block;
+  block-size: .26rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-track);
+  overflow: hidden;
+}
+
+#gear-studio .gs-thin-track.is-tall {
+  block-size: .38rem;
+}
+
+#gear-studio .gs-thin-track i {
+  display: block;
+  block-size: 100%;
+  border-radius: inherit;
+  background: var(--t2-cta);
+}
+
+#gear-studio .gs-thin-track i.is-mint {
+  background: var(--t2-mint-cta);
+}
+
+#gear-studio .gs-row-meter small {
+  color: var(--t2-muted);
+  font-size: .68rem;
+  line-height: 1;
+}
+
+#gear-studio .gs-row-meta {
+  color: var(--t2-muted);
+  font-size: .73rem;
+  line-height: 1.32;
+}
+
+#gear-studio .gs-row-side {
+  display: grid;
+  justify-items: end;
+  align-items: center;
+  gap: .04rem;
+  text-align: end;
+  flex: none;
+}
+
+#gear-studio .gs-row-side.is-link-only {
+  pointer-events: none;
+}
+
+#gear-studio .gs-row-price {
+  display: inline-flex;
+  align-items: baseline;
+  gap: .06rem;
+  white-space: nowrap;
+}
+
+#gear-studio .gs-row-price strong {
+  font-size: .98rem;
+  font-weight: 780;
+  line-height: 1.2;
+}
+
+#gear-studio .gs-row-price small {
+  color: var(--t2-muted);
+  font-size: .69rem;
+}
+
+#gear-studio .gs-row-price.is-accent strong {
+  color: var(--t2-accent);
+}
+
+#gear-studio .gs-row-price.is-mint strong {
+  color: var(--t2-mint-ink);
+}
+
+#gear-studio .gs-row-price.is-muted strong {
+  color: var(--t2-ink-2);
+}
+
+#gear-studio .gs-row-wait {
+  color: var(--t2-lavender-ink);
+  font-size: .8rem;
+  font-weight: 660;
+}
+
+#gear-studio .gs-row-sub {
+  color: var(--t2-muted);
+  font-size: .7rem;
+  white-space: nowrap;
+}
+
+/* Petite 25px-visual-height Check-In Capsule (44px hit box) */
+#gear-studio .gs-mini-checkin {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 3.2rem;
+  min-block-size: 2.75rem;
+  margin-block: -.52rem -.58rem;
+  padding: 0 .56rem;
+  border-radius: var(--t2-r-pill);
+  color: var(--t2-accent-strong);
+  font-size: .72rem;
+  font-weight: 680;
+  white-space: nowrap;
+}
+
+#gear-studio .gs-mini-checkin::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: .58rem 0;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-accent-soft);
+  border: 1px solid var(--t2-accent-border);
+}
+
+#gear-studio .gs-mini-checkin:active::before {
+  background: var(--t2-accent-soft-2);
+}
+
+/* ---------- View 2: Dedicated Equipment Detail Card (Like #goal-detail) ---------- */
+#gear-studio .gs-detail-card {
+  padding: .98rem clamp(.85rem, 3.8vw, 1.15rem) .95rem;
+}
+
+#gear-studio .gs-detail-head {
+  display: grid;
+  grid-template-columns: 3.15rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .62rem;
+}
+
+#gear-studio .gs-diploma-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: .24rem;
+  block-size: 2rem;
+  min-block-size: 2rem;
+  max-block-size: 2rem;
+  padding: 0 .64rem;
+  border: 1px solid var(--t2-line);
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-well);
+  color: var(--t2-ink-2);
+  font-size: .74rem;
+  font-weight: 740;
+  white-space: nowrap;
+  flex: none;
+}
+
+#gear-studio .gs-diploma-pill::before {
+  content: "";
+  position: absolute;
+  inset: -.375rem -.12rem;
+  border-radius: var(--t2-r-pill);
+}
+
+#gear-studio .gs-diploma-pill:active {
+  background: var(--t2-well-hover);
+}
+
+#gear-studio .gs-diploma-pill.is-mint {
+  background: var(--t2-mint-bg);
+  border-color: var(--t2-mint-edge);
+  box-shadow: var(--t2-shadow-soft);
+  color: var(--t2-mint-ink);
+}
+
+#gear-studio .gs-diploma-pill.is-mint:active {
+  background: var(--t2-mint-soft);
+}
+
+#gear-studio .gs-diploma-pill .gs-diploma-ico {
+  inline-size: .86rem;
+  block-size: .86rem;
+  flex: none;
+}
+
+#gear-studio .gs-detail-icon {
+  inline-size: 3.15rem;
+  block-size: 3.15rem;
+}
+
+#gear-studio .gs-detail-title {
+  display: grid;
+  justify-items: start;
+  gap: .24rem;
+  min-inline-size: 0;
+}
+
+#gear-studio .gs-detail-title h2 {
+  color: var(--t2-ink);
+  font-size: 1.08rem;
+  font-weight: 760;
+  line-height: 1.28;
+  overflow-wrap: anywhere;
+}
+
+#gear-studio .gs-detail-Readout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: .35rem .6rem;
+  margin-top: .88rem;
+}
+
+#gear-studio .gs-detail-figure {
+  display: grid;
+  gap: .12rem;
+}
+
+#gear-studio .gs-detail-big {
+  display: inline-flex;
+  align-items: baseline;
+  gap: .18rem;
+  color: var(--t2-accent);
+}
+
+#gear-studio .gs-detail-big.is-mint {
+  color: var(--t2-mint-ink);
+}
+
+#gear-studio .gs-detail-big strong {
+  font-size: clamp(1.75rem, 7.8vw, 2.25rem);
+  font-weight: 820;
+  line-height: 1.1;
+  letter-spacing: -.025em;
+}
+
+#gear-studio .gs-detail-big small {
+  color: var(--t2-muted);
+  font-size: .86rem;
+  font-weight: 620;
+}
+
+#gear-studio .gs-detail-target {
+  color: var(--t2-muted);
+  font-size: .78rem;
+  padding-bottom: .15rem;
+}
+
+#gear-studio .gs-detail-bar {
+  margin-top: .5rem;
+}
+
+#gear-studio .gs-detail-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: .82rem;
+  padding-top: .72rem;
+  border-top: 1px solid var(--t2-line);
+  text-align: center;
+}
+
+#gear-studio .gs-detail-metrics > div {
+  display: grid;
+  gap: .1rem;
+  padding-inline: .25rem;
+  min-inline-size: 0;
+}
+
+#gear-studio .gs-detail-metrics > div + div {
+  border-inline-start: 1px solid var(--t2-line);
+}
+
+#gear-studio .gs-detail-metrics dt {
+  color: var(--t2-muted);
+  font-size: .74rem;
+}
+
+#gear-studio .gs-detail-metrics dd {
+  color: var(--t2-ink);
+  font-size: .96rem;
+  font-weight: 740;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#gear-studio .gs-detail-metrics small {
+  color: var(--t2-muted);
+  font-size: .68rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#gear-studio .gs-detail-notes {
+  display: grid;
+  gap: .18rem;
+  margin-top: .72rem;
+  padding-top: .62rem;
+  border-top: 1px solid var(--t2-line);
+  color: var(--t2-ink-2);
+  font-size: .82rem;
+  line-height: 1.45;
+}
+
+#gear-studio .gs-linked-hint {
+  color: var(--t2-sky-ink);
+  font-size: .74rem;
+}
+
+#gear-studio .gs-detail-actions {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: .55rem;
+  margin-top: .78rem;
+}
+
+#gear-studio .gs-detail-foot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .35rem;
+  color: var(--t2-faint);
+  font-size: .78rem;
+}
+
+#gear-studio .gs-subtle-btn {
+  min-inline-size: 2.75rem;
+  min-block-size: 2.75rem;
+  padding: 0 .35rem;
+  color: var(--t2-muted);
+  font-size: .78rem;
+}
+
+#gear-studio .gs-subtle-btn.is-danger {
+  color: var(--t2-danger-ink);
+}
+
+/* ---------- View 3 & 5: Canvas Amount Stage + Single Hairline Form Sheet (Like #manual) ---------- */
+#gear-studio .gs-editor-form {
+  display: grid;
+  gap: .58rem;
+}
+
+#gear-studio .gs-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .75rem;
+  padding: .35rem .32rem .45rem;
+}
+
+#gear-studio .gs-stage-figure {
+  display: grid;
+  gap: .18rem;
+  min-inline-size: 0;
+}
+
+#gear-studio .gs-stage-label {
+  color: var(--t2-ink-2);
+  font-size: .8rem;
+  font-weight: 580;
+}
+
+#gear-studio .gs-stage-amount {
+  display: flex;
+  align-items: baseline;
+  gap: .16rem;
+  min-inline-size: 0;
+  color: var(--t2-ink);
+  font-size: clamp(2rem, 9.2vw, 2.55rem);
+  font-weight: 780;
+  line-height: 1.14;
+}
+
+#gear-studio .gs-stage-amount > span {
+  flex: none;
+  color: var(--t2-accent);
+  font-size: .6em;
+  font-weight: 740;
+}
+
+#gear-studio .gs-stage-amount input {
+  flex: 1;
+  inline-size: 0;
+  min-inline-size: 0;
+  min-block-size: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--t2-ink);
+  caret-color: var(--t2-accent);
+  font: inherit;
+}
+
+#gear-studio .gs-stage-amount input::placeholder {
+  color: var(--t2-faint);
+}
+
+#gear-studio .gs-stage-amount input:focus {
+  outline: none;
+}
+
+#gear-studio .gs-stage-import {
+  justify-self: start;
+  min-block-size: 2.75rem;
+  margin-block: -.45rem;
+  padding: 0;
+  color: var(--t2-sky-ink);
+  font-size: .78rem;
+  font-weight: 640;
+}
+
+#gear-studio .gs-stage-linked {
+  display: flex;
+  align-items: baseline;
+  gap: .28rem;
+  min-inline-size: 0;
+  color: var(--t2-sky-ink);
+  font-size: .76rem;
+}
+
+#gear-studio .gs-linked-title {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#gear-studio .gs-linked-amt {
+  flex: none;
+  font-weight: 740;
+  white-space: nowrap;
+}
+
+#gear-studio .gs-stage-repick {
+  flex: none;
+  min-inline-size: 2.75rem;
+  min-block-size: 2.75rem;
+  margin-block: -.6rem;
+  padding: 0 .15rem;
+  color: var(--t2-accent-strong);
+  font-size: .75rem;
+  font-weight: 680;
+}
+
+#gear-studio .gs-stage-badge {
+  display: grid;
+  justify-items: center;
+  gap: .2rem;
+  max-inline-size: 6.4rem;
+  text-align: center;
+}
+
+#gear-studio .gs-stage-art {
+  inline-size: 3.25rem;
+  block-size: 3.25rem;
+  border-radius: 50%;
+}
+
+#gear-studio .gs-stage-badge span {
+  max-inline-size: 100%;
+  color: var(--t2-ink-2);
+  font-size: .73rem;
+  font-weight: 580;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Unified Hairline Form Sheet */
+#gear-studio .gs-form-sheet {
+  padding: 0 clamp(.78rem, 3.6vw, 1.1rem);
+}
+
+#gear-studio .gs-picker-shelf {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  row-gap: .28rem;
+  column-gap: .15rem;
+  padding: .75rem 0 .68rem;
+}
+
+#gear-studio .gs-type-option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .2rem;
+  min-block-size: 3.35rem;
+  padding: .12rem 0;
+  color: var(--t2-muted);
+}
+
+#gear-studio .gs-type-art {
+  position: relative;
+  inline-size: 2.35rem;
+  block-size: 2.35rem;
+  display: grid;
+  place-items: center;
+}
+
+#gear-studio .gs-type-option[aria-checked="true"] .gs-type-art::after {
+  content: "\2713";
+  position: absolute;
+  top: -.06rem;
+  right: -.08rem;
+  display: grid;
+  place-items: center;
+  inline-size: .92rem;
+  block-size: .92rem;
+  border-radius: 50%;
+  background: var(--t2-cta);
+  color: var(--t2-surface);
+  box-shadow: 0 0 0 2px var(--t2-surface);
+  font-size: .62rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+#gear-studio .gs-type-name {
+  font-size: .71rem;
+  line-height: 1.22;
+  white-space: nowrap;
+}
+
+#gear-studio .gs-type-option[aria-checked="true"] .gs-type-name {
+  color: var(--t2-accent-strong);
+  font-weight: 700;
+}
+
+/* Hairline Field Rows (Like .wish-field) */
+#gear-studio .gs-line-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .6rem;
+  min-block-size: 3.05rem;
+  padding: .18rem 0;
+  border-top: 1px solid var(--t2-line);
+  font-size: .9rem;
+}
+
+#gear-studio .gs-form-sheet > .gs-line-field:first-child {
+  border-top: 0;
+}
+
+#gear-studio .gs-line-field.is-target-block {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: .05rem;
+  padding-bottom: .38rem;
+}
+
+#gear-studio .gs-line-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .6rem;
+  min-block-size: 2.75rem;
+}
+
+#gear-studio .gs-field-key {
+  flex: none;
+  color: var(--t2-ink-2);
+  font-size: .88rem;
+  font-weight: 580;
+}
+
+#gear-studio .gs-field-static {
+  color: var(--t2-ink);
+  font-size: .92rem;
+  font-weight: 660;
+}
+
+#gear-studio .gs-field-static.is-mint {
+  color: var(--t2-mint-ink);
+}
+
+#gear-studio .gs-line-field input[type="text"] {
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--t2-ink);
+  font: inherit;
+  font-size: .9rem;
+  text-align: end;
+  text-overflow: ellipsis;
+}
+
+#gear-studio .gs-line-field input::placeholder {
+  color: var(--t2-faint);
+}
+
+#gear-studio .gs-line-field input:focus {
+  outline: none;
+}
+
+#gear-studio .gs-inline-yen {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: .15rem;
+  flex: 1;
+  min-inline-size: 0;
+}
+
+#gear-studio .gs-inline-yen i {
+  font-style: normal;
+  color: var(--t2-muted);
+  font-size: .84rem;
+}
+
+#gear-studio .gs-inline-yen input[type="text"] {
+  max-inline-size: 8.5rem;
+}
+
+/* Inline ThemeTwoFieldPicker Trigger (Borderless Right-Aligned Value!) */
+#gear-studio .gs-date-row .t2-picker-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: .24rem;
+  inline-size: auto;
+  min-inline-size: 2.75rem;
+  min-block-size: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--t2-r-sm);
+  background: transparent;
+  box-shadow: none;
+  color: var(--t2-ink);
+  font: inherit;
+  font-size: .9rem;
+  font-weight: 580;
+}
+
+#gear-studio .gs-date-row .t2-picker-chevron {
+  inline-size: .88rem;
+  block-size: .88rem;
+  color: var(--t2-muted);
+}
+
+/* Sleek Inline Segmented Toggle (Like .wish-mode, 29px visual height) */
+#gear-studio .gs-seg-inline {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 .14rem;
+}
+
+#gear-studio .gs-seg-inline::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: .46rem 0;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-track);
+}
+
+#gear-studio .gs-seg-inline button {
+  position: relative;
+  isolation: isolate;
+  min-inline-size: 2.75rem;
+  min-block-size: 2.75rem;
+  padding: 0 .7rem;
+  color: var(--t2-ink-2);
+  font-size: .78rem;
+  font-weight: 580;
+  white-space: nowrap;
+}
+
+#gear-studio .gs-seg-inline button[aria-checked="true"] {
+  color: var(--t2-accent-strong);
+  font-weight: 700;
+}
+
+#gear-studio .gs-seg-inline button[aria-checked="true"]::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: .56rem 0;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-surface);
+  box-shadow: var(--t2-shadow-soft);
+}
+
+/* Petite Quick Preset Tags (Like .quick-tag-chip in #manual, 25px visual height) */
+#gear-studio .gs-mini-tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: .32rem;
+  margin-block: -.3rem -.22rem;
+}
+
+#gear-studio .gs-mini-tags.is-retire-presets,
+#gear-studio .gs-mini-tags.is-thresholds {
+  justify-content: flex-start;
+  margin-block: -.32rem;
+}
+
+#gear-studio .gs-mini-tag {
+  position: relative;
+  isolation: isolate;
+  min-inline-size: 2.75rem;
+  min-block-size: 2.75rem;
+  padding: 0 .58rem;
+  color: var(--t2-ink-2);
+  font-size: .74rem;
+  font-weight: 580;
+  white-space: nowrap;
+}
+
+#gear-studio .gs-mini-tag::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: .58rem 0;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-well);
+}
+
+#gear-studio .gs-mini-tag[aria-pressed="true"] {
+  color: var(--t2-accent-deep);
+  font-weight: 700;
+}
+
+#gear-studio .gs-mini-tag[aria-pressed="true"]::before {
+  background: var(--t2-accent-soft);
+  border: 1px solid var(--t2-accent-border);
+}
+
+/* Petite Inline Stepper (28px visual circles, 44px hit box) */
+#gear-studio .gs-mini-stepper {
+  display: inline-flex;
+  align-items: center;
+}
+
+#gear-studio .gs-mini-stepper button {
+  position: relative;
+  isolation: isolate;
+  display: inline-grid;
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  padding: 0;
+  color: var(--t2-ink-2);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+#gear-studio .gs-mini-stepper button::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: .5rem;
+  border-radius: 50%;
+  background: var(--t2-well);
+}
+
+#gear-studio .gs-mini-stepper button:active::before {
+  background: var(--t2-well-hover);
+}
+
+#gear-studio .gs-mini-stepper input {
+  inline-size: 2.4rem;
+  min-block-size: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--t2-ink);
+  font: inherit;
+  font-size: .92rem;
+  font-weight: 720;
+  text-align: center;
+}
+
+/* Native Theme-2 Switch Row (Like .manual-reimburse-toggle) */
+#gear-studio .gs-switch-row {
+  inline-size: 100%;
+  padding-block: .52rem;
+  text-align: start;
+}
+
+#gear-studio .gs-switch-row:disabled {
+  opacity: .56;
+}
+
+#gear-studio .gs-switch-copy {
+  display: grid;
+  gap: .1rem;
+  min-inline-size: 0;
+}
+
+#gear-studio .gs-switch-copy small {
+  color: var(--t2-muted);
+  font-size: .72rem;
+  line-height: 1.35;
+}
+
+#gear-studio .gs-switch-track {
+  flex: none;
+  display: flex;
+  align-items: center;
+  inline-size: 2.55rem;
+  block-size: 1.44rem;
+  padding: .15rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-track);
+}
+
+#gear-studio .gs-switch-track::after {
+  content: "";
+  inline-size: 1.14rem;
+  block-size: 1.14rem;
+  border-radius: 50%;
+  background: var(--t2-surface);
+  box-shadow: var(--t2-shadow-soft);
+}
+
+#gear-studio .gs-switch-row[aria-checked="true"] .gs-switch-track {
+  justify-content: flex-end;
+  background: var(--t2-cta);
+}
+
+/* Delicate Centered Forecast Pill (Like .wish-forecast) */
+#gear-studio .gs-forecast-pill {
+  justify-self: center;
+  max-inline-size: 100%;
+  padding: .28rem .88rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-accent-soft);
+  color: var(--t2-accent-strong);
+  font-size: .78rem;
+  font-weight: 600;
+  line-height: 1.38;
+  text-align: center;
+}
+
+#gear-studio .gs-form-error {
+  justify-self: center;
+  padding: .35rem .82rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-danger-soft);
+  color: var(--t2-danger-ink);
+  font-size: .78rem;
+  font-weight: 640;
+  text-align: center;
+}
+
+#gear-studio .gs-submit-wrap {
+  display: flex;
+  justify-content: center;
+  margin-top: .12rem;
+}
+
+/* ---------- View 4: Bill Picker Monthly Sheets ---------- */
+#gear-studio .gs-picker-top {
+  display: grid;
+  gap: .48rem;
+}
+
+#gear-studio .gs-search-pill {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .4rem;
+  min-block-size: 2.75rem;
+  padding: 0 .25rem 0 .85rem;
+  border: 1px solid var(--t2-glass-border);
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-surface);
+  box-shadow: var(--t2-shadow-soft);
+}
+
+#gear-studio .gs-search-pill:focus-within {
+  border-color: var(--t2-accent);
+  box-shadow: var(--t2-focus-ring);
+}
+
+#gear-studio .gs-search-pill .budget-icon {
+  inline-size: .98rem;
+  block-size: .98rem;
+  color: var(--t2-muted);
+}
+
+#gear-studio .gs-search-pill input {
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--t2-ink);
+  font: inherit;
+  font-size: .88rem;
+}
+
+#gear-studio .gs-bill-groups {
+  display: grid;
+  gap: .65rem;
+}
+
+#gear-studio .gs-month-group {
+  display: grid;
+  gap: .28rem;
+}
+
+#gear-studio .gs-month-label {
+  padding-inline: .32rem;
+  color: var(--t2-muted);
+  font-size: .78rem;
+  font-weight: 660;
+}
+
+#gear-studio .gs-bill-sheet {
+  padding: 0 clamp(.72rem, 3.2vw, .95rem);
+}
+
+#gear-studio .gs-bill-line {
+  display: flex;
+  align-items: center;
+  gap: .62rem;
+  inline-size: 100%;
+  min-block-size: 3.55rem;
+  padding: .48rem 0;
+  text-align: start;
+}
+
+#gear-studio .gs-bill-line + .gs-bill-line {
+  border-top: 1px solid var(--t2-line);
+}
+
+#gear-studio .gs-bill-art {
+  flex: none;
+  inline-size: 2.4rem;
+  block-size: 2.4rem;
+  display: grid;
+  place-items: center;
+}
+
+#gear-studio .gs-bill-art img {
+  inline-size: 100%;
+  block-size: 100%;
+  border-radius: 50%;
+  object-fit: contain;
+}
+
+#gear-studio .gs-bill-info {
+  display: grid;
+  gap: .1rem;
+  min-inline-size: 0;
+  flex: 1;
+}
+
+#gear-studio .gs-bill-info strong {
+  color: var(--t2-ink);
+  font-size: .9rem;
+  font-weight: 680;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#gear-studio .gs-bill-info small {
+  color: var(--t2-muted);
+  font-size: .72rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#gear-studio .gs-bill-price {
+  flex: none;
+  color: var(--t2-ink);
+  font-size: .92rem;
+  font-weight: 740;
+  white-space: nowrap;
+}
+
+/* ---------- Motion & Narrow Viewport (<= 355px / 320px) ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  #gear-studio .gs-head-action::before,
+  #gear-studio .gs-pill-cta::before,
+  #gear-studio .gs-pill-soft::before,
+  #gear-studio .gs-mini-checkin::before,
+  #gear-studio .gs-shelf-icon,
+  #gear-studio .gs-type-art {
+    transition: transform 140ms cubic-bezier(.2, .8, .2, 1);
+  }
+
+  #gear-studio .gs-head-action:active::before,
+  #gear-studio .gs-pill-cta:active::before,
+  #gear-studio .gs-pill-soft:active::before,
+  #gear-studio .gs-mini-checkin:active::before,
+  #gear-studio .gs-shelf-item:active .gs-shelf-icon,
+  #gear-studio .gs-type-option:active .gs-type-art {
+    transform: scale(.95);
+  }
+}
+
+@media (max-width: 355px) {
+  #gear-studio .gs-summary-col {
+    padding-inline: .34rem;
+  }
+
+  #gear-studio .gs-m-val {
+    font-size: .98rem;
+  }
+
+  #gear-studio .gs-tabs {
+    gap: .28rem;
+  }
+
+  #gear-studio .gs-tabs button {
+    min-inline-size: 2.35rem;
+    padding-inline: .22rem;
+    font-size: .77rem;
+  }
+
+  #gear-studio .gs-picker-shelf {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  #gear-studio .gs-item-open {
+    grid-template-columns: 2.35rem minmax(0, 1fr);
+    gap: .45rem;
+  }
+
+  #gear-studio .gs-row-icon {
+    inline-size: 2.35rem;
+    block-size: 2.35rem;
+  }
+
+  #gear-studio .gs-detail-actions {
+    grid-template-columns: 1fr;
+  }
+
+  #gear-studio .gs-detail-head {
+    grid-template-columns: 3.15rem minmax(0, 1fr);
+  }
+
+  #gear-studio .gs-diploma-pill {
+    grid-column: 2 / -1;
+    justify-self: start;
+  }
+}
+
+.large-text #gear-studio .gs-detail-head {
+  grid-template-columns: 3.15rem minmax(0, 1fr);
+}
+
+.large-text #gear-studio .gs-diploma-pill {
+  grid-column: 2 / -1;
+  justify-self: start;
+}

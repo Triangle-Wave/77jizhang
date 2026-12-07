@@ -40,5 +40,13 @@ class NextGenGrowthSuiteTest {
         assertEquals("工资", salary.categoryHint)
         assertFalse(salary.reimbursePending)
         assertNotNull(salary.merchant)
+
+        val spokenBatch = SmartQuickEntryParser.parseBatch("昨天晚饭火锅二百三十八块五，地铁四块")
+        assertEquals(2, spokenBatch.size)
+        assertEquals(23_850L, spokenBatch[0].amountCents)
+        assertEquals("晚饭火锅", spokenBatch[0].merchant)
+        assertNotNull(spokenBatch[0].occurredAt)
+        assertEquals(400L, spokenBatch[1].amountCents)
+        assertEquals(spokenBatch[0].occurredAt?.let { it > 0L }, true)
     }
 }

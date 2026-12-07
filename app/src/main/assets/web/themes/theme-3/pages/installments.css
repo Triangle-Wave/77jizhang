@@ -1,0 +1,1505 @@
+/* installments.css: Theme-2 ("奶油蜜桃软糖风") Installment Amortization module (#installments).
+   Follows authentic 77记账 editorial language (top 3-col summary panel, unified white sheets,
+   hairline dividers, canvas amount stage, petite visual buttons with invisible 44px touch targets).
+   Strictly consumes --t2-* tokens. Android 11 WebView compatible. */
+
+.native-app #installments {
+  --ia-gutter: clamp(.72rem, 3.4vw, 1.15rem);
+  margin-inline: auto;
+  padding: 0 var(--ia-gutter) max(1.6rem, env(safe-area-inset-bottom));
+  background: var(--t2-canvas);
+  color: var(--t2-ink);
+  font-family: var(--t2-font-sans);
+  font-variant-numeric: tabular-nums;
+  overscroll-behavior-y: contain;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#installments [hidden] {
+  display: none !important;
+}
+
+body.view-installments > .toast {
+  pointer-events: none;
+}
+
+#installments h1,
+#installments h2,
+#installments p,
+#installments dl,
+#installments dd,
+#installments ol {
+  margin: 0;
+}
+
+#installments button {
+  box-sizing: border-box;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  touch-action: manipulation;
+}
+
+#installments button:focus-visible,
+#installments input:focus-visible {
+  outline: 2px solid var(--t2-accent);
+  outline-offset: 2px;
+}
+
+/* ---------- Sticky Header ---------- */
+#installments .ia-header {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  display: grid;
+  grid-template-columns: minmax(2.75rem, 1fr) auto minmax(2.75rem, 1fr);
+  align-items: center;
+  gap: .3rem;
+  min-block-size: 3.1rem;
+  margin: 0 calc(0px - var(--ia-gutter)) .28rem;
+  padding: calc(var(--home-status-inset, 0px) + .16rem) var(--ia-gutter) .32rem;
+  background:
+    radial-gradient(ellipse 92% 24rem at 100% 0%, var(--t2-canvas-glow-peach), transparent 52%),
+    radial-gradient(ellipse 88% 22rem at 0% 0%, var(--t2-canvas-glow-cream), transparent 50%),
+    var(--t2-canvas-base);
+}
+
+#installments .ia-back {
+  display: inline-grid;
+  place-items: center;
+  justify-self: start;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  margin-inline-start: -.48rem;
+  padding: 0;
+  border-radius: var(--t2-r-pill);
+  color: var(--t2-ink);
+}
+
+#installments .ia-back .budget-icon {
+  inline-size: 1.08rem;
+  block-size: 1.08rem;
+  transform: rotate(180deg);
+}
+
+#installments .ia-back:active {
+  background: var(--t2-well);
+}
+
+#inst-title {
+  color: var(--t2-ink);
+  font-size: 1.08rem;
+  font-weight: 760;
+  letter-spacing: -.01em;
+  line-height: 1.25;
+  text-align: center;
+  white-space: nowrap;
+}
+
+#inst-title:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* Petite Header Action (30px visual pill or clean text link, 44px hit box) */
+#installments .ia-head-action {
+  position: relative;
+  isolation: isolate;
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 2.75rem;
+  min-block-size: 2.75rem;
+  padding: 0 .74rem;
+  border-radius: var(--t2-r-pill);
+  font-size: .8rem;
+  font-weight: 680;
+  white-space: nowrap;
+}
+
+#installments .ia-head-action[data-style="pill"] {
+  color: var(--t2-surface);
+}
+
+#installments .ia-head-action[data-style="pill"]::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: .44rem 0;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-cta);
+  box-shadow: var(--t2-cta-shadow-sm);
+}
+
+#installments .ia-head-action[data-style="pill"]:active::before {
+  background: var(--t2-cta-press);
+}
+
+#installments .ia-head-action[data-style="text"] {
+  margin-inline-end: -.35rem;
+  padding-inline: .45rem;
+  color: var(--t2-accent-strong);
+  font-size: .92rem;
+  font-weight: 700;
+}
+
+/* ---------- Error Bar & Body ---------- */
+#installments .ia-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  max-inline-size: 35rem;
+  margin: 0 auto .55rem;
+  padding: .42rem .75rem .42rem .92rem;
+  border-radius: var(--t2-r-md);
+  background: var(--t2-danger-soft);
+  color: var(--t2-danger-ink);
+  font-size: .82rem;
+  font-weight: 600;
+}
+
+#installments .ia-error > span {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+#installments .ia-error button {
+  flex: none;
+  color: var(--t2-danger-ink);
+}
+
+#installments .ia-body {
+  display: grid;
+  gap: .68rem;
+  max-inline-size: 35rem;
+  margin-inline: auto;
+}
+
+/* ---------- Petite Reusable Pills (32-38px visual height + 44px hit box) ---------- */
+#installments .ia-pill-cta,
+#installments .ia-pill-soft {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 2.75rem;
+  min-block-size: 2.75rem;
+  padding: 0 1.05rem;
+  border-radius: var(--t2-r-pill);
+  font-size: .83rem;
+  font-weight: 660;
+  white-space: nowrap;
+}
+
+#installments .ia-pill-cta {
+  color: var(--t2-surface);
+}
+
+#installments .ia-pill-cta::before,
+#installments .ia-pill-soft::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: .34rem 0;
+  border-radius: var(--t2-r-pill);
+}
+
+#installments .ia-pill-cta::before {
+  background: var(--t2-cta);
+  box-shadow: var(--t2-cta-shadow-sm);
+}
+
+#installments .ia-pill-cta:active::before {
+  background: var(--t2-cta-press);
+}
+
+#installments .ia-pill-cta.is-wide {
+  inline-size: 100%;
+  max-inline-size: 17.5rem;
+  font-size: .92rem;
+  font-weight: 700;
+}
+
+#installments .ia-pill-cta.is-wide::before {
+  inset: .2rem 0;
+  box-shadow: var(--t2-cta-shadow);
+}
+
+#installments .ia-pill-soft {
+  color: var(--t2-ink-2);
+}
+
+#installments .ia-pill-soft::before {
+  background: var(--t2-well);
+  border: 1px solid var(--t2-line);
+}
+
+#installments .ia-pill-soft:active::before {
+  background: var(--t2-well-hover);
+}
+
+/* ---------- Top 3-Column Peach Summary Panel (Like Home Monthly Budget & Gear Studio) ---------- */
+#installments .ia-summary-panel {
+  padding: .72rem clamp(.82rem, 3.6vw, 1.05rem) .8rem;
+  border: 1px solid var(--t2-glass-border);
+  border-radius: var(--t2-r-card);
+  background: var(--t2-surface-peach);
+  box-shadow: var(--t2-shadow-card);
+}
+
+#installments .ia-summary-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  padding-bottom: .56rem;
+  border-bottom: 1px solid var(--t2-line);
+}
+
+#installments .ia-summary-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: .16rem .58rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-cta);
+  color: var(--t2-surface);
+  font-size: .73rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+#installments .ia-summary-info {
+  color: var(--t2-ink-2);
+  font-size: .76rem;
+  white-space: nowrap;
+}
+
+#installments .ia-summary-info b {
+  color: var(--t2-accent-deep);
+  font-weight: 740;
+}
+
+#installments .ia-summary-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding-top: .6rem;
+}
+
+#installments .ia-summary-col {
+  display: grid;
+  gap: .14rem;
+  min-inline-size: 0;
+  padding-inline: .55rem;
+}
+
+#installments .ia-summary-col:first-child {
+  padding-inline-start: 0;
+}
+
+#installments .ia-summary-col:last-child {
+  padding-inline-end: 0;
+}
+
+#installments .ia-summary-col + .ia-summary-col {
+  border-inline-start: 1px solid var(--t2-line);
+}
+
+#installments .ia-m-label {
+  color: var(--t2-ink-2);
+  font-size: .74rem;
+  font-weight: 560;
+  line-height: 1.25;
+}
+
+#installments .ia-nowrap {
+  white-space: nowrap;
+}
+
+#installments .ia-m-val {
+  color: var(--t2-ink);
+  font-size: clamp(.98rem, 4.3vw, 1.24rem);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -.02em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#installments .ia-m-val.is-long {
+  font-size: clamp(.86rem, 3.65vw, 1.04rem);
+  letter-spacing: -.03em;
+}
+
+#installments .ia-m-val.is-accent {
+  color: var(--t2-accent);
+}
+
+#installments .ia-m-val.is-mint {
+  color: var(--t2-mint-ink);
+}
+
+#installments .ia-m-sub {
+  color: var(--t2-muted);
+  font-size: .69rem;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- Unified Pure White Deck Sheet ---------- */
+#installments .ia-deck-sheet {
+  border: 1px solid var(--t2-glass-border);
+  border-radius: var(--t2-r-card);
+  background: var(--t2-surface);
+  box-shadow: var(--t2-shadow-card);
+  overflow: hidden;
+}
+
+/* ---------- Empty State Stage ---------- */
+#installments .ia-empty-stage {
+  display: grid;
+  justify-items: center;
+  gap: .36rem;
+  padding: 1.55rem 1rem 1.4rem;
+  background: radial-gradient(circle 8.8rem at 50% 34%, var(--t2-accent-soft), transparent 72%);
+  text-align: center;
+}
+
+#installments .ia-sticker-cluster {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  block-size: 3.9rem;
+  margin-bottom: .2rem;
+}
+
+#installments .ia-cluster-main {
+  position: relative;
+  z-index: 2;
+  inline-size: 3.5rem;
+  block-size: 3.5rem;
+  border-radius: 50%;
+  box-shadow: var(--t2-shadow-soft);
+}
+
+#installments .ia-cluster-side {
+  inline-size: 2.55rem;
+  block-size: 2.55rem;
+  border-radius: 50%;
+  opacity: .94;
+}
+
+#installments .ia-cluster-side.is-left {
+  margin-inline-end: -.58rem;
+  transform: translateY(-.12rem) rotate(-9deg);
+}
+
+#installments .ia-cluster-side.is-right {
+  margin-inline-start: -.58rem;
+  transform: translateY(-.12rem) rotate(9deg);
+}
+
+#installments .ia-solo-sticker {
+  inline-size: 3.2rem;
+  block-size: 3.2rem;
+  margin-bottom: .15rem;
+}
+
+#installments .ia-solo-sticker img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  border-radius: 50%;
+  object-fit: contain;
+}
+
+#installments .ia-empty-stage h2 {
+  color: var(--t2-ink);
+  font-size: 1rem;
+  font-weight: 740;
+  line-height: 1.32;
+}
+
+#installments .ia-empty-stage p {
+  max-inline-size: 19.5rem;
+  color: var(--t2-muted);
+  font-size: .79rem;
+  line-height: 1.48;
+}
+
+#installments .ia-inline-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  margin-top: .25rem;
+}
+
+/* ---------- Underline Tabs & Sheet Bar ---------- */
+#installments .ia-sheet-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .3rem;
+  padding: .12rem clamp(.72rem, 3.2vw, .98rem) 0;
+  border-bottom: 1px solid var(--t2-line);
+}
+
+#installments .ia-tabs {
+  display: flex;
+  align-items: center;
+  gap: clamp(.3rem, 2.2vw, .75rem);
+  min-inline-size: 0;
+}
+
+#installments .ia-tabs button {
+  position: relative;
+  min-inline-size: 2.75rem;
+  min-block-size: 2.75rem;
+  padding: 0 .25rem .14rem;
+  color: var(--t2-muted);
+  font-size: .86rem;
+  font-weight: 580;
+  white-space: nowrap;
+}
+
+#installments .ia-tabs button i {
+  font-style: normal;
+  font-size: .74rem;
+  opacity: .84;
+}
+
+#installments .ia-tabs button[aria-pressed="true"] {
+  color: var(--t2-ink);
+  font-weight: 740;
+}
+
+#installments .ia-tabs button[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  inset-inline: .32rem;
+  bottom: 0;
+  block-size: .16rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-accent);
+}
+
+#installments .ia-sheet-count {
+  color: var(--t2-muted);
+  font-size: .74rem;
+  white-space: nowrap;
+}
+
+#installments .ia-card-filter-chip {
+  padding: .16rem .56rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-accent-soft);
+  color: var(--t2-accent-strong);
+  font-size: .73rem;
+  font-weight: 680;
+  white-space: nowrap;
+}
+
+#installments .ia-tab-empty {
+  display: grid;
+  justify-items: center;
+  gap: .3rem;
+  padding: 1.7rem 1rem 1.5rem;
+  text-align: center;
+}
+
+#installments .ia-tab-empty p {
+  max-inline-size: 18.5rem;
+  color: var(--t2-muted);
+  font-size: .82rem;
+  line-height: 1.5;
+}
+
+#installments .ia-empty-note {
+  color: var(--t2-faint);
+  font-size: .74rem;
+  line-height: 1.45;
+}
+
+/* ---------- Hairline Plan List Rows ---------- */
+#installments .ia-row-list {
+  display: grid;
+}
+
+#installments .ia-plan-row {
+  display: grid;
+  grid-template-columns: 2.65rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .65rem;
+  inline-size: 100%;
+  min-block-size: 4.35rem;
+  padding: .72rem clamp(.72rem, 3.2vw, .98rem);
+  text-align: start;
+}
+
+#installments .ia-plan-row + .ia-plan-row {
+  border-top: 1px solid var(--t2-line);
+}
+
+#installments .ia-plan-row:active {
+  background: var(--t2-surface-soft);
+}
+
+#installments .ia-plan-row.is-ended {
+  opacity: .9;
+}
+
+#installments .ia-icon {
+  inline-size: 2.65rem;
+  block-size: 2.65rem;
+  display: grid;
+  place-items: center;
+}
+
+#installments .ia-icon img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  border-radius: 50%;
+  object-fit: contain;
+}
+
+#installments .ia-plan-copy {
+  display: grid;
+  gap: .24rem;
+  min-inline-size: 0;
+}
+
+#installments .ia-plan-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .16rem .35rem;
+}
+
+#installments .ia-plan-title strong {
+  color: var(--t2-ink);
+  font-size: .95rem;
+  font-weight: 710;
+  line-height: 1.28;
+  overflow-wrap: anywhere;
+}
+
+#installments .ia-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: .1rem .44rem;
+  border-radius: var(--t2-r-pill);
+  font-size: .68rem;
+  font-weight: 640;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+#installments .ia-tag.is-peach {
+  background: var(--t2-peach-bg);
+  color: var(--t2-peach-ink);
+}
+
+#installments .ia-tag.is-mint {
+  background: var(--t2-mint-bg);
+  color: var(--t2-mint-ink);
+}
+
+#installments .ia-tag.is-sky {
+  background: var(--t2-sky-bg);
+  color: var(--t2-sky-ink);
+}
+
+#installments .ia-tag.is-butter {
+  background: var(--t2-butter-bg);
+  color: var(--t2-butter-ink);
+}
+
+#installments .ia-tag.is-neutral {
+  background: var(--t2-well);
+  color: var(--t2-ink-2);
+}
+
+/* Frameless 4px Progress Track */
+#installments .ia-track {
+  display: flex;
+  gap: .12rem;
+  inline-size: 100%;
+  max-inline-size: 13.5rem;
+}
+
+#installments .ia-track i {
+  flex: 1;
+  display: block;
+  block-size: .25rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-track);
+}
+
+#installments .ia-track.is-tall {
+  max-inline-size: none;
+}
+
+#installments .ia-track.is-tall i {
+  block-size: .34rem;
+}
+
+#installments .ia-track .ia-filled {
+  background: var(--t2-cta);
+}
+
+#installments .ia-track .ia-filled.is-mint {
+  background: var(--t2-mint-cta);
+}
+
+#installments .ia-track.ia-continuous {
+  display: block;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-track);
+  overflow: hidden;
+}
+
+#installments .ia-track.ia-continuous i {
+  flex: none;
+}
+
+#installments .ia-row-meta {
+  color: var(--t2-muted);
+  font-size: .73rem;
+  line-height: 1.32;
+  overflow-wrap: anywhere;
+}
+
+#installments .ia-plan-side {
+  display: grid;
+  justify-items: end;
+  gap: .08rem;
+  text-align: end;
+  flex: none;
+}
+
+#installments .ia-side-amount {
+  color: var(--t2-ink);
+  font-size: .98rem;
+  font-weight: 780;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+#installments .ia-side-amount.is-accent {
+  color: var(--t2-accent);
+}
+
+#installments .ia-side-amount.is-muted {
+  color: var(--t2-ink-2);
+}
+
+#installments .ia-side-sub {
+  color: var(--t2-muted);
+  font-size: .7rem;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+/* ---------- View 2: Installment Detail ---------- */
+#installments .ia-detail-card {
+  padding: .98rem clamp(.85rem, 3.8vw, 1.12rem) .94rem;
+}
+
+#installments .ia-detail-head {
+  display: grid;
+  grid-template-columns: 3.1rem minmax(0, 1fr);
+  align-items: center;
+  gap: .68rem;
+}
+
+#installments .ia-detail-icon {
+  inline-size: 3.1rem;
+  block-size: 3.1rem;
+  display: grid;
+  place-items: center;
+}
+
+#installments .ia-detail-icon img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  border-radius: 50%;
+  object-fit: contain;
+}
+
+#installments .ia-detail-title {
+  display: grid;
+  gap: .16rem;
+  min-inline-size: 0;
+}
+
+#installments .ia-detail-name-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .2rem .4rem;
+}
+
+#installments .ia-detail-title h2 {
+  color: var(--t2-ink);
+  font-size: 1.06rem;
+  font-weight: 760;
+  line-height: 1.28;
+  overflow-wrap: anywhere;
+}
+
+#installments .ia-detail-meta {
+  color: var(--t2-muted);
+  font-size: .76rem;
+  line-height: 1.35;
+}
+
+#installments .ia-detail-readout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: .35rem .6rem;
+  margin-top: .86rem;
+}
+
+#installments .ia-detail-figure {
+  display: grid;
+  gap: .12rem;
+}
+
+#installments .ia-detail-big {
+  color: var(--t2-accent);
+  font-size: clamp(1.75rem, 7.8vw, 2.25rem);
+  font-weight: 820;
+  line-height: 1.1;
+  letter-spacing: -.025em;
+}
+
+#installments .ia-detail-big.is-mint {
+  color: var(--t2-mint-ink);
+}
+
+#installments .ia-detail-progress-meta {
+  display: grid;
+  justify-items: end;
+  gap: .08rem;
+  padding-bottom: .1rem;
+  text-align: end;
+}
+
+#installments .ia-detail-progress-meta span {
+  color: var(--t2-ink-2);
+  font-size: .78rem;
+  font-weight: 660;
+}
+
+#installments .ia-detail-progress-meta small {
+  color: var(--t2-muted);
+  font-size: .7rem;
+}
+
+#installments .ia-detail-bar {
+  margin-top: .56rem;
+}
+
+#installments .ia-detail-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: .84rem;
+  padding-top: .72rem;
+  border-top: 1px solid var(--t2-line);
+  text-align: center;
+}
+
+#installments .ia-detail-metrics > div {
+  display: grid;
+  gap: .1rem;
+  padding-inline: .25rem;
+  min-inline-size: 0;
+}
+
+#installments .ia-detail-metrics > div + div {
+  border-inline-start: 1px solid var(--t2-line);
+}
+
+#installments .ia-detail-metrics dt {
+  color: var(--t2-muted);
+  font-size: .74rem;
+}
+
+#installments .ia-detail-metrics dd {
+  color: var(--t2-ink);
+  font-size: .96rem;
+  font-weight: 740;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#installments .ia-detail-metrics small {
+  color: var(--t2-muted);
+  font-size: .68rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Schedule Sheet & Unified Hairline Timeline */
+#installments .ia-schedule-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  padding: .76rem clamp(.85rem, 3.8vw, 1.12rem) .64rem;
+  border-bottom: 1px solid var(--t2-line);
+}
+
+#installments .ia-schedule-head h2 {
+  color: var(--t2-ink);
+  font-size: .94rem;
+  font-weight: 740;
+}
+
+#installments .ia-schedule-head span {
+  color: var(--t2-muted);
+  font-size: .76rem;
+}
+
+#installments .ia-timeline {
+  list-style: none;
+  padding: 0 clamp(.85rem, 3.8vw, 1.12rem);
+}
+
+#installments .ia-period {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .58rem;
+  min-block-size: 3.1rem;
+  padding-block: .52rem;
+}
+
+#installments .ia-period + .ia-period {
+  border-top: 1px solid var(--t2-line);
+}
+
+#installments .ia-period-dot {
+  box-sizing: border-box;
+  position: relative;
+  z-index: 1;
+  justify-self: center;
+  inline-size: .72rem;
+  block-size: .72rem;
+  border-radius: 50%;
+  border: 2px solid var(--t2-faint);
+  background: var(--t2-surface);
+}
+
+#installments .ia-period.is-done .ia-period-dot {
+  border-color: var(--t2-mint-ink);
+  background: var(--t2-mint-bg);
+}
+
+#installments .ia-period.is-current .ia-period-dot {
+  border-color: var(--t2-accent);
+  background: var(--t2-cta);
+  box-shadow: 0 0 0 3px var(--t2-accent-soft-2);
+}
+
+#installments .ia-period:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: calc(.5rem - .5px);
+  top: 50%;
+  bottom: -50%;
+  border-inline-start: 1px solid var(--t2-line-strong);
+}
+
+#installments .ia-period-copy {
+  display: grid;
+  gap: .08rem;
+  min-inline-size: 0;
+}
+
+#installments .ia-period-copy strong {
+  color: var(--t2-ink);
+  font-size: .88rem;
+  font-weight: 660;
+  line-height: 1.25;
+}
+
+#installments .ia-period-sub {
+  display: flex;
+  align-items: center;
+  gap: .3rem;
+  color: var(--t2-muted);
+  font-size: .74rem;
+}
+
+#installments .ia-period-sub small {
+  color: var(--t2-muted);
+  font-size: inherit;
+}
+
+#installments .ia-period-amt {
+  color: var(--t2-ink);
+  font-size: .92rem;
+  font-weight: 720;
+  white-space: nowrap;
+}
+
+#installments .ia-period.is-done .ia-period-copy strong,
+#installments .ia-period.is-done .ia-period-amt {
+  color: var(--t2-ink-2);
+}
+
+#installments .ia-period.is-current .ia-period-copy strong,
+#installments .ia-period.is-current .ia-period-amt {
+  color: var(--t2-accent);
+  font-weight: 780;
+}
+
+/* ---------- View 3: Edit Installment Plan (Canvas Stage + Single Hairline Form) ---------- */
+#installments .ia-editor-form {
+  display: grid;
+  gap: .6rem;
+}
+
+#installments .ia-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .75rem;
+  padding: .3rem .3rem .4rem;
+}
+
+#installments .ia-stage-figure {
+  display: grid;
+  gap: .16rem;
+  min-inline-size: 0;
+}
+
+#installments .ia-stage-label {
+  color: var(--t2-ink-2);
+  font-size: .78rem;
+  font-weight: 560;
+  line-height: 1.32;
+}
+
+#installments .ia-stage-amount {
+  display: flex;
+  align-items: baseline;
+  gap: .16rem;
+  color: var(--t2-ink);
+  font-size: clamp(1.95rem, 8.8vw, 2.45rem);
+  font-weight: 780;
+  line-height: 1.14;
+}
+
+#installments .ia-stage-amount > span {
+  flex: none;
+  color: var(--t2-accent);
+  font-size: .6em;
+  font-weight: 740;
+}
+
+#installments .ia-stage-merchant {
+  color: var(--t2-ink-2);
+  font-size: .82rem;
+  font-weight: 640;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#installments .ia-stage-badge {
+  display: grid;
+  justify-items: center;
+  gap: .2rem;
+  max-inline-size: 5.5rem;
+  text-align: center;
+}
+
+#installments .ia-stage-badge img {
+  inline-size: 3.15rem;
+  block-size: 3.15rem;
+  border-radius: 50%;
+  object-fit: contain;
+}
+
+#installments .ia-stage-badge span {
+  max-inline-size: 100%;
+  color: var(--t2-ink-2);
+  font-size: .73rem;
+  font-weight: 580;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#installments .ia-form-sheet {
+  padding: 0 clamp(.78rem, 3.6vw, 1.1rem);
+}
+
+#installments .ia-line-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .6rem;
+  min-block-size: 3.1rem;
+  padding: .18rem 0;
+  border-top: 1px solid var(--t2-line);
+  font-size: .9rem;
+}
+
+#installments .ia-form-sheet > .ia-line-field:first-child {
+  border-top: 0;
+}
+
+#installments .ia-line-field.is-periods-block {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: .06rem;
+  padding-bottom: .4rem;
+}
+
+#installments .ia-line-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .6rem;
+  min-block-size: 2.75rem;
+}
+
+#installments .ia-field-key {
+  flex: none;
+  color: var(--t2-ink-2);
+  font-size: .88rem;
+  font-weight: 580;
+}
+
+#installments .ia-inline-unit,
+#installments .ia-inline-yen {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: .2rem;
+  flex: 1;
+  min-inline-size: 0;
+}
+
+#installments .ia-inline-unit i,
+#installments .ia-inline-yen i {
+  font-style: normal;
+  color: var(--t2-muted);
+  font-size: .85rem;
+}
+
+#installments .ia-line-field input[type="number"],
+#installments .ia-line-field input[type="text"] {
+  inline-size: auto;
+  min-inline-size: 2.2rem;
+  max-inline-size: 8.5rem;
+  min-block-size: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--t2-ink);
+  caret-color: var(--t2-accent);
+  font: inherit;
+  font-size: .95rem;
+  font-weight: 700;
+  text-align: end;
+}
+
+#installments .ia-line-field input[type="number"]::-webkit-inner-spin-button,
+#installments .ia-line-field input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+#installments .ia-line-field input::placeholder {
+  color: var(--t2-faint);
+  font-weight: 500;
+}
+
+#installments .ia-line-field input:focus {
+  outline: none;
+}
+
+#installments .ia-select-row .t2-picker-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: .26rem;
+  inline-size: auto;
+  max-inline-size: 62%;
+  min-block-size: 2.4rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--t2-ink);
+  font-size: .88rem;
+  font-weight: 660;
+}
+
+#installments .ia-select-row .t2-picker-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#installments .ia-select-row .t2-picker-chevron {
+  flex: none;
+  inline-size: .88rem;
+  block-size: .88rem;
+  color: var(--t2-muted);
+}
+
+/* Petite Quick Period Chips (25px visual height, 44px hit box) */
+#installments .ia-mini-tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: .34rem;
+  margin-block: -.3rem -.22rem;
+}
+
+#installments .ia-mini-tag {
+  position: relative;
+  isolation: isolate;
+  min-inline-size: 2.75rem;
+  min-block-size: 2.75rem;
+  padding: 0 .62rem;
+  color: var(--t2-ink-2);
+  font-size: .74rem;
+  font-weight: 580;
+  white-space: nowrap;
+}
+
+#installments .ia-mini-tag::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: .58rem 0;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-well);
+}
+
+#installments .ia-mini-tag[aria-pressed="true"] {
+  color: var(--t2-accent-deep);
+  font-weight: 700;
+}
+
+#installments .ia-mini-tag[aria-pressed="true"]::before {
+  background: var(--t2-accent-soft);
+  border: 1px solid var(--t2-accent-border);
+}
+
+/* Theme-2 Pill Toggle Switch */
+#installments .ia-switch-row {
+  position: relative;
+  inline-size: 100%;
+  padding-block: .52rem;
+  cursor: pointer;
+}
+
+#installments .ia-switch-copy {
+  display: grid;
+  gap: .1rem;
+  min-inline-size: 0;
+}
+
+#installments .ia-switch-copy small {
+  color: var(--t2-muted);
+  font-size: .72rem;
+  line-height: 1.35;
+}
+
+#installments .ia-switch-copy small.is-butter-note {
+  color: var(--t2-butter-ink);
+}
+
+#installments .ia-sr-only {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+#installments .ia-switch-track {
+  flex: none;
+  display: flex;
+  align-items: center;
+  inline-size: 2.55rem;
+  block-size: 1.44rem;
+  padding: .15rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-track);
+}
+
+#installments .ia-switch-track::after {
+  content: "";
+  inline-size: 1.14rem;
+  block-size: 1.14rem;
+  border-radius: 50%;
+  background: var(--t2-surface);
+  box-shadow: var(--t2-shadow-soft);
+}
+
+#installments .ia-sr-only:checked + .ia-switch-track {
+  justify-content: flex-end;
+  background: var(--t2-cta);
+}
+
+#installments .ia-sr-only:focus-visible + .ia-switch-track {
+  outline: 2px solid var(--t2-accent);
+  outline-offset: 2px;
+}
+
+/* Live Forecast Pill & Form Actions */
+#installments .ia-forecast-pill {
+  justify-self: center;
+  max-inline-size: 100%;
+  padding: .28rem .88rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-accent-soft);
+  color: var(--t2-accent-strong);
+  font-size: .78rem;
+  font-weight: 600;
+  line-height: 1.38;
+  text-align: center;
+}
+
+#installments .ia-forecast-pill.is-error {
+  background: var(--t2-danger-soft);
+  color: var(--t2-danger-ink);
+}
+
+#installments .ia-submit-wrap {
+  display: flex;
+  justify-content: center;
+  margin-top: .1rem;
+}
+
+#installments .ia-danger-wrap {
+  display: flex;
+  justify-content: center;
+  margin-top: -.15rem;
+}
+
+#installments .ia-danger-link {
+  min-inline-size: 2.75rem;
+  min-block-size: 2.75rem;
+  padding: 0 .65rem;
+  color: var(--t2-danger-ink);
+  font-size: .82rem;
+  font-weight: 620;
+}
+
+/* ---------- View 4: Pick Source Bill ---------- */
+#installments .ia-picker-top {
+  display: grid;
+}
+
+#installments .ia-search-pill {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .42rem;
+  min-block-size: 2.75rem;
+  padding: 0 .25rem 0 .88rem;
+  border: 1px solid var(--t2-glass-border);
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-surface);
+  box-shadow: var(--t2-shadow-soft);
+}
+
+#installments .ia-search-pill:focus-within {
+  border-color: var(--t2-accent);
+  box-shadow: var(--t2-focus-ring);
+}
+
+#installments .ia-search-pill .budget-icon {
+  inline-size: .98rem;
+  block-size: .98rem;
+  color: var(--t2-muted);
+}
+
+#installments .ia-search-pill input {
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--t2-ink);
+  font: inherit;
+  font-size: .88rem;
+}
+
+#installments .ia-search-pill input:focus {
+  outline: none;
+}
+
+#installments .ia-search-pill input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+}
+
+#installments .ia-clear-btn {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  padding: 0;
+  color: var(--t2-muted);
+  font-size: 1.05rem;
+}
+
+#installments .ia-bill-groups {
+  display: grid;
+  gap: .65rem;
+}
+
+#installments .ia-month-group {
+  display: grid;
+  gap: .28rem;
+}
+
+#installments .ia-month-label {
+  padding-inline: .32rem;
+  color: var(--t2-muted);
+  font-size: .78rem;
+  font-weight: 660;
+}
+
+#installments .ia-bill-sheet {
+  padding: 0 clamp(.72rem, 3.2vw, .95rem);
+}
+
+#installments .ia-bill-row {
+  display: flex;
+  align-items: center;
+  gap: .62rem;
+  inline-size: 100%;
+  min-block-size: 3.6rem;
+  padding: .5rem 0;
+  text-align: start;
+}
+
+#installments .ia-bill-row + .ia-bill-row {
+  border-top: 1px solid var(--t2-line);
+}
+
+#installments .ia-bill-art {
+  flex: none;
+  inline-size: 2.45rem;
+  block-size: 2.45rem;
+  display: grid;
+  place-items: center;
+}
+
+#installments .ia-bill-art img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  border-radius: 50%;
+  object-fit: contain;
+}
+
+#installments .ia-bill-info {
+  display: grid;
+  gap: .1rem;
+  min-inline-size: 0;
+  flex: 1;
+}
+
+#installments .ia-bill-info strong {
+  color: var(--t2-ink);
+  font-size: .9rem;
+  font-weight: 680;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#installments .ia-bill-info small {
+  color: var(--t2-muted);
+  font-size: .72rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#installments .ia-bill-price {
+  flex: none;
+  color: var(--t2-ink);
+  font-size: .94rem;
+  font-weight: 740;
+  white-space: nowrap;
+}
+
+/* ---------- Motion & Narrow Viewport (<= 355px / 320px) ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  #installments .ia-head-action::before,
+  #installments .ia-pill-cta::before,
+  #installments .ia-pill-soft::before,
+  #installments .ia-mini-tag::before {
+    transition: transform 140ms cubic-bezier(.2, .8, .2, 1);
+  }
+
+  #installments .ia-head-action:active::before,
+  #installments .ia-pill-cta:active::before,
+  #installments .ia-pill-soft:active::before,
+  #installments .ia-mini-tag:active::before {
+    transform: scale(.95);
+  }
+}
+
+@media (max-width: 355px) {
+  #installments .ia-summary-col {
+    padding-inline: .3rem;
+  }
+
+  #installments .ia-m-val {
+    font-size: .92rem;
+  }
+
+  #installments .ia-m-val.is-long {
+    font-size: .8rem;
+  }
+
+  #installments .ia-plan-row {
+    grid-template-columns: 2.35rem minmax(0, 1fr) auto;
+    gap: .48rem;
+  }
+
+  #installments .ia-icon {
+    inline-size: 2.35rem;
+    block-size: 2.35rem;
+  }
+
+  #installments .ia-side-amount {
+    font-size: .9rem;
+  }
+
+  #installments .ia-detail-metrics dd {
+    font-size: .88rem;
+  }
+}

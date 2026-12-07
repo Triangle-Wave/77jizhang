@@ -1,0 +1,1272 @@
+/* invite-hub.css: Theme-2 ("奶油蜜桃软糖风") Unified Invite & VIP Pass Hub (#invite-hub).
+   Covers 77INV friend VIP referral, 77BOOK shared ledger passcode & my pass wallet,
+   and 77VIP membership activation code.
+   Strictly consumes --t2-* tokens; Android 11 WebView compatible (no :has, color-mix, @layer, nesting). */
+
+.native-app #invite-hub {
+  --ih-gutter: clamp(.92rem, 4.5vw, 1.2rem);
+  display: none;
+  box-sizing: border-box;
+  min-block-size: 100%;
+  padding: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  background: var(--t2-canvas);
+  color: var(--t2-ink);
+  font-family: var(--t2-font-sans);
+  font-variant-numeric: tabular-nums;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.native-app #invite-hub.mobile-active {
+  display: flex;
+  flex-direction: column;
+}
+
+#invite-hub [hidden] {
+  display: none !important;
+}
+
+#invite-hub h1,
+#invite-hub h2,
+#invite-hub h3,
+#invite-hub p {
+  margin: 0;
+}
+
+#invite-hub button {
+  position: relative;
+  box-sizing: border-box;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#invite-hub svg.ih-ico {
+  inline-size: .88rem;
+  block-size: .88rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+
+#invite-hub svg.ih-ico-xs {
+  inline-size: .76rem;
+  block-size: .76rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+
+/* ---------- 1. Sticky Edge-Chrome Top Bar ---------- */
+#invite-hub .ih-header {
+  position: sticky;
+  top: 0;
+  z-index: 8;
+  flex: none;
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr) 5.5rem;
+  align-items: center;
+  gap: .35rem;
+  min-block-size: 2.8rem;
+  padding: calc(var(--home-status-inset, 0px) + .24rem) var(--ih-gutter) .26rem;
+  background: var(--t2-canvas-base);
+}
+
+#invite-hub .ih-back-btn {
+  justify-self: start;
+  display: inline-grid;
+  place-items: center;
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  border: 1px solid var(--t2-glass-border);
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-glass);
+  box-shadow: var(--t2-shadow-pill);
+  color: var(--t2-ink);
+}
+
+#invite-hub .ih-back-btn::after {
+  content: "";
+  position: absolute;
+  inset: -.35rem;
+}
+
+#invite-hub .ih-back-btn .budget-icon {
+  inline-size: 1.02rem;
+  block-size: 1.02rem;
+}
+
+#invite-hub .ih-header h1 {
+  color: var(--t2-ink);
+  font-size: clamp(1.04rem, 4.6vw, 1.12rem);
+  font-weight: 760;
+  letter-spacing: -.01em;
+  line-height: 1.25;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#invite-hub .ih-head-pill {
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .18rem;
+  min-block-size: 1.82rem;
+  padding: 0 .66rem;
+  border: 1px solid var(--t2-glass-border);
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-glass);
+  box-shadow: var(--t2-shadow-soft);
+  color: var(--t2-ink-2);
+  font-size: .74rem;
+  font-weight: 640;
+  white-space: nowrap;
+}
+
+#invite-hub .ih-head-pill::after {
+  content: "";
+  position: absolute;
+  inset: -.45rem -.2rem;
+}
+
+/* ---------- 2. Scene Segmented Switcher ---------- */
+#invite-hub .ih-seg-wrap {
+  flex: none;
+  padding: .24rem var(--ih-gutter) .62rem;
+}
+
+#invite-hub .ih-seg {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: .2rem;
+  padding: .2rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-track);
+}
+
+#invite-hub .ih-seg-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .32rem;
+  min-block-size: 2.05rem;
+  padding: 0 .5rem;
+  border-radius: var(--t2-r-pill);
+  color: var(--t2-muted);
+  font-size: .82rem;
+  font-weight: 580;
+  white-space: nowrap;
+}
+
+#invite-hub .ih-seg-btn[aria-selected="true"] {
+  background: var(--t2-surface);
+  box-shadow: var(--t2-shadow-soft);
+  color: var(--t2-accent-strong);
+  font-weight: 720;
+}
+
+#invite-hub .ih-seg-dot {
+  inline-size: .32rem;
+  block-size: .32rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-accent);
+}
+
+/* ---------- 3. Main Body Container ---------- */
+#invite-hub .ih-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: .84rem;
+  max-inline-size: 28rem;
+  inline-size: 100%;
+  box-sizing: border-box;
+  margin-inline: auto;
+  padding: .08rem var(--ih-gutter) calc(1.25rem + env(safe-area-inset-bottom, 0px));
+}
+
+/* ---------- 4. Hero Stage: Dual-Stub Perforated Ticket Pass ---------- */
+#invite-hub .ih-ticket {
+  border: 1px solid var(--t2-glass-border);
+  border-radius: var(--t2-r-card);
+  background: var(--t2-surface);
+  box-shadow: var(--t2-shadow-card);
+  overflow: hidden;
+}
+
+#invite-hub .ih-ticket-upper {
+  padding: .94rem 1rem .82rem;
+  background: var(--t2-surface-peach);
+}
+
+#invite-hub .ih-ticket-upper.is-book {
+  background: linear-gradient(128deg, var(--t2-mint-soft) 0%, var(--t2-peach-tint) 56%, var(--t2-accent-soft) 100%);
+}
+
+#invite-hub .ih-ticket-upper.is-champagne {
+  background: linear-gradient(128deg, var(--t2-butter-soft) 0%, var(--t2-peach-tint) 56%, var(--t2-accent-soft) 100%);
+}
+
+#invite-hub .ih-upper-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 5.15rem;
+  align-items: center;
+  gap: .5rem;
+}
+
+#invite-hub .ih-upper-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: .32rem;
+  min-inline-size: 0;
+}
+
+#invite-hub .ih-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: .26rem;
+  min-block-size: 1.38rem;
+  padding: 0 .56rem;
+  border-radius: var(--t2-r-pill);
+  font-size: .69rem;
+  font-weight: 680;
+  line-height: 1.2;
+}
+
+#invite-hub .ih-eyebrow.is-butter {
+  background: var(--t2-butter-bg);
+  color: var(--t2-butter-ink);
+}
+
+#invite-hub .ih-eyebrow.is-mint {
+  background: var(--t2-mint-bg);
+  color: var(--t2-mint-ink);
+}
+
+#invite-hub .ih-eyebrow.is-peach {
+  background: var(--t2-peach-bg);
+  color: var(--t2-peach-ink);
+}
+
+#invite-hub .ih-upper-title {
+  color: var(--t2-ink);
+  font-size: clamp(1.02rem, 4.5vw, 1.12rem);
+  font-weight: 780;
+  line-height: 1.26;
+  letter-spacing: -.01em;
+}
+
+#invite-hub .ih-upper-stat {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .2rem .36rem;
+  color: var(--t2-ink-2);
+  font-size: .76rem;
+  line-height: 1.35;
+}
+
+#invite-hub .ih-upper-stat b {
+  color: var(--t2-accent-strong);
+  font-weight: 750;
+}
+
+#invite-hub .ih-stat-sep {
+  color: var(--t2-faint);
+}
+
+#invite-hub .ih-clay-art {
+  justify-self: end;
+  inline-size: 5.15rem;
+  block-size: 5.15rem;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 14px rgba(19, 46, 53, .16));
+  pointer-events: none;
+  user-select: none;
+}
+
+/* My Code Strip inside Upper Stage */
+#invite-hub .ih-my-code-box {
+  margin-block-start: .64rem;
+  padding: .5rem .52rem .5rem .76rem;
+  border: 1px solid var(--t2-glass-border);
+  border-radius: .94rem;
+  background: var(--t2-glass);
+  box-shadow: var(--t2-shadow-soft);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .48rem;
+}
+
+#invite-hub .ih-code-meta {
+  display: flex;
+  flex-direction: column;
+  gap: .08rem;
+  min-inline-size: 0;
+}
+
+#invite-hub .ih-code-caption {
+  color: var(--t2-muted);
+  font-size: .67rem;
+  font-weight: 560;
+}
+
+#invite-hub .ih-code-val {
+  color: var(--t2-ink);
+  font-size: .96rem;
+  font-weight: 780;
+  letter-spacing: .04em;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+#invite-hub .ih-code-val.is-muted {
+  color: var(--t2-ink-2);
+  font-size: .8rem;
+  font-weight: 620;
+  letter-spacing: 0;
+}
+
+#invite-hub .ih-code-actions {
+  display: flex;
+  align-items: center;
+  gap: .36rem;
+  flex-shrink: 0;
+}
+
+#invite-hub .ih-btn-well {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 1.9rem;
+  padding: 0 .64rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-well);
+  color: var(--t2-ink-2);
+  font-size: .75rem;
+  font-weight: 640;
+  white-space: nowrap;
+}
+
+#invite-hub .ih-btn-well::after {
+  content: "";
+  position: absolute;
+  inset: -.38rem -.12rem;
+}
+
+#invite-hub .ih-btn-jelly {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .24rem;
+  min-block-size: 1.92rem;
+  padding: 0 .76rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-cta);
+  box-shadow: var(--t2-cta-shadow-sm);
+  color: var(--t2-surface);
+  font-size: .75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+#invite-hub .ih-btn-jelly::after {
+  content: "";
+  position: absolute;
+  inset: -.38rem -.12rem;
+}
+
+/* 5-Seat Strip inside Shared Book Upper Stage */
+#invite-hub .ih-seat-strip {
+  margin-block-start: .62rem;
+  padding: .46rem .7rem;
+  border: 1px solid var(--t2-glass-border);
+  border-radius: .88rem;
+  background: var(--t2-glass);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+}
+
+#invite-hub .ih-seat-avatars {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+#invite-hub .ih-seat-orb {
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  margin-inline-end: -.3rem;
+  border: 2px solid var(--t2-surface);
+  border-radius: var(--t2-r-pill);
+  display: grid;
+  place-items: center;
+  font-size: .66rem;
+  font-weight: 720;
+}
+
+#invite-hub .ih-seat-orb.is-p1 { background: var(--t2-peach-bg); color: var(--t2-peach-ink); }
+#invite-hub .ih-seat-orb.is-p2 { background: var(--t2-mint-bg); color: var(--t2-mint-ink); }
+#invite-hub .ih-seat-orb.is-p3 { background: var(--t2-sky-bg); color: var(--t2-sky-ink); }
+#invite-hub .ih-seat-orb.is-open {
+  background: var(--t2-well);
+  color: var(--t2-faint);
+  border: 1.5px dashed var(--t2-line-strong);
+  margin-inline-end: -.24rem;
+}
+
+#invite-hub .ih-seat-note {
+  color: var(--t2-ink-2);
+  font-size: .73rem;
+  font-weight: 580;
+  text-align: end;
+}
+
+#invite-hub .ih-seat-note b {
+  color: var(--t2-mint-ink);
+  font-weight: 720;
+}
+
+/* Account Target Strip inside VIP Redeem Upper Stage */
+#invite-hub .ih-acct-strip {
+  margin-block-start: .62rem;
+  padding: .46rem .7rem;
+  border: 1px solid var(--t2-glass-border);
+  border-radius: .88rem;
+  background: var(--t2-glass);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+}
+
+#invite-hub .ih-acct-user {
+  display: flex;
+  align-items: center;
+  gap: .44rem;
+  min-inline-size: 0;
+  color: var(--t2-ink);
+  font-size: .76rem;
+  font-weight: 660;
+}
+
+#invite-hub .ih-acct-user img {
+  inline-size: 1.38rem;
+  block-size: 1.38rem;
+  border-radius: var(--t2-r-pill);
+  flex-shrink: 0;
+}
+
+#invite-hub .ih-acct-user span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#invite-hub .ih-acct-badge {
+  flex-shrink: 0;
+  padding: .14rem .52rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-butter-bg);
+  color: var(--t2-butter-ink);
+  font-size: .69rem;
+  font-weight: 660;
+}
+
+#invite-hub .ih-acct-badge.is-mint {
+  background: var(--t2-mint-bg);
+  color: var(--t2-mint-ink);
+}
+
+/* ---------- 5. Perforated Ticket Seam (双侧半圆齿孔撕裂线) ---------- */
+#invite-hub .ih-seam {
+  position: relative;
+  display: flex;
+  align-items: center;
+  block-size: 1.12rem;
+  padding: 0 .92rem;
+  background: linear-gradient(180deg, var(--t2-accent-soft) 0 50%, var(--t2-surface) 50% 100%);
+}
+
+#invite-hub .ih-seam-line {
+  inline-size: 100%;
+  border-block-start: 1.5px dashed var(--t2-line-strong);
+}
+
+#invite-hub .ih-seam-notch {
+  position: absolute;
+  top: 50%;
+  inline-size: 1.12rem;
+  block-size: 1.12rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-canvas-base);
+  box-shadow: inset 0 1px 3px rgba(19, 46, 53, .14);
+  transform: translateY(-50%);
+}
+
+#invite-hub .ih-seam-notch.is-left { left: -.56rem; }
+#invite-hub .ih-seam-notch.is-right { right: -.56rem; }
+
+/* ---------- 6. Lower Ticket Stub ---------- */
+#invite-hub .ih-ticket-lower {
+  padding: .32rem .94rem .94rem;
+  background: var(--t2-surface);
+  display: flex;
+  flex-direction: column;
+  gap: .64rem;
+}
+
+/* 3-Step Micro-Journey */
+#invite-hub .ih-step-trio {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .38rem;
+}
+
+#invite-hub .ih-step-node {
+  padding: .44rem .38rem;
+  border-radius: var(--t2-r-sm);
+  background: var(--t2-well-soft);
+  display: flex;
+  align-items: center;
+  gap: .36rem;
+  min-inline-size: 0;
+}
+
+#invite-hub .ih-step-num {
+  inline-size: 1.24rem;
+  block-size: 1.24rem;
+  border-radius: var(--t2-r-pill);
+  display: grid;
+  place-items: center;
+  font-size: .68rem;
+  font-weight: 760;
+  flex-shrink: 0;
+}
+
+#invite-hub .ih-step-num.is-1 { background: var(--t2-peach-bg); color: var(--t2-peach-ink); }
+#invite-hub .ih-step-num.is-2 { background: var(--t2-mint-bg); color: var(--t2-mint-ink); }
+#invite-hub .ih-step-num.is-3 { background: var(--t2-butter-bg); color: var(--t2-butter-ink); }
+
+#invite-hub .ih-step-txt {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.22;
+  min-inline-size: 0;
+}
+
+#invite-hub .ih-step-txt strong {
+  color: var(--t2-ink);
+  font-size: .72rem;
+  font-weight: 700;
+}
+
+#invite-hub .ih-step-txt small {
+  color: var(--t2-muted);
+  font-size: .63rem;
+  margin-block-start: .06rem;
+}
+
+#invite-hub .ih-stub-divider {
+  block-size: 1px;
+  background: var(--t2-line);
+}
+
+/* Submode Switch Bar */
+#invite-hub .ih-submode-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .4rem;
+}
+
+#invite-hub .ih-submode-label {
+  color: var(--t2-ink);
+  font-size: .79rem;
+  font-weight: 720;
+}
+
+#invite-hub .ih-submode-pills {
+  display: inline-flex;
+  gap: .2rem;
+  padding: .14rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-well);
+}
+
+#invite-hub .ih-submode-pill {
+  min-block-size: 1.48rem;
+  padding: 0 .56rem;
+  border-radius: var(--t2-r-pill);
+  color: var(--t2-muted);
+  font-size: .69rem;
+  font-weight: 620;
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+}
+
+#invite-hub .ih-submode-pill::after {
+  content: "";
+  position: absolute;
+  inset: -.36rem -.08rem;
+}
+
+#invite-hub .ih-submode-pill[aria-pressed="true"] {
+  background: var(--t2-surface);
+  box-shadow: var(--t2-shadow-soft);
+  color: var(--t2-accent-strong);
+  font-weight: 720;
+}
+
+/* Smart Clipboard Banner */
+#invite-hub .ih-clip-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .4rem;
+  inline-size: 100%;
+  min-block-size: 1.92rem;
+  padding: .24rem .64rem;
+  border: 1px solid var(--t2-mint-edge);
+  border-radius: .68rem;
+  background: var(--t2-mint-soft);
+  color: var(--t2-mint-ink);
+  font-size: .72rem;
+  text-align: start;
+}
+
+#invite-hub .ih-clip-left {
+  display: inline-flex;
+  align-items: center;
+  gap: .32rem;
+  min-inline-size: 0;
+}
+
+#invite-hub .ih-clip-left span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#invite-hub .ih-clip-strip b {
+  font-weight: 750;
+  letter-spacing: .02em;
+}
+
+#invite-hub .ih-clip-cta {
+  flex-shrink: 0;
+  font-weight: 720;
+}
+
+/* Already Redeemed Friend Gift Banner */
+#invite-hub .ih-redeemed-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  padding: .56rem .74rem;
+  border: 1px solid var(--t2-mint-edge);
+  border-radius: var(--t2-r-md);
+  background: var(--t2-mint-soft);
+  color: var(--t2-mint-ink);
+  font-size: .76rem;
+  font-weight: 650;
+}
+
+/* Integrated Capsule Input Bar (告别巨型按钮与大灰框) */
+#invite-hub .ih-capsule-form {
+  display: flex;
+  flex-direction: column;
+  gap: .38rem;
+}
+
+#invite-hub .ih-capsule-bar {
+  display: flex;
+  align-items: center;
+  gap: .42rem;
+  min-block-size: 2.78rem;
+  padding: .24rem .26rem .24rem .62rem;
+  border: 1px solid var(--t2-line-strong);
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-well);
+}
+
+#invite-hub .ih-capsule-bar.is-focused {
+  background: var(--t2-surface);
+  border-color: var(--t2-accent);
+  box-shadow: var(--t2-focus-ring);
+}
+
+#invite-hub .ih-capsule-bar.is-invalid {
+  background: var(--t2-surface);
+  border-color: var(--t2-danger);
+}
+
+#invite-hub .ih-prefix {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 1.62rem;
+  padding: 0 .52rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-accent-soft);
+  color: var(--t2-peach-ink);
+  font-size: .72rem;
+  font-weight: 760;
+  letter-spacing: .02em;
+}
+
+#invite-hub .ih-prefix.is-gold {
+  background: var(--t2-butter-bg);
+  color: var(--t2-butter-ink);
+}
+
+#invite-hub .ih-code-input {
+  flex: 1;
+  min-inline-size: 0;
+  block-size: 2.1rem;
+  padding: 0 .12rem;
+  border: 0 !important;
+  outline: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  color: var(--t2-ink);
+  font-family: var(--t2-font-sans);
+  font-size: .88rem;
+  font-weight: 720;
+  letter-spacing: .04em;
+  font-variant-numeric: tabular-nums;
+}
+
+#invite-hub .ih-code-input::placeholder {
+  color: var(--t2-faint);
+  font-size: .8rem;
+  font-weight: 540;
+  letter-spacing: 0;
+}
+
+#invite-hub .ih-paste-btn {
+  flex-shrink: 0;
+  padding: .25rem .36rem;
+  border-radius: var(--t2-r-pill);
+  color: var(--t2-muted);
+  font-size: .72rem;
+  font-weight: 640;
+}
+
+#invite-hub .ih-paste-btn::after {
+  content: "";
+  position: absolute;
+  inset: -.35rem -.15rem;
+}
+
+#invite-hub .ih-capsule-submit {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 2.14rem;
+  padding: 0 .92rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-cta);
+  box-shadow: var(--t2-cta-shadow-sm);
+  color: var(--t2-surface);
+  font-size: .79rem;
+  font-weight: 720;
+  white-space: nowrap;
+}
+
+#invite-hub .ih-capsule-submit:disabled {
+  opacity: .56;
+  box-shadow: none;
+  cursor: default;
+}
+
+#invite-hub .ih-form-error {
+  padding-inline: .5rem;
+  color: var(--t2-danger-ink);
+  font-size: .74rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+/* 3-Column Visual Privacy Shield Trio */
+#invite-hub .ih-privacy-trio {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .42rem;
+}
+
+#invite-hub .ih-priv-tile {
+  padding: .5rem .36rem;
+  border-radius: var(--t2-r-sm);
+  background: var(--t2-well-soft);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: .22rem;
+}
+
+#invite-hub .ih-priv-ico {
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  border-radius: .5rem;
+  display: grid;
+  place-items: center;
+}
+
+#invite-hub .ih-priv-ico.is-mint { background: var(--t2-mint-bg); color: var(--t2-mint-ink); }
+#invite-hub .ih-priv-ico.is-sky { background: var(--t2-sky-bg); color: var(--t2-sky-ink); }
+#invite-hub .ih-priv-ico.is-lav { background: var(--t2-lavender-bg); color: var(--t2-lavender-ink); }
+
+#invite-hub .ih-priv-tile strong {
+  color: var(--t2-ink);
+  font-size: .72rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+#invite-hub .ih-priv-tile small {
+  color: var(--t2-muted);
+  font-size: .63rem;
+  line-height: 1.2;
+}
+
+/* 2x2 Perks Micro-Grid */
+#invite-hub .ih-perk-quad {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .38rem;
+}
+
+#invite-hub .ih-perk-chip {
+  padding: .44rem .56rem;
+  border-radius: .7rem;
+  background: var(--t2-well-soft);
+  display: flex;
+  align-items: center;
+  gap: .44rem;
+  text-align: start;
+}
+
+#invite-hub .ih-perk-dot {
+  inline-size: 1.44rem;
+  block-size: 1.44rem;
+  border-radius: .46rem;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+#invite-hub .ih-perk-dot.is-peach { background: var(--t2-peach-bg); color: var(--t2-peach-ink); }
+#invite-hub .ih-perk-dot.is-mint { background: var(--t2-mint-bg); color: var(--t2-mint-ink); }
+#invite-hub .ih-perk-dot.is-lav { background: var(--t2-lavender-bg); color: var(--t2-lavender-ink); }
+#invite-hub .ih-perk-dot.is-butter { background: var(--t2-butter-bg); color: var(--t2-butter-ink); }
+
+#invite-hub .ih-perk-chip span {
+  color: var(--t2-ink-2);
+  font-size: .73rem;
+  font-weight: 650;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------- 7. Lower Section: Grouped Ledger Surface ---------- */
+#invite-hub .ih-sec {
+  display: flex;
+  flex-direction: column;
+  gap: .48rem;
+}
+
+#invite-hub .ih-sec-head {
+  padding-inline: .24rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .4rem;
+}
+
+#invite-hub .ih-sec-title {
+  display: flex;
+  align-items: center;
+  gap: .38rem;
+  color: var(--t2-ink);
+  font-size: .85rem;
+  font-weight: 740;
+}
+
+#invite-hub .ih-sec-count {
+  padding: .08rem .44rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-track);
+  color: var(--t2-muted);
+  font-size: .68rem;
+  font-weight: 680;
+}
+
+#invite-hub .ih-qual-tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: .28rem;
+}
+
+#invite-hub .ih-qual-tag {
+  padding: .12rem .44rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-mint-bg);
+  color: var(--t2-mint-ink);
+  font-size: .66rem;
+  font-weight: 650;
+}
+
+#invite-hub .ih-qual-tag.is-wait {
+  background: var(--t2-butter-bg);
+  color: var(--t2-butter-ink);
+}
+
+#invite-hub .ih-sec-link {
+  color: var(--t2-accent-strong);
+  font-size: .76rem;
+  font-weight: 660;
+}
+
+#invite-hub .ih-sec-link::after {
+  content: "";
+  position: absolute;
+  inset: -.4rem -.2rem;
+}
+
+#invite-hub .ih-list-surface {
+  border: 1px solid var(--t2-glass-border);
+  border-radius: var(--t2-r-lg);
+  background: var(--t2-surface);
+  box-shadow: var(--t2-shadow-card);
+  overflow: hidden;
+}
+
+#invite-hub .ih-row {
+  padding: .64rem .82rem;
+  display: flex;
+  align-items: center;
+  gap: .62rem;
+  border-block-end: 1px solid var(--t2-line);
+}
+
+#invite-hub .ih-row:last-child {
+  border-block-end: 0;
+}
+
+#invite-hub .ih-row-avatar {
+  inline-size: 2.12rem;
+  block-size: 2.12rem;
+  border-radius: var(--t2-r-pill);
+  display: grid;
+  place-items: center;
+  font-size: .8rem;
+  font-weight: 740;
+  flex-shrink: 0;
+}
+
+#invite-hub .ih-row-avatar.is-mint { background: var(--t2-mint-bg); color: var(--t2-mint-ink); }
+#invite-hub .ih-row-avatar.is-peach { background: var(--t2-peach-bg); color: var(--t2-peach-ink); }
+#invite-hub .ih-row-avatar.is-butter { background: var(--t2-butter-bg); color: var(--t2-butter-ink); }
+#invite-hub .ih-row-avatar.is-sky { background: var(--t2-sky-bg); color: var(--t2-sky-ink); }
+
+#invite-hub .ih-row-sticker {
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  border-radius: var(--t2-r-sm);
+  background: var(--t2-well-soft);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+#invite-hub .ih-row-sticker img {
+  inline-size: 1.72rem;
+  block-size: 1.72rem;
+  object-fit: contain;
+}
+
+#invite-hub .ih-row-main {
+  flex: 1;
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: .12rem;
+}
+
+#invite-hub .ih-row-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .24rem .38rem;
+  color: var(--t2-ink);
+  font-size: .82rem;
+  font-weight: 680;
+  line-height: 1.28;
+}
+
+#invite-hub .ih-row-sub {
+  color: var(--t2-muted);
+  font-size: .7rem;
+  line-height: 1.32;
+}
+
+#invite-hub .ih-mono-chip {
+  padding: .06rem .38rem;
+  border-radius: .38rem;
+  background: var(--t2-well);
+  color: var(--t2-ink-2);
+  font-size: .67rem;
+  font-weight: 680;
+}
+
+#invite-hub .ih-reward-pill {
+  flex-shrink: 0;
+  padding: .2rem .56rem;
+  border-radius: var(--t2-r-pill);
+  font-size: .72rem;
+  font-weight: 730;
+  white-space: nowrap;
+}
+
+#invite-hub .ih-reward-pill.is-mint { background: var(--t2-mint-bg); color: var(--t2-mint-ink); }
+#invite-hub .ih-reward-pill.is-peach { background: var(--t2-accent-soft); color: var(--t2-accent-strong); }
+#invite-hub .ih-reward-pill.is-butter { background: var(--t2-butter-bg); color: var(--t2-butter-ink); }
+
+#invite-hub .ih-row-actions {
+  display: flex;
+  align-items: center;
+  gap: .32rem;
+  flex-shrink: 0;
+}
+
+#invite-hub .ih-row-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 1.78rem;
+  padding: 0 .64rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-accent-soft);
+  color: var(--t2-peach-ink);
+  font-size: .72rem;
+  font-weight: 680;
+  white-space: nowrap;
+}
+
+#invite-hub .ih-row-btn.is-well {
+  background: var(--t2-well);
+  color: var(--t2-ink-2);
+}
+
+#invite-hub .ih-row-icon-btn {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 1.78rem;
+  block-size: 1.78rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-well);
+  color: var(--t2-ink-2);
+  flex-shrink: 0;
+}
+
+#invite-hub .ih-row-icon-btn::after {
+  content: "";
+  position: absolute;
+  inset: -.4rem;
+}
+
+#invite-hub .ih-row-btn::after {
+  content: "";
+  position: absolute;
+  inset: -.4rem -.12rem;
+}
+
+#invite-hub .ih-quick-create {
+  padding: .56rem .82rem;
+  background: var(--t2-well-soft);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .4rem;
+}
+
+#invite-hub .ih-quick-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .3rem;
+}
+
+#invite-hub .ih-q-chip {
+  padding: .16rem .48rem;
+  border: 1px solid var(--t2-line);
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-surface);
+  color: var(--t2-ink-2);
+  font-size: .67rem;
+  font-weight: 620;
+}
+
+#invite-hub .ih-q-cta {
+  flex-shrink: 0;
+  color: var(--t2-accent-strong);
+  font-size: .73rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+#invite-hub .ih-foot-whisper {
+  margin-block-start: auto;
+  padding-block-start: .2rem;
+  color: var(--t2-muted);
+  font-size: .69rem;
+  line-height: 1.4;
+  text-align: center;
+}
+
+/* ---------- 8. Entry Strips in #vip-plans & #vip-benefits ---------- */
+.t2-vip-invite-strip {
+  margin-block-start: .72rem;
+  padding: .62rem .78rem;
+  border: 1px solid var(--t2-glass-border);
+  border-radius: var(--t2-r-lg);
+  background: var(--t2-surface-peach);
+  box-shadow: var(--t2-shadow-soft);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .55rem;
+  width: 100%;
+  box-sizing: border-box;
+  text-align: start;
+  cursor: pointer;
+}
+
+.t2-vip-invite-left {
+  display: flex;
+  align-items: center;
+  gap: .56rem;
+  min-inline-size: 0;
+}
+
+.t2-vip-invite-art {
+  inline-size: 2.35rem;
+  block-size: 2.35rem;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.t2-vip-invite-copy {
+  display: flex;
+  flex-direction: column;
+  gap: .08rem;
+  min-inline-size: 0;
+}
+
+.t2-vip-invite-copy strong {
+  color: var(--t2-ink);
+  font-size: .84rem;
+  font-weight: 740;
+}
+
+.t2-vip-invite-copy small {
+  color: var(--t2-ink-2);
+  font-size: .71rem;
+}
+
+.t2-vip-invite-pill {
+  flex-shrink: 0;
+  padding: .26rem .66rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-cta);
+  box-shadow: var(--t2-cta-shadow-sm);
+  color: var(--t2-surface);
+  font-size: .73rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* ---------- 9. Press Feedback & Narrow / Large-Text Adaptations ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  #invite-hub .ih-btn-jelly,
+  #invite-hub .ih-btn-well,
+  #invite-hub .ih-capsule-submit,
+  #invite-hub .ih-row-btn,
+  #invite-hub .ih-head-pill,
+  .t2-vip-invite-strip {
+    transition: transform 140ms cubic-bezier(.2, .8, .2, 1);
+  }
+  #invite-hub .ih-btn-jelly:active,
+  #invite-hub .ih-btn-well:active,
+  #invite-hub .ih-capsule-submit:not(:disabled):active,
+  #invite-hub .ih-row-btn:active,
+  #invite-hub .ih-head-pill:active,
+  .t2-vip-invite-strip:active {
+    transform: scale(.96);
+  }
+}
+
+@media (max-width: 356px) {
+  #invite-hub .ih-upper-top {
+    grid-template-columns: minmax(0, 1fr) 4.2rem;
+  }
+  #invite-hub .ih-clay-art {
+    inline-size: 4.2rem;
+    block-size: 4.2rem;
+  }
+  #invite-hub .ih-my-code-box {
+    flex-wrap: wrap;
+  }
+  #invite-hub .ih-step-trio,
+  #invite-hub .ih-privacy-trio {
+    gap: .28rem;
+  }
+  #invite-hub .ih-step-node {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: .2rem;
+  }
+}
+
+body.large-text #invite-hub .ih-my-code-box,
+body.large-text #invite-hub .ih-submode-bar,
+body.large-text #invite-hub .ih-seat-strip,
+body.large-text #invite-hub .ih-acct-strip {
+  flex-wrap: wrap;
+}
+
+body.large-text #invite-hub .ih-step-trio,
+body.large-text #invite-hub .ih-privacy-trio {
+  grid-template-columns: 1fr;
+}
+
+body.large-text #invite-hub .ih-perk-quad {
+  grid-template-columns: 1fr;
+}

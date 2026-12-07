@@ -58,6 +58,7 @@ open class ScreenCaptureService:AccessibilityService() {
 
     override fun onAccessibilityEvent(event:AccessibilityEvent?) {
         if(event==null || !ledger.channels.captureEnabled())return
+        ledger.captureHealth.recordEventHeartbeat()
         if (event.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED) checkWechatReviewWindow(event)
         if(event.eventType==AccessibilityEvent.TYPE_WINDOWS_CHANGED && event.windowChanges and AccessibilityEvent.WINDOWS_CHANGE_REMOVED!=0)
             knownWindows.remove(event.windowId)
@@ -105,8 +106,10 @@ open class ScreenCaptureService:AccessibilityService() {
         refreshScope()
         if(Build.VERSION.SDK_INT>=33)cacheMode=if(runCatching { setCacheEnabled(false) }.getOrDefault(false))"disabled" else "disable_failed"
         current=this
+        ledger.captureHealth.recordConnected()
         CaptureRuntime.attach(this)
         CaptureRuntime.refreshHealth()
+        runCatching { net.ankio.ledger.ui.widget.BudgetAppWidgetProvider.notifyChanged(this) }
         // The OS may rebind accessibility while our Activity is closed after reclaiming
         // the process. Restore only previously enabled capture, without requiring an app visit.
         connectionRestore?.cancel()
@@ -299,7 +302,7 @@ open class ScreenCaptureService:AccessibilityService() {
                     ledger.captureQueue.enqueue(task,pkg,automatic,processorFactory,
                         onWechatReview = { record -> page != null && showWechatReview(page, feedbackTask, record) }
                     ) { message,loading ->
-                        feedback(message,loading,if(!loading && message.startsWith("已记账"))ledger.tasks.recordId(feedbackTask) else null)
+                        feedback(message,loading,if(!loading && InteractiveCapsuleModel.isPostedBillFeedback(message))ledger.tasks.recordId(feedbackTask) else null)
                     }
                 }
                 if(!enqueued)throw RecognitionException("识别任务较多，请稍后重新摇一摇补录")
@@ -393,12 +396,14 @@ open class ScreenCaptureService:AccessibilityService() {
         val tasks = ledger.tasks
         if (tasks.recordId(taskId) != record.id || store.get(record.id)?.isWechatPaymentDraft != true) return false
         val categories = store.wechatExpenseCategories()
+        val subcategories = store.subcategoriesMap(Direction.EXPENSE)
         return withContext(Dispatchers.Main.immediate) {
+            val activeAppearance = AppAppearance.current(this@ScreenCaptureService)
             if (current !== this@ScreenCaptureService || wechatReview != null || ledger.store !== store ||
-                AppAppearance.current(this@ScreenCaptureService) !== ThemeTwoAppearance ||
+                !activeAppearance.isExtended ||
                 !ledger.channels.autoAllowed(PaymentApps.WECHAT)) return@withContext false
             lateinit var review: WechatReview
-            val sheet = ThemeTwoWechatPaymentReview(this@ScreenCaptureService, record, categories,
+            val sheet = ThemeTwoWechatPaymentReview(this@ScreenCaptureService, record, categories, subcategories,
                 onConfirm = { edits -> decideWechatReview(review, edits) },
                 onIgnore = { decideWechatReview(review, null) },
                 onDismiss = {
@@ -428,7 +433,7 @@ open class ScreenCaptureService:AccessibilityService() {
             try {
                 val message = withContext(Dispatchers.IO) {
                     val record = synchronized(ledger.channels) {
-                        check(ledger.store === review.store && AppAppearance.current(this@ScreenCaptureService) === ThemeTwoAppearance) {
+                        check(ledger.store === review.store && AppAppearance.current(this@ScreenCaptureService).isExtended) {
                             "当前账本或主题已切换，请关闭弹层"
                         }
                         check(ledger.channels.autoAllowed(PaymentApps.WECHAT) &&
@@ -436,7 +441,7 @@ open class ScreenCaptureService:AccessibilityService() {
                         if (edits == null) {
                             review.store.ignoreWechatPayment(review.record.id)
                             null
-                        } else review.store.confirmWechatPayment(review.record.id, edits.cents, edits.category, edits.note, edits.remember)
+                        } else review.store.confirmWechatPayment(review.record.id, edits.cents, edits.category, edits.note, edits.remember, edits.subCategory)
                     }
                     val text = if (record == null) "已忽略" else "已记账 ¥${Money.format(requireNotNull(record.bill.amountCents))}"
                     review.tasks.update(review.taskId, if (record == null) "SKIPPED" else "SUCCEEDED", text, record?.id,
@@ -470,6 +475,7 @@ open class ScreenCaptureService:AccessibilityService() {
         ledger.captureHealth.suspendForMissingPermission()
         CaptureRuntime.detach(this)
         if(current===this)current=null
+        runCatching { net.ankio.ledger.ui.widget.BudgetAppWidgetProvider.notifyChanged(this) }
         ledger.changed()
     }
     override fun onUnbind(intent:Intent?):Boolean { releaseConnection();return super.onUnbind(intent) }

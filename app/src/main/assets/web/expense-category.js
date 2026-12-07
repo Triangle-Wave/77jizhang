@@ -16,7 +16,7 @@ function closeExpenseCategory(){
  const trigger=expenseCategoryState.trigger;
  cancelExpenseCategoryScroll?.();
  go('home');
- (trigger?.isConnected?trigger:$('budget-month')).focus({preventScroll:true});
+ (trigger?.isConnected?trigger:LedgerThemes.isExtended()?document.querySelector('#home [data-service="stats"]'):$('budget-month')).focus({preventScroll:true});
 }
 
 function expenseCategoryLocation(){
@@ -113,6 +113,134 @@ function loadMoreExpenseCategory(){
  }
 }
 
+function buildExpenseCategoryScrubNodes(view){
+ const summary=view?.summary;
+ if(!summary)return [];
+ const days=Array.isArray(summary.days)?summary.days:[];
+ const steps=Array.isArray(summary.steps)?summary.steps:[];
+ const base=81,left=2,right=152;
+ const stride=(right-left)/(steps.length+.45);
+ const monthNum=Number((view.period||month||'').slice(5))||new Date().getMonth()+1;
+ const filtered=[];
+ let totalFilteredBills=0;
+ for(const d of days){
+  const rawTotal=Number(d.total||0);
+  const rawCoffee=Number(d.coffee||0);
+  const dayCents=view.group==='coffee'?rawCoffee:view.group==='meal'?Math.max(0,rawTotal-rawCoffee):rawTotal;
+  if(dayCents<=0)continue;
+  const totalCount=Number(d.count??1);
+  const coffeeCount=Number(d.coffeeCount??(rawCoffee>0?1:0));
+  const dayCount=view.group==='coffee'?Math.max(1,coffeeCount):view.group==='meal'?Math.max(1,totalCount-coffeeCount):Math.max(1,totalCount);
+  totalFilteredBills+=dayCount;
+  filtered.push({day:Number(d.day),dayCents,count:dayCount});
+ }
+ let cumCents=0,cumBills=0;
+ return filtered.map((entry,idx)=>{
+  cumCents+=entry.dayCents;
+  cumBills+=entry.count;
+  const stepIdx=steps.length
+   ? Math.min(steps.length-1,Math.max(0,Math.round((cumBills/Math.max(1,totalFilteredBills))*steps.length)-1))
+   : 0;
+  const stepX=left+(stepIdx+1)*stride;
+  const nextX=stepIdx===steps.length-1?right:left+(stepIdx+2)*stride;
+  const x=idx===filtered.length-1?right:Math.min(right,(stepX+nextX)/2);
+  const stepVal=steps.length?Number(steps[stepIdx]||0):cumCents;
+  const y=summary.total?base-73*stepVal/summary.total:base;
+  let deltaText='首日支出';
+  if(idx>0){
+   const prev=filtered[idx-1].dayCents;
+   if(prev>0){
+    const pct=Math.round((entry.dayCents-prev)*100/prev);
+    deltaText='较前次 '+(pct>0?'+':'')+pct+'%';
+   }else{
+    deltaText='较前次新增';
+   }
+  }
+  return {
+   day:entry.day,
+   label:`${monthNum}月${entry.day}日`,
+   dayCents:entry.dayCents,
+   count:entry.count,
+   cumCents,
+   x,
+   y,
+   deltaText,
+  };
+ });
+}
+
+function applyExpenseCategoryReadout(view,idx){
+ const chart=$('expense-category-chart');
+ const scrubLine=$('expense-category-scrub-line');
+ const callout=$('expense-category-callout');
+ if(!view||!chart)return;
+ const nodes=view._scrubNodes||[];
+ if(idx<0||idx>=nodes.length){
+  view._scrubIdx=-1;
+  chart.classList.remove('is-scrubbing');
+  if(scrubLine)scrubLine.style.display='none';
+  if(callout){
+   callout.hidden=true;
+   callout.textContent='';
+  }
+  const def=view._defaultReadout;
+  if(def){
+   $('expense-category-count').textContent=`已入账支出 · 共 ${def.count} 笔`;
+   const [whole,decimals]=money(def.total).split('.');
+   const amount=$('expense-category-total');
+   amount.classList.toggle('is-long',whole.length>6);
+   amount.innerHTML=LedgerThemes.component("expense-category-render-expense-category-summary",{whole,decimals});
+   $('expense-category-average').querySelector('span').textContent=def.count?'笔均 ¥'+money(Math.round(def.total/def.count)):'笔均 —';
+   for(const id of ['expense-category-dot','expense-category-dot-halo']){
+    const dot=$(id);
+    if(dot){
+     dot.setAttribute('cx',def.endX);
+     dot.setAttribute('cy',def.endY);
+     dot.style.display=def.hasSteps?'':'none';
+    }
+   }
+  }
+  return;
+ }
+ const node=nodes[idx];
+ view._scrubIdx=idx;
+ chart.classList.add('is-scrubbing');
+ if(scrubLine){
+  scrubLine.setAttribute('x1',node.x.toFixed(1));
+  scrubLine.setAttribute('x2',node.x.toFixed(1));
+  scrubLine.style.display='';
+ }
+ for(const id of ['expense-category-dot','expense-category-dot-halo']){
+  const dot=$(id);
+  if(dot){
+   dot.setAttribute('cx',node.x.toFixed(1));
+   dot.setAttribute('cy',node.y.toFixed(1));
+   dot.style.display='';
+  }
+ }
+ if(callout){
+  callout.textContent=`${node.label} · ¥${money(node.dayCents)}`;
+  callout.hidden=false;
+  const stage=chart.parentElement;
+  if(stage){
+   const stageRect=stage.getBoundingClientRect();
+   const chartRect=chart.getBoundingClientRect();
+   const calloutWidth=callout.getBoundingClientRect().width;
+   if(stageRect.width>0&&chartRect.width>0){
+    const centerPx=(chartRect.left-stageRect.left)+(node.x/160)*chartRect.width;
+    const clamped=Math.max(0,Math.min(stageRect.width-calloutWidth,centerPx-calloutWidth/2));
+    callout.style.setProperty('--cat-callout-x',clamped.toFixed(1)+'px');
+   }
+  }
+ }
+ $('expense-category-count').textContent=`${node.label} · 当日 ${node.count} 笔`;
+ const [whole,decimals]=money(node.dayCents).split('.');
+ const amount=$('expense-category-total');
+ amount.classList.toggle('is-long',whole.length>6);
+ amount.innerHTML=LedgerThemes.component("expense-category-render-expense-category-summary",{whole,decimals});
+ $('expense-category-average').querySelector('span').textContent=`${node.deltaText} · 累计 ¥${money(node.cumCents)}`;
+}
+
 function drawExpenseCategoryChart(summary){
  const base=81,left=2,right=152;
  const steps=summary.steps;
@@ -136,6 +264,12 @@ function drawExpenseCategoryChart(summary){
   const dot=$(id);dot.setAttribute('cx',right);dot.setAttribute('cy',prevY);
   dot.style.display=steps.length?'':'none';
  }
+ const scrubLine=$('expense-category-scrub-line');
+ if(scrubLine)scrubLine.style.display='none';
+ const callout=$('expense-category-callout');
+ if(callout){callout.hidden=true;callout.textContent='';}
+ chart.classList.remove('is-scrubbing');
+ return prevY;
 }
 
 function renderExpenseCategorySummary(view){
@@ -149,7 +283,10 @@ function renderExpenseCategorySummary(view){
  amount.classList.toggle('is-long',whole.length>6);
  amount.innerHTML=LedgerThemes.component("expense-category-render-expense-category-summary", {whole, decimals});
  $('expense-category-average').querySelector('span').textContent=count?'笔均 ¥'+money(Math.round(total/count)):'笔均 —';
- drawExpenseCategoryChart(summary);
+ const endY=drawExpenseCategoryChart(summary);
+ view._defaultReadout={count,total,endX:152,endY,hasSteps:Boolean(summary.steps?.length)};
+ view._scrubNodes=buildExpenseCategoryScrubNodes(view);
+ view._scrubIdx=-1;
  const mealCount=count-coffeeCount;
  const segments=[];
  if(mealCount)segments.push({amount:total-coffeeTotal,label:name==='餐饮'?'正餐餐饮':name,coffee:false});
@@ -208,4 +345,33 @@ function initExpenseCategory(){
   if(row)openRecord(Number(row.dataset.record),{trigger:row});
  };
  $('expense-category-more').onclick=()=>{loadMoreExpenseCategory();remember()};
+ const chart=$('expense-category-chart');
+ if(chart&&window.LedgerChartScrub&&LedgerThemes.isExtended()){
+  window.LedgerChartScrub.attach(chart,{
+   getCount:()=>expenseCategoryState?._scrubNodes?.length||0,
+   getActiveIndex:()=>typeof expenseCategoryState?._scrubIdx==='number'?expenseCategoryState._scrubIdx:-1,
+   resolveIndex:(clientX,_clientY,container)=>{
+    const nodes=expenseCategoryState?._scrubNodes||[];
+    if(!nodes.length)return -1;
+    const rect=container.getBoundingClientRect();
+    if(!rect.width)return -1;
+    const svgX=((clientX-rect.left)/rect.width)*160;
+    let bestIdx=0,bestDist=Infinity;
+    for(let i=0;i<nodes.length;i++){
+     const d=Math.abs(nodes[i].x-svgX);
+     if(d<bestDist){bestDist=d;bestIdx=i;}
+    }
+    return bestIdx;
+   },
+   onScrub:idx=>{if(expenseCategoryState)applyExpenseCategoryReadout(expenseCategoryState,idx);},
+   onCommit:idx=>{if(expenseCategoryState)applyExpenseCategoryReadout(expenseCategoryState,idx);},
+   onReset:()=>{if(expenseCategoryState)applyExpenseCategoryReadout(expenseCategoryState,-1);},
+  });
+  $('expense-category-summary')?.addEventListener('click',event=>{
+   if(!expenseCategoryState||expenseCategoryState._scrubIdx<0)return;
+   if(event.target.closest('#expense-category-chart,button,input,label'))return;
+   window.LedgerHaptics?.step?.();
+   applyExpenseCategoryReadout(expenseCategoryState,-1);
+  });
+ }
 }

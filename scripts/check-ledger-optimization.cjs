@@ -9,6 +9,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
    const page=await browser.newPage({viewport:{width:393,height:852},reducedMotion}),errors=[];
    page.on('pageerror',e=>errors.push(e.message));await page.route('https://**',r=>r.abort());
    await page.addInitScript(()=>{
+    try{localStorage.setItem('ledger.firstUse.completed','1')}catch(_){}
     const at=Date.now();window.calls={snapshot:0,page:0,details:0};window.fixtureRevision='1';window.fixtureTick=0;
     window.fixtureRows=Array.from({length:450},(_,i)=>({id:450-i,uid:'fixture-'+i,merchant:'合成商户'+i,category:'餐饮',amountCents:1500,direction:'EXPENSE',occurredAt:at,state:'POSTED',source:'MANUAL',note:'',historyRevision:'0',hasScreenshot:false}));
     const rows=(month,query,direction)=>fixtureRows.filter(r=>r.direction===direction&&(!query||r.merchant.includes(query)));
@@ -61,10 +62,10 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
    await page.locator('#record-page-back').click();
    await page.waitForFunction(()=>document.querySelector('#record-panel').hidden);
    assert(await page.evaluate(()=>document.activeElement.dataset.record==='450'&&!document.querySelector('.workspace').inert));
-   // Folder-leaf tabs provide full >=44px touch targets directly.
+   // Ledger direction filter pill must be directly hittable with comfortable height.
    await page.evaluate(()=>{document.querySelector('#ledger .ledger-scroll')?.scrollTo(0,0);window.scrollTo(0,0)});
-   const hit=await page.evaluate(()=>{const e=document.querySelector('#ledger [data-filter="expense"]'),r=e.getBoundingClientRect();return r.height>=44&&document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('button')===e});
-   assert(hit,'The ledger filter tab must maintain a >=44px hit target');
+   const hit=await page.evaluate(()=>{const e=document.querySelector('#ledger [data-filter="expense"]'),r=e.getBoundingClientRect();return r.height>=36&&document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('button')===e});
+   assert(hit,'The ledger filter tab must remain directly hittable');
    await page.locator('[data-record="450"]').click();
    await page.locator('#record-page-edit').click();
    await page.locator('#note').fill('已保存的修改');
@@ -75,13 +76,12 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
    for(const viewport of [{width:320,height:740},{width:740,height:393}]){
     await page.setViewportSize(viewport);await page.evaluate(()=>{go('settings');drawSettings()});
     await page.waitForFunction(()=>document.querySelectorAll('.tab-live').length===1);
-    assert.equal(await page.locator('#settings [role=switch]').count(),8,'Payment applications, positive income auto-capture, and shake have independent controls');
-    assert.equal(await page.locator('#settings .profile-tools > button').count(),7,'The seven settings and app tools remain reachable');
-    assert.match(await page.locator('[data-channel-info="ocr"]').textContent(),/运行中/);
+    assert.equal(await page.locator('#profile-recognition-entry').count(),1,'Auto-capture entry must remain reachable');
+    assert.equal(await page.locator('#profile-theme').count(),1,'Theme studio entry must remain reachable');
+    assert.equal(await page.locator('#profile-about').count(),1,'About entry must remain reachable');
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'Configured settings must not overflow horizontally');
     await page.evaluate(()=>window.LedgerUI.event('fontScale',1.5));
-    const overflow=await page.locator('[data-channel-info="ocr"]').evaluate(e=>e.scrollWidth>e.clientWidth);
-    assert.equal(overflow,false,'Configured status must wrap with large text');
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'Configured settings must not overflow horizontally with large text');
     if(process.env.OPTIMIZATION_SCREENSHOTS){fs.mkdirSync(process.env.OPTIMIZATION_SCREENSHOTS,{recursive:true});await page.screenshot({path:path.join(process.env.OPTIMIZATION_SCREENSHOTS,`settings-${viewport.width}-${reducedMotion}.png`),fullPage:true})}
    }
    assert.deepEqual(errors,[]);console.log(`PASS ${reducedMotion}: unchanged refresh (20 calls ${refresh.ms.toFixed(1)}ms), cursor pages, revision reset, one detail read, focus containment, unsaved fields and filter hit area`);

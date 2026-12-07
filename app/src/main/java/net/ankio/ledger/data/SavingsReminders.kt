@@ -48,6 +48,10 @@ internal class SavingsReminders(private val app: LedgerApp) {
         val alarm = PendingIntent.getBroadcast(app, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         synchronized(store) reminderStore@{
             val now = ZonedDateTime.now()
+            val recurringSync = runCatching { DirectionFiveStore.reconcileRecurringPlans(store) }.getOrNull()
+            if (recurringSync != null && (recurringSync.optInt("autoPostedCount", 0) > 0 || recurringSync.optInt("newlyQueuedCount", 0) > 0)) {
+                app.localChanged()
+            }
             if (clockChanged) {
                 store.recomputeCheckupReminderForClockChange(now)
             }
@@ -71,15 +75,29 @@ internal class SavingsReminders(private val app: LedgerApp) {
                     })
                 }
                 for (credit in LedgerInstallments.pendingCreditReminders(store, now)) {
+                    val amtLabel = if (credit.dueCents > 0L) " · 待还 ¥${net.ankio.ledger.core.Money.format(credit.dueCents)}" else ""
                     add(
                         Notice(
                             credit.at.atZone(now.zone).toInstant(),
                             "credit:${credit.accountUid}:${credit.dueDate}",
                             "信用卡还款提醒",
-                            "${credit.accountName} · ${credit.dueDate} 最后还款日",
-                            openScreen = "assets",
+                            "${credit.accountName}$amtLabel · ${credit.dueDate} 最后还款日",
+                            openScreen = "credit-cycles",
                         ) {
                             LedgerInstallments.markCreditReminded(store, credit.accountUid, credit.dueDate.toString())
+                        },
+                    )
+                }
+                for (annual in LedgerInstallments.pendingAnnualFeeReminders(store, now)) {
+                    add(
+                        Notice(
+                            annual.at.atZone(now.zone).toInstant(),
+                            "credit_annual:${annual.accountUid}:${annual.year}",
+                            "信用卡免年费提醒",
+                            annual.body,
+                            openScreen = "credit-cycles",
+                        ) {
+                            LedgerInstallments.markAnnualFeeReminded(store, annual.accountUid, annual.year)
                         },
                     )
                 }
@@ -90,7 +108,7 @@ internal class SavingsReminders(private val app: LedgerApp) {
                             key = sentinel.key,
                             title = sentinel.title,
                             name = sentinel.body,
-                            openScreen = "plans",
+                            openScreen = if (sentinel.key.startsWith("cooling:")) sentinel.key else "plans",
                             markShown = sentinel.markShown,
                         ),
                     )
@@ -135,8 +153,9 @@ internal class SavingsReminders(private val app: LedgerApp) {
                 // A notified monthly period may expose the next cycle.
                 val nextPayment = payments.nextReminders(now.toLocalDate()).minOfOrNull { it.at.atZone(now.zone).toInstant() }
                 val nextCredit = LedgerInstallments.pendingCreditReminders(store, now).minOfOrNull { it.at.atZone(now.zone).toInstant() }
+                val nextAnnual = LedgerInstallments.pendingAnnualFeeReminders(store, now).minOfOrNull { it.at.atZone(now.zone).toInstant() }
                 val nextSentinel = SubscriptionAndCoolingSentinel.pendingNotices(store, now).minOfOrNull { it.at.atZone(now.zone).toInstant() }
-                listOfNotNull(nextPayment, nextCredit, nextSentinel, remaining).minOrNull()
+                listOfNotNull(nextPayment, nextCredit, nextAnnual, nextSentinel, remaining).minOrNull()
             }
             val nextCheckup = checkupEval.scheduledAlarmAt?.takeIf { it > 0L }?.let(Instant::ofEpochMilli)
             val next = listOfNotNull(nextPlanOrPayment, nextCheckup).minOrNull()

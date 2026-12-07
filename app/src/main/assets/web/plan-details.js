@@ -1,8 +1,10 @@
 'use strict';
 
 let paymentEditor=null, wishDetail=null;
-const paymentKinds={rent:'房租',utilities:'水电燃气费',phone:'手机话费',internet:'宽带费',mortgage:'房贷车贷',subscription:'周期订阅',membership:'会员续费',salary:'工资薪水',other:'其他计划'};
+const paymentKinds={rent:'房租',utilities:'水电燃气费',phone:'手机话费',internet:'宽带费',mortgage:'房贷车贷',property:'物业费',investment:'定期定投',subscription:'周期订阅',membership:'会员续费',salary:'工资薪水',other:'其他计划'};
 const paymentCycleLabels={ONCE:'单次',WEEKLY:'每周',MONTHLY:'每月',QUARTERLY:'每季',YEARLY:'每年'};
+const paymentAutoModeLabels={MANUAL:'仅到期提醒',CONFIRM_BANNER:'到期进待确认横幅',AUTO_POST:'到期静默自动入账'};
+const paymentShiftLabels={NONE:'不顺延',NEXT_WORKDAY:'顺延至下一工作日',PREV_WORKDAY:'提前至前一工作日'};
 const fullPlanMoney=cents=>'¥'+money(cents);
 const planChevron=LedgerThemes.component("plan-details-plan-chevron");
 const shortPlanDate=date=>Number(date.slice(5,7))+'月'+Number(date.slice(8,10))+'日';
@@ -51,6 +53,10 @@ function renderSubscriptionSummary(subscriptions) {
 }
 
 function renderPayments(payments) {
+ if(LedgerThemes.isExtended()&&window.ThemeTwoPaymentPlans){
+  window.ThemeTwoPaymentPlans.renderPlansPreview(payments);
+  return;
+ }
  renderSubscriptionSummary(planOverview()?.subscriptions);
  const list=$('plan-payments'),pending=payments.filter(p=>!p.paid),paid=payments.filter(p=>p.paid);
  $('plan-unpaid-empty').hidden=pending.length>0;list.hidden=!payments.length;
@@ -98,7 +104,10 @@ function renderPaymentEditor() {
  const cycle=(f.cycle.value||'ONCE').toUpperCase();
  const usesDayPicker=['MONTHLY','QUARTERLY','YEARLY'].includes(cycle);
  const isIncome=f.planDirection?.value==='INCOME';
+ const autoMode=f.autoMode?(f.autoMode.value||'MANUAL'):(f.autoRecord.checked?'CONFIRM_BANNER':'MANUAL');
+ if(f.autoMode)f.autoRecord.checked=autoMode!=='MANUAL';
  const auto=f.autoRecord.checked;
+ const holidayShift=f.holidayShift?(f.holidayShift.value||'NONE'):'NONE';
  $('payment-editor-title').textContent=paymentEditor?.id?(isIncome?'编辑固定收入':'编辑固定计划'):(isIncome?'新建固定收入':'新建固定计划');
  if($('payment-amount-field-label'))$('payment-amount-field-label').textContent=isIncome?'应收金额':'应缴金额';
  if($('payment-once-label'))$('payment-once-label').textContent=cycle==='WEEKLY'?(isIncome?'首次收款日':'首次日期'):(isIncome?'收款日期':'缴费日期');
@@ -113,16 +122,23 @@ function renderPaymentEditor() {
  $('payment-day-label').textContent=cyclePrefix+f.day.value+' 日';
  const lead=Number(f.remindDays.value),at=f.remindAt.value;
  $('payment-reminder-label').textContent=lead<0?'不提醒':(lead===0?'到期当天':'提前 '+lead+' 天')+(at?'（'+at+'）':'');
+ if($('payment-auto-mode-label'))$('payment-auto-mode-label').textContent=paymentAutoModeLabels[autoMode]||'仅到期提醒';
+ if($('payment-holiday-shift-label'))$('payment-holiday-shift-label').textContent=paymentShiftLabels[holidayShift]||'不顺延';
  f.remindAt.disabled=lead<0;
  f.accountId.disabled=!auto;
+ f.accountId.closest('.wish-account')?.classList.toggle('is-disabled',!auto);
  $('payment-account-label').textContent=auto&&Number(f.accountId.value)?planAsset(f.accountId.value)?.name||'原资产不可用':'不关联';
 }
 
 function editPayment(payment,preset='') {
- const today=localTime(Date.now()).slice(0,10),chosen=page==='plans'?paymentMonth():month,start=payment?.starts||(today.startsWith(chosen)?today:chosen+'-01');
+ const today=localTime(Date.now()).slice(0,10);
+ const chosen=page==='plans'?paymentMonth():page==='payment-plans'&&window.ThemeTwoPaymentPlans?window.ThemeTwoPaymentPlans.currentMonth():month;
+ const start=payment?.starts||(today.startsWith(chosen)?today:chosen+'-01');
  const form=$('payment-editor-form'),f=form.elements;
  const initDir=payment?.planDirection||(preset==='salary'?'INCOME':'EXPENSE');
  const initCycle=payment?.cycle||(payment?.repeat?'MONTHLY':'ONCE');
+ const initAutoMode=payment?.autoMode||(payment?.autoRecord?'CONFIRM_BANNER':'MANUAL');
+ const initShift=payment?.holidayShift||'NONE';
  paymentEditor={book:planOverview().book,parent:page,id:payment?.id||0,permission:0,kind:payment?.kind||preset||'other'};
  form.reset();
  const day=f.day,lead=f.remindDays;
@@ -130,13 +146,34 @@ function editPayment(payment,preset='') {
  if(lead.options.length===2)for(let n=1;n<=30;n++)lead.add(new Option('提前 '+n+' 天',n));
  if(f.planDirection)f.planDirection.value=initDir;
  f.kind.value=paymentEditor.kind;
+ if(!f.kind.value){f.kind.value='other';paymentEditor.kind='other';}
  f.name.value=payment?.name||(preset?paymentKinds[preset]:'');
  f.amount.value=payment?money(payment.amount):'';
  f.cycle.value=initCycle;f.due.value=start;f.startMonth.value=start.slice(0,7);
  day.value=payment?.day||Number(start.slice(8));
  lead.value=payment?.remindDays??-1;f.remindAt.value=payment?.remindAt||'09:00';
- f.autoRecord.checked=!!payment?.autoRecord;populatePlanAssets(f.accountId,payment?.accountId||0);
+ if(f.autoMode)f.autoMode.value=initAutoMode;
+ if(f.holidayShift)f.holidayShift.value=initShift;
+ f.autoRecord.checked=initAutoMode!=='MANUAL';populatePlanAssets(f.accountId,payment?.accountId||0);
  $('payment-editor-back').onclick=closePaymentEditor;
+ const delBtn=$('payment-editor-delete');
+ if(delBtn){
+  delBtn.hidden=!paymentEditor.id;
+  delBtn.onclick=()=>{
+   if(!paymentEditor?.id)return;
+   showSheet('删除缴费计划？',`<p class="sheet-copy">删除「${escapeText(f.name.value||payment?.name||'该计划')}」后，不再生成后续账期，已核销记录会保留。</p><p class="account-field-error" id="payment-del-err" role="alert" hidden></p><div class="sheet-actions"><button type="button" onclick="closeSheet()">取消</button><button type="button" class="danger" id="payment-del-confirm">确认删除</button></div>`);
+   $('payment-del-confirm').onclick=()=>{
+    window.ThemeTwoPaymentPlans?.deletePaymentRule({id:paymentEditor.id,name:f.name.value},$('payment-del-err'),()=>{
+     closeSheet(false);
+     closePaymentEditor();
+     refresh();
+     window.ThemeTwoPaymentPlans?.refresh?.();
+     remember();
+     notify('已删除缴费计划');
+    });
+   };
+  };
+ }
  for(const id of ['payment-monthly-row','payment-reminder']){
   paymentDisclosure(id,false);
   $(id).onclick=()=>paymentDisclosure(id,$(id).getAttribute('aria-expanded')!=='true');
@@ -145,8 +182,11 @@ function editPayment(payment,preset='') {
   if(event.target.name==='kind'){
    if(!f.name.value||f.name.value===paymentKinds[paymentEditor.kind])f.name.value=paymentKinds[f.kind.value]||'';
    if(f.kind.value==='salary'&&f.planDirection)f.planDirection.value='INCOME';
-   else if(['rent','utilities','phone','internet','mortgage','subscription','membership'].includes(f.kind.value)&&f.planDirection)f.planDirection.value='EXPENSE';
+   else if(['rent','utilities','phone','internet','mortgage','property','investment','subscription','membership'].includes(f.kind.value)&&f.planDirection)f.planDirection.value='EXPENSE';
    paymentEditor.kind=f.kind.value;
+  }
+  if(event.target.name==='autoMode'&&f.autoMode){
+   f.autoRecord.checked=f.autoMode.value!=='MANUAL';
   }
   paymentError('');renderPaymentEditor();
  };
@@ -195,24 +235,33 @@ function submitPaymentEditor(event) {
  setPaymentBusy(true);paymentError('');
  try {
   const dayValue=usesDayPicker?Number(f.day.value):Number(due.slice(8));
+  const autoMode=f.autoMode?(f.autoMode.value||'MANUAL'):(f.autoRecord.checked?'CONFIRM_BANNER':'MANUAL');
+  const holidayShift=f.holidayShift?(f.holidayShift.value||'NONE'):'NONE';
   const result=JSON.parse(native.savePlan('payment',JSON.stringify({
    book:paymentEditor.book,id:paymentEditor.id,name,amount:planInputMoney(amount),kind:f.kind.value||'other',
    repeat,cycle,planDirection,due,day:dayValue,remindDays:Number(f.remindDays.value),remindAt:f.remindAt.value||'09:00',
-   autoRecord:f.autoRecord.checked,accountId:f.autoRecord.checked?Number(f.accountId.value):0
+   autoRecord:autoMode!=='MANUAL',autoMode,holidayShift,accountId:autoMode!=='MANUAL'?Number(f.accountId.value):0
   })));
   if(!result.ok)throw Error(result.error);
  }catch(error){paymentError(error.message);setPaymentBusy(false);return}
  if(paymentEditor.parent==='plans'){
   if(!paymentEditor.id||!repeat||paymentMonth()<due.slice(0,7))selectedPaymentMonth=due.slice(0,7);
+ }else if(paymentEditor.parent==='payment-plans'&&window.ThemeTwoPaymentPlans){
+  if(!paymentEditor.id||!repeat||window.ThemeTwoPaymentPlans.currentMonth()<due.slice(0,7))window.ThemeTwoPaymentPlans.setMonth(due.slice(0,7));
  }else if(!paymentEditor.id||!repeat||month<due.slice(0,7))month=due.slice(0,7);
- closePaymentEditor();refresh();remember();notify('已保存');
+ closePaymentEditor();refresh();window.ThemeTwoPaymentPlans?.refresh?.();remember();notify('已保存');
 }
 
 function closePaymentEditor() {
  const {parent}=paymentEditor;paymentEditor=null;go(parent,null,false);
+ if(parent==='payment-plans')window.ThemeTwoPaymentPlans?.refresh?.();
 }
 
 function paymentDetail(p) {
+ if(LedgerThemes.isExtended()&&window.ThemeTwoPaymentPlans){
+  window.ThemeTwoPaymentPlans.openPaymentSheet(p);
+  return;
+ }
  const {book}=planOverview();
  const isIncome=p.planDirection==='INCOME';
  if(p.paid){
@@ -246,6 +295,10 @@ function paymentDetail(p) {
 }
 
 function goalDetail(goal) {
+ if(LedgerThemes.isExtended()&&window.ThemeTwoWishSavings){
+  window.ThemeTwoWishSavings.openGoal(goal.id,{returnPage:page});
+  return;
+ }
  wishDetail={parent:page,book:planOverview().book,id:goal.id,offset:0};
  $('goal-detail-back').onclick=closeWishDetail;
  $('goal-history-more').onclick=()=>loadWishMovements(false);
@@ -270,8 +323,8 @@ function renderWishDetail(plans) {
  $('goal-detail-saved').textContent=fullPlanMoney(goal.saved);
  $('goal-detail-target').textContent='目标 '+fullPlanMoney(goal.target);
  $('goal-detail-progress').value=Math.min(100,percent);
- $('goal-detail-progress').setAttribute('aria-valuetext',Math.round(percent)+'%');
- $('goal-detail-percent').textContent=Math.round(percent)+'%';
+ $('goal-detail-progress').setAttribute('aria-valuetext',LedgerThemes.roundWishPercent(percent)+'%');
+ $('goal-detail-percent').textContent=LedgerThemes.roundWishPercent(percent)+'%';
  $('goal-detail-gap').textContent=planCurrency(remaining);
  $('goal-detail-estimate').textContent=remaining===0?'已达成':fixed?Math.ceil(remaining/goal.installmentAmount)+'个月达成':'—';
  $('goal-detail-withdraw').disabled=goal.saved===0;

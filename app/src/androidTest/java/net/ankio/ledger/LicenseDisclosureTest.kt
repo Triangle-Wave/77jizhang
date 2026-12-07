@@ -23,15 +23,14 @@ class LicenseDisclosureTest {
         MainActivity::class.java.getDeclaredMethod("showLicenses").apply { isAccessible = true }.invoke(activity)
     }
 
-    @Test fun projectLicenseIsGPLAndFullTextIsAvailableOffline() {
+    @Test fun projectLicenseIsGplV3AndFullTextIsAvailableOffline() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
                 openLicenses(activity)
                 val labels = views(activity.window.decorView).filterIsInstance<TextView>()
-                assertTrue("Current project must disclose GPL-3.0", labels.any { it.text.contains("GPL-3.0") })
-                assertFalse(labels.any { it.text.contains("不再作整体 GPL") })
-                assertTrue("Full project license must be reachable", labels.any { it.text == "查看项目开源协议" })
-                val license = activity.assets.open("licenses/project-GPL-3.0.txt").bufferedReader().use { it.readText() }
+                assertTrue("Current project must disclose GNU GPL v3.0 license", labels.any { it.text.contains("GNU GPL v3") })
+                assertTrue("Full project license must be reachable", labels.any { it.text == "查看 GNU GPL v3.0 全文" })
+                val license = activity.assets.open("licenses/project-license.txt").bufferedReader().use { it.readText() }
                 assertTrue(license.contains("GNU GENERAL PUBLIC LICENSE"))
                 assertTrue(license.contains("Version 3, 29 June 2007"))
             }
@@ -39,36 +38,46 @@ class LicenseDisclosureTest {
     }
 
     @Test fun textNoticesOpenWhileExternalAndTraversalRequestsStayBlocked() {
-        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            scenario.onActivity { activity ->
-                openLicenses(activity)
-                views(activity.window.decorView).filterIsInstance<TextView>()
-                    .first { it.text == "查看第三方依赖声明" }.performClick()
-            }
-            // The embedded page's dismissal completes asynchronously.
-            androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().waitForIdleSync()
-            var checked = false
-            repeat(50) {
-                if (!checked) {
-                    scenario.onActivity { activity ->
-                        val viewer = views(activity.window.decorView).filterIsInstance<WebView>()
-                            .firstOrNull { it.url?.startsWith("file:///android_asset/licenses/") == true }
-                        if (viewer != null) {
-                            val client = viewer.webViewClient
-                            for (file in listOf("ONNX-Runtime-LICENSE.txt", "OpenCV-LICENSE.txt", "project-GPL-3.0.txt")) {
-                                assertFalse("Blocked offline notice: $file", client.shouldOverrideUrlLoading(viewer, Request("file:///android_asset/licenses/$file")))
-                            }
-                            for (url in listOf("https://example.com/", "javascript:alert(1)", "file:///sdcard/private.txt",
-                                "file:///android_asset/licenses/../web/app.js", "file:///android_asset/licenses/%2e%2e/private.txt")) {
-                                assertTrue("Unexpected navigation allowed: $url", client.shouldOverrideUrlLoading(viewer, Request(url)))
-                            }
-                            checked = true
-                        }
-                    }
-                    if (!checked) Thread.sleep(100)
+        val ctx = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
+        val prefs = ctx.getSharedPreferences("appearance", android.content.Context.MODE_PRIVATE)
+        val prevTheme = prefs.getString("theme_id", null)
+        net.ankio.ledger.ui.theme.AppAppearance.select(ctx, "classic")
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                scenario.onActivity { activity ->
+                    openLicenses(activity)
+                    views(activity.window.decorView).filterIsInstance<TextView>()
+                        .first { it.text == "查看第三方依赖声明" }.performClick()
                 }
+                // The embedded page's dismissal completes asynchronously.
+                androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+                var checked = false
+                repeat(50) {
+                    if (!checked) {
+                        scenario.onActivity { activity ->
+                            val viewer = views(activity.window.decorView).filterIsInstance<WebView>()
+                                .firstOrNull { it.url?.startsWith("file:///android_asset/licenses/") == true }
+                            if (viewer != null) {
+                                val client = viewer.webViewClient
+                                for (file in listOf("ONNX-Runtime-LICENSE.txt", "OpenCV-LICENSE.txt", "project-license.txt")) {
+                                    assertFalse("Blocked offline notice: $file", client.shouldOverrideUrlLoading(viewer, Request("file:///android_asset/licenses/$file")))
+                                }
+                                for (url in listOf("https://example.com/", "javascript:alert(1)", "file:///sdcard/private.txt",
+                                    "file:///android_asset/licenses/../web/app.js", "file:///android_asset/licenses/%2e%2e/private.txt")) {
+                                    assertTrue("Unexpected navigation allowed: $url", client.shouldOverrideUrlLoading(viewer, Request(url)))
+                                }
+                                activity.modelPage?.dismiss(false)
+                                checked = true
+                            }
+                        }
+                        if (!checked) Thread.sleep(100)
+                    }
+                }
+                assertTrue("Offline notice page did not open", checked)
             }
-            assertTrue("Offline notice page did not open", checked)
+        } finally {
+            if (prevTheme != null) prefs.edit().putString("theme_id", prevTheme).commit()
+            else prefs.edit().remove("theme_id").commit()
         }
     }
 

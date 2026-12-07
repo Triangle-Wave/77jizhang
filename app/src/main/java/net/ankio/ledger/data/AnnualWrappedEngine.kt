@@ -276,7 +276,12 @@ internal object AnnualWrappedEngine {
             }
         }
 
-        val cooling = SubscriptionAndCoolingSentinel.coolingOverview(store, nowMs)
+        val (coolingAbandonedCount, coolingSavedCents) = SubscriptionAndCoolingSentinel.coolingStatsForYear(
+            store = store,
+            year = year,
+            allBooks = allBooks,
+            zone = zone,
+        )
         val annualCfo = store.annualFinancialReview(
             year = year,
             nowMs = nowMs,
@@ -306,7 +311,7 @@ internal object AnnualWrappedEngine {
             autoCapturePct = autoCapturePct,
             topCategory = sortedCategories.firstOrNull()?.key,
             hasLateNight = latestNight != null,
-            coolingAbandonedCount = cooling.optInt("abandonedCount", 0),
+            coolingAbandonedCount = coolingAbandonedCount,
         )
 
         val monthlySeries = JSONArray().apply {
@@ -375,8 +380,8 @@ internal object AnnualWrappedEngine {
                     .put("startNetWorthCents", annualCfo.startNetWorthCents)
                     .put("endNetWorthCents", annualCfo.endNetWorthCents)
                     .put("netWorthDeltaCents", annualCfo.netWorthDeltaCents)
-                    .put("coolingAbandonedCount", cooling.optInt("abandonedCount", 0))
-                    .put("coolingSavedCents", cooling.optLong("totalSavedCents", 0L))
+                    .put("coolingAbandonedCount", coolingAbandonedCount)
+                    .put("coolingSavedCents", coolingSavedCents)
                     .put("activeWishes", wishFlags),
             )
             .put("persona", persona)

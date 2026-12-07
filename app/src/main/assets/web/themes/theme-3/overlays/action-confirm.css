@@ -1,0 +1,130 @@
+#sheet[open]:has(> #sheet-content > .action-confirm-art) {
+  display: grid;
+  grid-template: "art title" auto "art copy" auto "actions actions" auto /
+    clamp(4rem, 24vw, 6.75rem) minmax(0, 1fr);
+  align-content: start;
+  gap: .35rem clamp(.625rem, 3.5vw, 1.125rem);
+  inset: 0;
+  margin: auto;
+  inline-size: min(calc(100% - 1.5rem), 25rem);
+  block-size: fit-content;
+  max-block-size: calc(100% - 1.5rem);
+  padding: 1.75rem 1.125rem 1.125rem;
+  border-radius: var(--t2-r-sheet);
+  overscroll-behavior: contain;
+}
+
+#sheet[open]:has(> #sheet-content > .action-confirm-art) {
+  overflow: auto;
+  background: var(--t2-surface);
+  box-shadow: var(--t2-shadow-modal);
+}
+
+#sheet.fluid-pending:has(> #sheet-content > .action-confirm-art) {
+  /* Keep the pre-morph dialog invisible but focusable for native autofocus. */
+  visibility: visible;
+  opacity: 0;
+}
+
+#sheet:has(> #sheet-content > .action-confirm-art)::backdrop {
+  background: var(--t2-scrim);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+#sheet:has(> #sheet-content > .action-confirm-art) :is(.sheet-heading, #sheet-content) {
+  display: contents;
+}
+
+#sheet:has(> #sheet-content > .action-confirm-art) .sheet-heading::before {
+  content: none;
+}
+
+#sheet:has(> #sheet-content > .action-confirm-art) #sheet-title {
+  grid-area: title;
+  align-self: end;
+  padding-inline-end: .75rem;
+  color: var(--t2-ink);
+  font-size: clamp(1.0625rem, 5.15vw, 1.375rem);
+  line-height: 1.25;
+}
+
+#sheet:has(> #sheet-content > .action-confirm-art) .sheet-close {
+  position: absolute;
+  inset: .8rem .8rem auto auto;
+  z-index: 2;
+  inline-size: 1.85rem;
+  block-size: 1.85rem;
+  min-inline-size: 0;
+  min-block-size: 0;
+  background: var(--t2-well);
+  color: var(--t2-ink-2);
+  font-size: 1.2rem;
+}
+
+#sheet:has(> #sheet-content > .action-confirm-art) .sheet-close::before {
+  inset: -.5rem;
+}
+
+.action-confirm-art {
+  grid-area: art;
+  align-self: center;
+  inline-size: 100%;
+  aspect-ratio: 1;
+  scale: 1.1;
+}
+
+.action-confirm-copy {
+  grid-area: copy;
+  align-self: start;
+  overflow-wrap: anywhere;
+}
+
+.action-confirm-copy .sheet-copy {
+  margin: 0;
+  color: var(--t2-ink-2);
+  font-size: .875rem;
+  line-height: 1.5;
+}
+
+.action-confirm-amount {
+  white-space: nowrap;
+}
+
+#sheet .sheet-actions.action-confirm-actions {
+  grid-area: actions;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: .625rem 0 0;
+}
+
+#sheet .sheet-actions.action-confirm-actions > button {
+  margin: 0;
+  min-block-size: 2.85rem;
+  padding: .4rem .55rem;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-well);
+  color: var(--t2-ink-2);
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-shadow: none;
+  box-shadow: none;
+}
+
+#sheet .sheet-actions.action-confirm-actions > .primary {
+  background: var(--t2-mint-cta);
+  color: #fff;
+  box-shadow: var(--t2-mint-shadow);
+}
+
+#sheet .sheet-actions.action-confirm-actions > .danger {
+  background: var(--t2-danger);
+  color: #fff;
+  box-shadow: var(--t2-danger-shadow);
+}
+
+#sheet .sheet-actions.action-confirm-actions > button:active:not(:disabled) {
+  filter: brightness(.95);
+}

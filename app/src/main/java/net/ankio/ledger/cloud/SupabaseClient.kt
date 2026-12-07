@@ -31,8 +31,14 @@ class SupabaseClient(private val session: CloudSession) {
         check(base.isNotEmpty() && anon.isNotEmpty()) { "账号服务未配置" }
         val token = if (authenticated) accessToken() else null
         val url = URL(base + path)
-        // Debug loopback reaches the local gateway through adb reverse, not the device proxy.
-        val connection = (if (BuildConfig.DEBUG && url.host in setOf("127.0.0.1", "localhost", "[::1]"))
+        if (!BuildConfig.DEBUG) {
+            check(url.protocol.equals("https", ignoreCase = true)) { "账号服务必须使用 HTTPS 安全连接" }
+        }
+        // The release domain pin-set, when configured, is checked by Android during TLS,
+        // before HttpsURLConnection can send authorization headers or body bytes.
+        // Release bypasses system HTTP Wi-Fi proxies;
+        // Debug loopback also bypasses proxy to reach local gateway via adb reverse.
+        val connection = (if (!BuildConfig.DEBUG || url.host in setOf("127.0.0.1", "localhost", "[::1]"))
             url.openConnection(Proxy.NO_PROXY) else url.openConnection()) as HttpURLConnection
         connection.requestMethod = method
         connection.connectTimeout = 10_000
@@ -53,16 +59,28 @@ class SupabaseClient(private val session: CloudSession) {
             if (status in 200..299) return read(connection)
             val error = connection.errorStream?.use { stream ->
                 val bodyText = stream.readBytes().toString(Charsets.UTF_8)
-                if (bodyText.isEmpty()) JSONObject() else JSONObject(bodyText)
+                if (bodyText.isEmpty()) JSONObject() else runCatching { JSONObject(bodyText) }.getOrDefault(JSONObject())
             } ?: JSONObject()
-            val code = error.optString("code", error.optString("error_code"))
-            val message = error.optString("msg", error.optString("message", error.optString("error_description", "账号服务请求失败（$status）")))
+            fun JSONObject.optNonBlank(key: String): String =
+                if (!has(key) || isNull(key)) "" else optString(key, "").trim()
+            val code = error.optNonBlank("code").ifEmpty { error.optNonBlank("error_code") }
+            val serverMessage = error.optNonBlank("msg")
+                .ifEmpty { error.optNonBlank("message") }
+                .ifEmpty { error.optNonBlank("error_description") }
+            val fallbackMessage = serverMessage.ifEmpty { "账号服务请求失败（$status）" }
             throw CloudHttpException(status, code, when (code) {
-                "invalid_credentials" -> "用户名或密码错误"
-                "email_exists", "user_already_exists" -> "用户名已注册"
+                "invalid_credentials" -> "邮箱或密码错误"
+                "email_exists", "user_already_exists" -> "该邮箱已注册，请直接登录"
+                "email_not_found" -> "该邮箱尚未注册"
                 "weak_password" -> "密码至少需要 7 位"
-                "email_not_confirmed" -> "账号尚未启用"
-                else -> if(message=="Invalid login credentials") "用户名或密码错误" else message
+                "email_not_confirmed" -> "请先完成邮箱验证"
+                "invalid_verify_code" -> serverMessage.ifEmpty { "验证码无效或已过期，请重新获取" }
+                "verify_code_max_attempts" -> serverMessage.ifEmpty { "验证码错误次数过多，请重新获取" }
+                "cooldown", "rate_limited" -> serverMessage.ifEmpty { "发送过于频繁，请稍后再试" }
+                "wrong_password" -> serverMessage.ifEmpty { "当前登录密码错误，无法注销账号" }
+                "admin_forbidden" -> serverMessage.ifEmpty { "管理员账号不支持在客户端自助注销" }
+                "account_not_found" -> serverMessage.ifEmpty { "账号不存在或已注销" }
+                else -> if (fallbackMessage == "Invalid login credentials") "邮箱或密码错误" else fallbackMessage
             })
         } catch(error:IOException) {
             if(error is CloudHttpException) throw error

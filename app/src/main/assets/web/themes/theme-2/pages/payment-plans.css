@@ -1,0 +1,1737 @@
+/* payment-plans.css: Theme-2 ("奶油蜜桃软糖风") Dedicated Payment & Subscription Hub (#payment-plans),
+   embedded #plans card polish, and redesigned payment confirm/detail sheet (#sheet[data-sheet-variant="payment-detail"]).
+   Strictly consumes --t2-* tokens from foundation/theme-tokens.css. Android 11 WebView compatible. */
+
+.native-app #payment-plans {
+  --pp-gutter: clamp(.76rem, 3.6vw, 1.15rem);
+  margin-inline: auto;
+  padding: 0 var(--pp-gutter) max(1.9rem, env(safe-area-inset-bottom));
+  background: var(--t2-canvas);
+  color: var(--t2-ink);
+  font-family: var(--t2-font-sans);
+  font-variant-numeric: tabular-nums;
+  overscroll-behavior-y: contain;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#payment-plans [hidden] {
+  display: none !important;
+}
+
+#payment-plans h1,
+#payment-plans h2,
+#payment-plans h3,
+#payment-plans p {
+  margin: 0;
+}
+
+#payment-plans button,
+#payment-plans input {
+  font-family: inherit;
+  touch-action: manipulation;
+}
+
+#payment-plans button {
+  color: inherit;
+  cursor: pointer;
+}
+
+#payment-plans button:focus-visible,
+#payment-plans input:focus-visible {
+  outline: 2px solid var(--t2-accent);
+  outline-offset: 2px;
+}
+
+/* ---------- Balanced Sticky Hub Header ---------- */
+#payment-plans .pp-header {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  display: grid;
+  grid-template-columns: minmax(2.75rem, 1fr) auto minmax(2.75rem, 1fr);
+  align-items: center;
+  gap: .3rem;
+  min-block-size: 2.95rem;
+  margin: 0 calc(0px - var(--pp-gutter)) .3rem;
+  padding: calc(var(--home-status-inset, 0px) + .14rem) var(--pp-gutter) .24rem;
+  background:
+    radial-gradient(ellipse 92% 24rem at 100% 0%, var(--t2-canvas-glow-peach), transparent 52%),
+    radial-gradient(ellipse 88% 22rem at 0% 0%, var(--t2-canvas-glow-cream), transparent 50%),
+    var(--t2-canvas-base);
+}
+
+#payment-plans .pp-back-btn {
+  display: inline-grid;
+  place-items: center;
+  justify-self: start;
+  inline-size: max(2.75rem, 44px);
+  block-size: max(2.75rem, 44px);
+  margin-inline-start: -.55rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  background: transparent;
+  color: var(--t2-ink);
+}
+
+#payment-plans .pp-back-btn .budget-icon {
+  inline-size: 1.05rem;
+  block-size: 1.05rem;
+  transform: rotate(180deg);
+}
+
+#payment-plans .pp-back-btn:active {
+  background: var(--t2-well);
+}
+
+#payment-plans-title {
+  color: var(--t2-ink);
+  font-size: 1.06rem;
+  font-weight: 760;
+  letter-spacing: -.01em;
+  line-height: 1.25;
+  text-align: center;
+  white-space: nowrap;
+}
+
+#payment-plans-title:focus:not(:focus-visible) {
+  outline: none;
+}
+
+#payment-plans .pp-header-side {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: .32rem;
+  min-inline-size: 0;
+}
+
+#payment-plans .pp-today-btn,
+#payment-plans .pp-add-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .18rem;
+  block-size: 1.7rem;
+  padding: 0 .62rem;
+  border: 1px solid var(--t2-glass-border);
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-glass);
+  box-shadow: var(--t2-shadow-pill);
+  font-size: .74rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+#payment-plans .pp-today-btn {
+  color: var(--t2-ink-2);
+}
+
+#payment-plans .pp-add-pill {
+  color: var(--t2-accent-strong);
+}
+
+#payment-plans .pp-add-pill .budget-icon {
+  inline-size: .72rem;
+  block-size: .72rem;
+}
+
+#payment-plans .pp-today-btn::before,
+#payment-plans .pp-add-pill::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
+  border-radius: var(--t2-r-pill);
+}
+
+#payment-plans .pp-today-btn:active,
+#payment-plans .pp-add-pill:active {
+  background: var(--t2-accent-soft);
+}
+
+/* ---------- Page Body ---------- */
+#payment-plans .pp-body {
+  display: grid;
+  gap: .72rem;
+  max-inline-size: 35rem;
+  margin-inline: auto;
+}
+
+/* ---------- Shared Category Sticker & Semantic Badges ---------- */
+.pp-kind-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  border-radius: 50%;
+  border: 1px solid var(--bill-edge, var(--t2-line));
+  background: var(--bill-tint, var(--t2-well));
+  color: var(--t2-ink-2);
+}
+
+.pp-kind-icon.is-sm {
+  inline-size: 2.2rem;
+  block-size: 2.2rem;
+}
+
+.pp-kind-icon svg {
+  inline-size: 62%;
+  block-size: 62%;
+}
+
+.pp-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: .08rem .44rem;
+  border-radius: var(--t2-r-pill);
+  font-size: .65rem;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.pp-badge.is-peach { background: var(--t2-peach-bg); color: var(--t2-peach-ink); }
+.pp-badge.is-butter { background: var(--t2-butter-bg); color: var(--t2-butter-ink); }
+.pp-badge.is-mint { background: var(--t2-mint-bg); color: var(--t2-mint-ink); }
+.pp-badge.is-sky { background: var(--t2-sky-bg); color: var(--t2-sky-ink); }
+.pp-badge.is-lavender { background: var(--t2-lavender-bg); color: var(--t2-lavender-ink); }
+.pp-badge.is-neutral { background: var(--t2-well); color: var(--t2-ink-2); }
+
+/* ---------- Block 1: Unified Cream-Peach Cockpit Card ---------- */
+#payment-plans .pp-cockpit-card {
+  overflow: hidden;
+  border: 1px solid var(--t2-glass-border);
+  border-radius: var(--t2-r-card);
+  background: var(--t2-surface);
+  box-shadow: var(--t2-shadow-card);
+}
+
+#payment-plans .pp-cockpit-top {
+  display: grid;
+  gap: .62rem;
+  padding: .8rem clamp(.86rem, 3.6vw, 1.1rem) .78rem;
+  background: var(--t2-surface-peach);
+}
+
+#payment-plans .pp-cockpit-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .36rem;
+}
+
+#payment-plans .pp-month-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: .18rem;
+  min-inline-size: 0;
+}
+
+#payment-plans .pp-nav-arrow {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  inline-size: 1.44rem;
+  block-size: 1.44rem;
+  padding: 0;
+  border: 1px solid var(--t2-glass-border);
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-glass);
+  color: var(--t2-ink-2);
+  font-size: .92rem;
+  font-weight: 680;
+  line-height: 1;
+}
+
+#payment-plans .pp-nav-arrow::before {
+  content: "";
+  position: absolute;
+  inset: -.56rem -.18rem;
+  border-radius: var(--t2-r-pill);
+}
+
+#payment-plans .pp-nav-arrow:active:not(:disabled) {
+  background: var(--t2-surface);
+  color: var(--t2-accent);
+}
+
+#payment-plans .pp-nav-arrow:disabled {
+  opacity: .38;
+}
+
+#payment-plans .pp-month-title {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: .16rem;
+  padding: .08rem .2rem;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  background: transparent;
+  color: var(--t2-ink);
+  font-size: clamp(.98rem, 4.1vw, 1.06rem);
+  font-weight: 780;
+  letter-spacing: -.015em;
+  line-height: 1.22;
+  white-space: nowrap;
+}
+
+#payment-plans .pp-month-title::before {
+  content: "";
+  position: absolute;
+  inset: -.5rem 0;
+  border-radius: var(--t2-r-pill);
+}
+
+#payment-plans .pp-month-title .budget-icon {
+  inline-size: .7rem;
+  block-size: .7rem;
+  color: var(--t2-muted);
+}
+
+#payment-plans .pp-book-chip {
+  display: inline-flex;
+  align-items: center;
+  max-inline-size: 4.8rem;
+  padding: .08rem .42rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-glass);
+  color: var(--t2-ink-2);
+  font-size: .65rem;
+  font-weight: 640;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#payment-plans .pp-health-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: .22rem;
+  flex: none;
+  padding: .14rem .48rem;
+  border-radius: var(--t2-r-pill);
+  font-size: .67rem;
+  font-weight: 720;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+#payment-plans .pp-health-tag i {
+  display: inline-block;
+  inline-size: .32rem;
+  block-size: .32rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+#payment-plans .pp-health-tag.is-mint { background: var(--t2-mint-bg); color: var(--t2-mint-ink); }
+#payment-plans .pp-health-tag.is-butter { background: var(--t2-butter-bg); color: var(--t2-butter-ink); }
+#payment-plans .pp-health-tag.is-peach { background: var(--t2-peach-bg); color: var(--t2-peach-ink); }
+#payment-plans .pp-health-tag.is-sky { background: var(--t2-sky-bg); color: var(--t2-sky-ink); }
+
+#payment-plans .pp-cockpit-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .65rem;
+}
+
+#payment-plans .pp-hero-copy {
+  display: grid;
+  gap: .2rem;
+  min-inline-size: 0;
+}
+
+#payment-plans .pp-hero-kicker {
+  color: var(--t2-ink-2);
+  font-size: .76rem;
+  font-weight: 620;
+  line-height: 1.25;
+}
+
+#payment-plans .pp-hero-amount {
+  display: inline-flex;
+  align-items: baseline;
+  color: var(--t2-accent);
+  line-height: 1.06;
+  letter-spacing: -.03em;
+  white-space: nowrap;
+}
+
+#payment-plans .pp-hero-amount.is-income {
+  color: var(--t2-mint-ink);
+}
+
+#payment-plans .pp-hero-amount .pp-fig-sym {
+  font-size: .96rem;
+  font-weight: 760;
+  margin-inline-end: .08rem;
+}
+
+#payment-plans .pp-hero-amount .pp-fig-int {
+  font-size: clamp(1.72rem, 7.2vw, 2.08rem);
+  font-weight: 820;
+}
+
+#payment-plans .pp-hero-amount .pp-fig-dec {
+  font-size: .9rem;
+  font-weight: 720;
+  opacity: .84;
+}
+
+#payment-plans .pp-hero-amount.is-long .pp-fig-int {
+  font-size: clamp(1.36rem, 5.8vw, 1.66rem);
+}
+
+#payment-plans .pp-hero-sub {
+  color: var(--t2-muted);
+  font-size: .73rem;
+  font-weight: 560;
+  line-height: 1.3;
+}
+
+#payment-plans .pp-sub-income {
+  color: var(--t2-mint-ink);
+  font-weight: 680;
+}
+
+#payment-plans .pp-gauge-tray {
+  display: inline-grid;
+  place-items: center;
+  padding: .16rem;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .62);
+  box-shadow: inset 0 1px 2px rgba(255, 255, 255, .92), 0 4px 12px -4px rgba(158, 108, 86, .16);
+}
+
+#payment-plans .pp-ring-svg {
+  display: block;
+  inline-size: 5rem;
+  block-size: 5rem;
+}
+
+#payment-plans .pp-ring-main {
+  fill: var(--t2-ink);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+#payment-plans .pp-ring-main.is-mint {
+  fill: var(--t2-mint-ink);
+}
+
+#payment-plans .pp-ring-sub {
+  fill: var(--t2-muted);
+  font-size: 8.8px;
+  font-weight: 600;
+}
+
+/* 30-Day Billing Rhythm Axis */
+#payment-plans .pp-axis-block {
+  display: grid;
+  gap: .36rem;
+  padding-top: .56rem;
+  border-top: 1px solid var(--t2-accent-border);
+}
+
+#payment-plans .pp-axis-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .4rem;
+  color: var(--t2-ink-2);
+  font-size: .69rem;
+  font-weight: 620;
+}
+
+#payment-plans .pp-axis-keys {
+  display: inline-flex;
+  align-items: center;
+  gap: .52rem;
+}
+
+#payment-plans .pp-axis-keys b {
+  display: inline-flex;
+  align-items: center;
+  gap: .18rem;
+  color: var(--t2-muted);
+  font-weight: 560;
+}
+
+#payment-plans .pp-axis-keys i {
+  display: inline-block;
+  inline-size: .38rem;
+  block-size: .38rem;
+  border-radius: 50%;
+}
+
+#payment-plans .pp-axis-keys i.is-overdue { background: var(--t2-accent); }
+#payment-plans .pp-axis-keys i.is-pending { background: var(--t2-butter-fill); }
+#payment-plans .pp-axis-keys i.is-paid { background: var(--t2-mint-ink); }
+
+#payment-plans .pp-axis-rail-wrap {
+  display: grid;
+  gap: .22rem;
+  padding-top: .78rem;
+}
+
+#payment-plans .pp-axis-rail {
+  position: relative;
+  block-size: .26rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-line-strong);
+}
+
+#payment-plans .pp-axis-dot {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  inline-size: .56rem;
+  block-size: .56rem;
+  padding: 0;
+  border: 1.5px solid var(--t2-surface);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+
+#payment-plans .pp-axis-dot::before {
+  content: "";
+  position: absolute;
+  inset: -.85rem;
+  border-radius: 50%;
+}
+
+#payment-plans .pp-axis-dot.is-overdue { background: var(--t2-accent); }
+#payment-plans .pp-axis-dot.is-pending { background: var(--t2-butter-fill); }
+#payment-plans .pp-axis-dot.is-income { background: var(--t2-sky-ink); }
+#payment-plans .pp-axis-dot.is-paid { background: var(--t2-mint-ink); }
+
+#payment-plans .pp-axis-today {
+  position: absolute;
+  top: 50%;
+  z-index: 1;
+  inline-size: .42rem;
+  block-size: .42rem;
+  border: 1.5px solid var(--t2-surface);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: var(--t2-ink-2);
+}
+
+#payment-plans .pp-axis-today em {
+  position: absolute;
+  bottom: calc(100% + 2px);
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--t2-ink-2);
+  font-style: normal;
+  font-size: .6rem;
+  font-weight: 740;
+  white-space: nowrap;
+}
+
+#payment-plans .pp-axis-ticks {
+  display: flex;
+  justify-content: space-between;
+  color: var(--t2-muted);
+  font-size: .64rem;
+}
+
+/* Ticket-Stub Amortized Footer */
+#payment-plans .pp-ticket-stub {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  inline-size: 100%;
+  padding: .62rem clamp(.86rem, 3.6vw, 1.1rem);
+  border: 0;
+  border-top: 1px dashed var(--t2-line-strong);
+  background: var(--t2-surface);
+  text-align: start;
+}
+
+#payment-plans .pp-ticket-stub::before,
+#payment-plans .pp-ticket-stub::after {
+  content: "";
+  position: absolute;
+  top: -.35rem;
+  inline-size: .7rem;
+  block-size: .7rem;
+  border-radius: 50%;
+  background: var(--t2-canvas-base);
+  box-shadow: inset 0 0 0 1px var(--t2-line);
+}
+
+#payment-plans .pp-ticket-stub::before { inset-inline-start: -.36rem; }
+#payment-plans .pp-ticket-stub::after { inset-inline-end: -.36rem; }
+
+#payment-plans .pp-ticket-stub:active {
+  background: var(--t2-well);
+}
+
+#payment-plans .pp-stub-left {
+  display: inline-flex;
+  align-items: center;
+  gap: .48rem;
+  min-inline-size: 0;
+}
+
+#payment-plans .pp-stub-emblem .pp-kind-icon {
+  inline-size: 1.9rem;
+  block-size: 1.9rem;
+  background: var(--t2-lavender-bg);
+  border-color: var(--t2-lavender-edge);
+}
+
+#payment-plans .pp-stub-copy {
+  display: grid;
+  gap: .04rem;
+  min-inline-size: 0;
+}
+
+#payment-plans .pp-stub-copy strong {
+  color: var(--t2-ink);
+  font-size: .8rem;
+  font-weight: 720;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#payment-plans .pp-stub-copy small {
+  color: var(--t2-muted);
+  font-size: .67rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#payment-plans .pp-stub-val {
+  flex: none;
+  color: var(--t2-accent-strong);
+  font-size: .76rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Inline Sentinel Strip */
+#payment-plans .pp-sentinel-strip {
+  display: grid;
+  gap: 0;
+  padding: 0;
+  border-top: 1px solid var(--t2-line);
+}
+
+#payment-plans .pp-sentinel-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .48rem;
+  padding: .5rem clamp(.86rem, 3.6vw, 1.1rem);
+  background: var(--t2-butter-bg);
+}
+
+#payment-plans .pp-sentinel-row + .pp-sentinel-row {
+  border-top: 1px solid var(--t2-line);
+}
+
+#payment-plans .pp-sentinel-row.is-hike {
+  background: var(--t2-peach-bg);
+}
+
+#payment-plans .pp-sentinel-copy {
+  display: grid;
+  gap: .05rem;
+  min-inline-size: 0;
+}
+
+#payment-plans .pp-sentinel-copy b {
+  color: var(--t2-butter-ink);
+  font-size: .75rem;
+  font-weight: 720;
+}
+
+#payment-plans .pp-sentinel-row.is-hike .pp-sentinel-copy b {
+  color: var(--t2-danger-ink);
+}
+
+#payment-plans .pp-sentinel-copy small {
+  color: var(--t2-ink-2);
+  font-size: .68rem;
+}
+
+#payment-plans .pp-sentinel-dismiss {
+  position: relative;
+  flex: none;
+  block-size: 1.5rem;
+  padding: 0 .54rem;
+  border: 1px solid var(--t2-butter-edge);
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-surface);
+  color: var(--t2-butter-ink);
+  font-size: .69rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+#payment-plans .pp-sentinel-row.is-hike .pp-sentinel-dismiss {
+  border-color: var(--t2-peach-edge);
+  color: var(--t2-accent-strong);
+}
+
+#payment-plans .pp-sentinel-dismiss::before {
+  content: "";
+  position: absolute;
+  inset: -.56rem -.14rem;
+}
+
+/* ---------- Compact Segmented Switcher ---------- */
+#payment-plans .pp-seg-bar {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .22rem;
+  padding: .2rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-track);
+}
+
+#payment-plans .pp-seg-bar button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .28rem;
+  block-size: 1.85rem;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  background: transparent;
+  color: var(--t2-muted);
+  font-size: .8rem;
+  font-weight: 640;
+  white-space: nowrap;
+}
+
+#payment-plans .pp-seg-bar button i {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 1.05rem;
+  block-size: 1.05rem;
+  padding: 0 .28rem;
+  border-radius: var(--t2-r-pill);
+  background: rgba(50, 35, 28, .08);
+  font-style: normal;
+  font-size: .66rem;
+  font-weight: 720;
+}
+
+#payment-plans .pp-seg-bar button[aria-selected="true"] {
+  background: var(--t2-surface);
+  box-shadow: var(--t2-shadow-soft);
+  color: var(--t2-accent);
+  font-weight: 740;
+}
+
+#payment-plans .pp-seg-bar button[aria-selected="true"] i {
+  background: var(--t2-accent-soft);
+  color: var(--t2-accent-strong);
+}
+
+/* ---------- Block 2: Unified Pure White Ledger Sheet ---------- */
+#payment-plans .pp-ledger-sheet {
+  overflow: hidden;
+  border: 1px solid var(--t2-glass-border);
+  border-radius: var(--t2-r-card);
+  background: var(--t2-surface);
+  box-shadow: var(--t2-shadow-card);
+}
+
+#payment-plans .pp-sheet-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .4rem;
+  padding: .78rem clamp(.86rem, 3.6vw, 1.1rem) .56rem;
+  border-bottom: 1px solid var(--t2-line);
+}
+
+#payment-plans .pp-sheet-head h2 {
+  color: var(--t2-ink);
+  font-size: .95rem;
+  font-weight: 760;
+}
+
+#payment-plans .pp-sheet-count {
+  color: var(--t2-muted);
+  font-size: .73rem;
+  font-weight: 600;
+}
+
+#payment-plans .pp-filter-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: .24rem;
+}
+
+#payment-plans .pp-filter-pills button {
+  position: relative;
+  block-size: 1.54rem;
+  padding: 0 .56rem;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-well);
+  color: var(--t2-ink-2);
+  font-size: .7rem;
+  font-weight: 620;
+  white-space: nowrap;
+}
+
+#payment-plans .pp-filter-pills button::before {
+  content: "";
+  position: absolute;
+  inset: -.52rem -.08rem;
+}
+
+#payment-plans .pp-filter-pills button[aria-pressed="true"] {
+  background: var(--t2-accent-soft);
+  color: var(--t2-accent-strong);
+  font-weight: 720;
+}
+
+#payment-plans .pp-group-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: .46rem clamp(.86rem, 3.6vw, 1.1rem) .24rem;
+  background: var(--t2-surface-soft);
+  border-bottom: 1px solid var(--t2-line);
+  color: var(--t2-muted);
+  font-size: .7rem;
+  font-weight: 680;
+}
+
+#payment-plans .pp-group-label b {
+  font-weight: 620;
+}
+
+#payment-plans .pp-inline-empty {
+  padding: 1.45rem 1rem;
+  color: var(--t2-muted);
+  font-size: .8rem;
+  text-align: center;
+}
+
+/* ---------- Shared Clean List Rows (Used in Hub & #plans Preview) ---------- */
+.pp-row-list {
+  display: grid;
+}
+
+.pp-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .62rem;
+  inline-size: 100%;
+  min-block-size: 4.15rem;
+  padding: .62rem clamp(.86rem, 3.6vw, 1.1rem);
+  border: 0;
+  background: transparent;
+  text-align: start;
+}
+
+.pp-row:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  inset-inline: calc(clamp(.86rem, 3.6vw, 1.1rem) + 3.12rem) clamp(.86rem, 3.6vw, 1.1rem);
+  inset-block-end: 0;
+  border-block-end: 1px solid var(--t2-line);
+}
+
+.pp-row:active {
+  background: var(--t2-well);
+}
+
+.pp-row-copy {
+  display: grid;
+  gap: .16rem;
+  min-inline-size: 0;
+}
+
+.pp-row-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .28rem;
+}
+
+.pp-row-title b {
+  color: var(--t2-ink);
+  font-size: .92rem;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.pp-row-copy small {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: normal;
+  color: var(--t2-muted);
+  font-size: .73rem;
+  line-height: 1.32;
+}
+
+.pp-row-side {
+  display: grid;
+  justify-items: end;
+  gap: .2rem;
+  flex: none;
+  text-align: end;
+}
+
+.pp-row-side > strong {
+  color: var(--t2-ink);
+  font-size: .94rem;
+  font-weight: 760;
+  line-height: 1.18;
+  white-space: nowrap;
+}
+
+.pp-row.is-income:not(.is-done) .pp-row-side > strong {
+  color: var(--t2-mint-ink);
+}
+
+.pp-row.is-done .pp-row-side > strong {
+  color: var(--t2-muted);
+}
+
+.pp-row-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  block-size: 1.48rem;
+  padding: 0 .56rem;
+  border-radius: var(--t2-r-pill);
+  font-size: .7rem;
+  font-weight: 680;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.pp-row-pill.is-cta {
+  background: var(--t2-cta);
+  color: #fff;
+  box-shadow: var(--t2-cta-shadow-sm);
+}
+
+.pp-row-pill.is-cta.is-income {
+  background: var(--t2-mint-cta);
+  box-shadow: var(--t2-mint-shadow);
+}
+
+.pp-row-pill.is-done {
+  background: var(--t2-mint-bg);
+  color: var(--t2-mint-ink);
+}
+
+.pp-rule-equiv {
+  color: var(--t2-muted);
+  font-size: .68rem;
+  font-weight: 560;
+  white-space: nowrap;
+}
+
+/* ---------- Rules Category Structure Bar ---------- */
+#payment-plans .pp-cat-summary {
+  display: grid;
+  gap: .42rem;
+  padding: .68rem clamp(.86rem, 3.6vw, 1.1rem);
+  border-bottom: 1px solid var(--t2-line);
+  background: var(--t2-surface-soft);
+}
+
+#payment-plans .pp-cat-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .4rem;
+  font-size: .74rem;
+  color: var(--t2-ink-2);
+  font-weight: 620;
+}
+
+#payment-plans .pp-cat-head strong {
+  color: var(--t2-ink);
+  font-weight: 740;
+}
+
+#payment-plans .pp-cat-bar {
+  display: flex;
+  gap: 2px;
+  inline-size: 100%;
+  block-size: .42rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-track);
+  overflow: hidden;
+}
+
+#payment-plans .pp-cat-bar > span {
+  display: block;
+  block-size: 100%;
+}
+
+#payment-plans .pp-cat-bar > span.is-peach,
+#payment-plans .pp-cat-legend i.is-peach { background: var(--t2-accent); }
+#payment-plans .pp-cat-bar > span.is-sky,
+#payment-plans .pp-cat-legend i.is-sky { background: var(--t2-sky-ink); }
+#payment-plans .pp-cat-bar > span.is-lavender,
+#payment-plans .pp-cat-legend i.is-lavender { background: var(--t2-lavender-ink); }
+#payment-plans .pp-cat-bar > span.is-butter,
+#payment-plans .pp-cat-legend i.is-butter { background: var(--t2-butter-fill); }
+#payment-plans .pp-cat-bar > span.is-mint,
+#payment-plans .pp-cat-legend i.is-mint { background: var(--t2-mint-ink); }
+
+#payment-plans .pp-cat-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .24rem .62rem;
+}
+
+#payment-plans .pp-cat-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: .24rem;
+  color: var(--t2-muted);
+  font-size: .68rem;
+  font-weight: 560;
+}
+
+#payment-plans .pp-cat-legend i {
+  display: inline-block;
+  inline-size: .38rem;
+  block-size: .38rem;
+  border-radius: 50%;
+}
+
+/* ---------- Empty State (Restrained Illustration + Macaron Presets) ---------- */
+#payment-plans .pp-empty-stage {
+  display: grid;
+  justify-items: center;
+  gap: .45rem;
+  padding: 1.2rem clamp(.86rem, 4vw, 1.2rem) 1.15rem;
+  text-align: center;
+}
+
+#payment-plans .pp-empty-art {
+  display: block;
+  inline-size: 5.2rem;
+  block-size: auto;
+  object-fit: contain;
+}
+
+#payment-plans .pp-empty-stage h3 {
+  color: var(--t2-ink);
+  font-size: .96rem;
+  font-weight: 760;
+}
+
+#payment-plans .pp-empty-stage p {
+  max-inline-size: 20rem;
+  color: var(--t2-muted);
+  font-size: .76rem;
+  line-height: 1.45;
+}
+
+#payment-plans .pp-preset-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .36rem;
+  margin-top: .22rem;
+}
+
+#payment-plans .pp-preset-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: .22rem;
+  block-size: 1.78rem;
+  padding: 0 .62rem;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  font-size: .74rem;
+  font-weight: 660;
+}
+
+#payment-plans .pp-preset-chip::before {
+  content: "";
+  position: absolute;
+  inset: -.44rem -.1rem;
+}
+
+#payment-plans .pp-preset-chip:nth-child(1) { background: var(--t2-peach-bg); color: var(--t2-peach-ink); }
+#payment-plans .pp-preset-chip:nth-child(2) { background: var(--t2-butter-bg); color: var(--t2-butter-ink); }
+#payment-plans .pp-preset-chip:nth-child(3) { background: var(--t2-sky-bg); color: var(--t2-sky-ink); }
+#payment-plans .pp-preset-chip:nth-child(4) { background: var(--t2-mint-bg); color: var(--t2-mint-ink); }
+#payment-plans .pp-preset-chip:nth-child(5) { background: var(--t2-lavender-bg); color: var(--t2-lavender-ink); }
+#payment-plans .pp-preset-chip:nth-child(6) { background: var(--t2-mint-bg); color: var(--t2-mint-ink); }
+
+#payment-plans .pp-slim-cta {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  block-size: 2.28rem;
+  margin-top: .34rem;
+  padding: 0 1.28rem;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-cta);
+  color: #fff;
+  font-size: .82rem;
+  font-weight: 700;
+  box-shadow: var(--t2-cta-shadow-sm);
+}
+
+#payment-plans .pp-slim-cta::before {
+  content: "";
+  position: absolute;
+  inset: -.28rem 0;
+}
+
+/* ---------- Embedded #plans Card Polish ---------- */
+html[data-ledger-theme="theme-2"] #plans #plan-payments {
+  padding: 0;
+  overflow: hidden;
+  background: var(--t2-surface);
+}
+
+html[data-ledger-theme="theme-2"] #plans .pp-embed-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  padding: .62rem .92rem;
+  background: var(--t2-surface-peach);
+  border-bottom: 1px solid var(--t2-line);
+}
+
+html[data-ledger-theme="theme-2"] #plans .pp-embed-head p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .08rem .46rem;
+  margin: 0;
+  color: var(--t2-ink-2);
+  font-size: .74rem;
+  font-weight: 580;
+  line-height: 1.35;
+}
+
+html[data-ledger-theme="theme-2"] #plans .pp-embed-sub {
+  color: var(--t2-muted);
+  font-size: .69rem;
+  font-weight: 560;
+}
+
+html[data-ledger-theme="theme-2"] #plans .pp-embed-head strong {
+  color: var(--t2-accent-strong);
+  font-weight: 760;
+}
+
+html[data-ledger-theme="theme-2"] #plans .pp-embed-more {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: .08rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--t2-accent);
+  font-size: .74rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+html[data-ledger-theme="theme-2"] #plans .pp-embed-more::before {
+  content: "";
+  position: absolute;
+  inset: -.65rem -.35rem;
+}
+
+html[data-ledger-theme="theme-2"] #plans .pp-embed-more .budget-icon {
+  inline-size: .72rem;
+  block-size: .72rem;
+}
+
+html[data-ledger-theme="theme-2"] #plans .pp-row {
+  padding-inline: .92rem;
+}
+
+html[data-ledger-theme="theme-2"] #plans .pp-row:not(:last-child)::after {
+  inset-inline: 4.04rem .92rem;
+}
+
+/* ---------- Redesigned Payment Confirm & Detail Sheet (#sheet[data-sheet-variant="payment-detail"]) ---------- */
+#sheet[data-sheet-variant="payment-detail"] .pp-detail-sheet {
+  display: grid;
+  gap: .76rem;
+}
+
+#sheet .pp-sheet-identity {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+}
+
+#sheet .pp-sheet-id-left {
+  display: inline-flex;
+  align-items: center;
+  gap: .52rem;
+  min-inline-size: 0;
+}
+
+#sheet .pp-sheet-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .28rem;
+}
+
+#sheet .pp-sheet-edit-pill {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: .22rem;
+  block-size: 1.68rem;
+  padding: 0 .62rem;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-well);
+  color: var(--t2-ink-2);
+  font-size: .73rem;
+  font-weight: 680;
+  white-space: nowrap;
+}
+
+#sheet .pp-sheet-edit-pill::before {
+  content: "";
+  position: absolute;
+  inset: -.52rem -.12rem;
+}
+
+#sheet .pp-sheet-edit-pill:active {
+  background: var(--t2-well-hover);
+}
+
+#sheet .pp-edit-svg {
+  inline-size: .76rem;
+  block-size: .76rem;
+}
+
+#sheet .pp-confirm-form {
+  display: grid;
+  gap: .68rem;
+}
+
+/* Cream-Peach Ticket Box (Replaces Clunky Grey Input Rectangle) */
+#sheet .pp-confirm-ticket,
+#sheet .pp-receipt-ticket {
+  display: grid;
+  gap: .4rem;
+  padding: .78rem .88rem .76rem;
+  border: 1px solid var(--t2-accent-border);
+  border-radius: var(--t2-r-lg);
+  background: var(--t2-surface-peach);
+}
+
+#sheet .pp-confirm-ticket.is-income,
+#sheet .pp-receipt-ticket:not(.is-rule) {
+  border-color: var(--t2-mint-edge);
+  background: linear-gradient(125deg, var(--t2-surface) 0%, var(--t2-mint-bg) 100%);
+}
+
+#sheet .pp-ticket-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .4rem;
+  color: var(--t2-ink-2);
+  font-size: .74rem;
+  font-weight: 560;
+}
+
+#sheet .pp-reset-amt {
+  position: relative;
+  padding: .1rem .44rem;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-surface);
+  color: var(--t2-accent-strong);
+  font-size: .68rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+#sheet .pp-reset-amt::before {
+  content: "";
+  position: absolute;
+  inset: -.55rem -.12rem;
+}
+
+#sheet .pp-amt-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  margin: 0;
+  padding-top: .34rem;
+  border-top: 1px dashed var(--t2-line-strong);
+}
+
+#sheet .pp-amt-label {
+  color: var(--t2-ink-2);
+  font-size: .82rem;
+  font-weight: 640;
+  white-space: nowrap;
+}
+
+#sheet .pp-amt-input-wrap {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: .16rem;
+  min-inline-size: 0;
+  min-block-size: 2.42rem;
+  padding: .14rem .64rem;
+  border: 1px solid var(--t2-accent-border);
+  border-radius: var(--t2-r-md);
+  background: rgba(255, 255, 255, .76);
+}
+
+#sheet .pp-confirm-ticket.is-income .pp-amt-input-wrap {
+  border-color: var(--t2-mint-edge);
+}
+
+#sheet .pp-amt-input-wrap:focus-within {
+  background: var(--t2-surface);
+  border-color: var(--t2-accent);
+  box-shadow: var(--t2-focus-ring);
+}
+
+#sheet .pp-amt-input-wrap i {
+  font-style: normal;
+  color: var(--t2-accent);
+  font-size: 1.02rem;
+  font-weight: 780;
+}
+
+#sheet .pp-confirm-ticket.is-income .pp-amt-input-wrap i {
+  color: var(--t2-mint-ink);
+}
+
+#sheet .pp-amt-input-wrap input {
+  inline-size: 5.2rem;
+  max-inline-size: 100%;
+  min-block-size: 1.95rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--t2-ink);
+  font-size: 1.48rem;
+  font-weight: 820;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+#sheet .pp-amt-input-wrap input:focus {
+  outline: none;
+}
+
+#sheet .pp-receipt-amt {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .5rem;
+  padding-top: .25rem;
+  border-top: 1px dashed var(--t2-line-strong);
+}
+
+#sheet .pp-receipt-amt span {
+  color: var(--t2-ink-2);
+  font-size: .8rem;
+  font-weight: 620;
+}
+
+#sheet .pp-receipt-amt strong {
+  color: var(--t2-ink);
+  font-size: 1.48rem;
+  font-weight: 820;
+  font-variant-numeric: tabular-nums;
+}
+
+#sheet .pp-rule-stats {
+  margin: .1rem 0 0;
+  color: var(--t2-muted);
+  font-size: .72rem;
+}
+
+/* Unified 2-Row Settings Card in Sheet */
+#sheet .pp-sheet-group {
+  border: 1px solid var(--t2-line);
+  border-radius: var(--t2-r-lg);
+  background: var(--t2-surface-soft);
+  padding: 0 .82rem;
+}
+
+#sheet .pp-sheet-switch-row,
+#sheet .pp-sheet-select-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .65rem;
+  min-block-size: 3rem;
+  padding: .46rem 0;
+  margin: 0;
+}
+
+#sheet .pp-sheet-select-row {
+  border-top: 1px solid var(--t2-line);
+}
+
+#sheet .pp-sheet-row-copy {
+  display: grid;
+  gap: .06rem;
+  min-inline-size: 0;
+}
+
+#sheet .pp-sheet-row-copy b,
+#sheet .pp-sheet-row-label {
+  color: var(--t2-ink);
+  font-size: .86rem;
+  font-weight: 660;
+}
+
+#sheet .pp-sheet-row-copy small {
+  color: var(--t2-muted);
+  font-size: .71rem;
+  line-height: 1.3;
+}
+
+/* Pill Switch (Replaces Native Square Checkbox) */
+#sheet .pp-switch {
+  position: relative;
+  flex: none;
+  display: inline-grid;
+  align-items: center;
+  inline-size: 2.75rem;
+  block-size: 2.4rem;
+  cursor: pointer;
+}
+
+#sheet .pp-switch > span {
+  display: block;
+  position: relative;
+  inline-size: 2.75rem;
+  block-size: 1.56rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-track);
+  transition: background-color 140ms ease;
+}
+
+#sheet .pp-switch > span::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: .15rem;
+  inline-size: 1.26rem;
+  block-size: 1.26rem;
+  transform: translateY(-50%);
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(50, 35, 28, .2);
+  transition: left 140ms ease;
+}
+
+#sheet .pp-switch input:checked + span {
+  background: var(--t2-cta);
+}
+
+#sheet .pp-switch input:checked + span::before {
+  left: calc(100% - 1.41rem);
+}
+
+#sheet .pp-switch input:focus-visible + span {
+  outline: 2px solid var(--t2-accent);
+  outline-offset: 2px;
+}
+
+#sheet .pp-sheet-select-wrap {
+  min-inline-size: 0;
+  flex: 0 1 auto;
+}
+
+#sheet .pp-sheet-select-wrap .t2-picker-trigger {
+  min-block-size: 2.4rem;
+  padding-inline: .25rem 0;
+  color: var(--t2-ink-2);
+  font-size: .84rem;
+  font-weight: 620;
+}
+
+/* Recent History Chips & Timeline inside Sheet */
+#sheet .pp-sheet-ref {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .45rem;
+  padding: .15rem .1rem;
+  color: var(--t2-muted);
+  font-size: .72rem;
+}
+
+#sheet .pp-sheet-ref-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: .28rem;
+}
+
+#sheet .pp-sheet-ref-chips i {
+  padding: .1rem .44rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-well);
+  color: var(--t2-ink-2);
+  font-style: normal;
+  font-weight: 600;
+}
+
+#sheet .pp-sheet-history {
+  border: 1px solid var(--t2-line);
+  border-radius: var(--t2-r-lg);
+  background: var(--t2-surface-soft);
+  padding: .52rem .82rem .22rem;
+}
+
+#sheet .pp-sheet-history-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: .38rem;
+  border-bottom: 1px solid var(--t2-line);
+  color: var(--t2-ink-2);
+  font-size: .74rem;
+  font-weight: 680;
+}
+
+#sheet .pp-sheet-history-head small {
+  color: var(--t2-muted);
+  font-weight: 540;
+}
+
+#sheet .pp-sheet-history-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .45rem;
+  padding: .42rem 0;
+}
+
+#sheet .pp-sheet-history-row + .pp-sheet-history-row {
+  border-top: 1px solid var(--t2-line);
+}
+
+#sheet .pp-sheet-history-row > span:first-child {
+  display: grid;
+  gap: .05rem;
+}
+
+#sheet .pp-sheet-history-row b {
+  color: var(--t2-ink);
+  font-size: .8rem;
+  font-weight: 680;
+}
+
+#sheet .pp-sheet-history-row small {
+  color: var(--t2-muted);
+  font-size: .69rem;
+}
+
+#sheet .pp-hist-right {
+  display: inline-flex;
+  align-items: center;
+  gap: .38rem;
+}
+
+#sheet .pp-hist-right strong {
+  color: var(--t2-ink);
+  font-size: .82rem;
+  font-weight: 720;
+}
+
+#sheet .pp-hist-bill {
+  padding: .12rem .42rem;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-accent-soft);
+  color: var(--t2-accent-strong);
+  font-size: .68rem;
+  font-weight: 680;
+}
+
+/* Inline Delete Confirmation */
+#sheet .pp-delete-confirm {
+  display: grid;
+  gap: .48rem;
+  padding: .62rem .78rem;
+  border: 1px solid rgba(242, 90, 85, .24);
+  border-radius: var(--t2-r-md);
+  background: var(--t2-danger-soft);
+}
+
+#sheet .pp-delete-confirm p {
+  margin: 0;
+  color: var(--t2-danger-ink);
+  font-size: .78rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+#sheet .pp-delete-confirm-btns {
+  display: flex;
+  justify-content: flex-end;
+  gap: .42rem;
+}
+
+#sheet .pp-delete-confirm-btns button {
+  block-size: 1.85rem;
+  padding: 0 .74rem;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-surface);
+  color: var(--t2-ink-2);
+  font-size: .75rem;
+  font-weight: 680;
+}
+
+#sheet .pp-delete-confirm-btns button.is-danger {
+  background: var(--t2-danger);
+  color: #fff;
+}
+
+/* Compact Sheet Footer Actions (41px height, never bloated) */
+#sheet .pp-sheet-actions {
+  display: flex;
+  align-items: center;
+  gap: .48rem;
+  margin-top: .22rem;
+}
+
+#sheet .pp-sheet-trash {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  inline-size: 2.68rem;
+  block-size: 2.68rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-danger-soft);
+  color: var(--t2-danger-ink);
+}
+
+#sheet .pp-trash-svg {
+  inline-size: 1.04rem;
+  block-size: 1.04rem;
+}
+
+#sheet .pp-sheet-btn-sec,
+#sheet .pp-sheet-btn-pri {
+  flex: 1 1 0;
+  min-inline-size: 0;
+  block-size: 2.68rem;
+  padding: 0 .85rem;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  font-size: .88rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+#sheet .pp-sheet-btn-sec {
+  background: var(--t2-well);
+  color: var(--t2-ink-2);
+}
+
+#sheet .pp-sheet-btn-pri {
+  flex: 1.32 1 0;
+  background: var(--t2-cta);
+  color: #fff;
+  box-shadow: var(--t2-cta-shadow-sm);
+}
+
+#sheet .pp-sheet-btn-pri.is-income {
+  background: var(--t2-mint-cta);
+  box-shadow: var(--t2-mint-shadow);
+}
+
+#sheet .pp-sheet-btn-sec:active:not(:disabled) {
+  background: var(--t2-well-hover);
+}
+
+#sheet .pp-sheet-btn-pri:active:not(:disabled) {
+  background: var(--t2-cta-press);
+}
+
+/* Narrow 320px Guard */
+@media (max-width: 345px) {
+  #payment-plans .pp-header-side {
+    gap: .22rem;
+  }
+  #payment-plans .pp-today-btn,
+  #payment-plans .pp-add-pill {
+    padding: 0 .46rem;
+    font-size: .69rem;
+  }
+  #payment-plans .pp-cockpit-top {
+    padding: .72rem .76rem;
+  }
+  #payment-plans .pp-ticket-stub {
+    flex-wrap: wrap;
+    row-gap: .22rem;
+  }
+  #payment-plans .pp-ring-svg {
+    inline-size: 4.4rem;
+    block-size: 4.4rem;
+  }
+  .pp-row {
+    gap: .48rem;
+    padding: .56rem .76rem;
+  }
+  .pp-row-title {
+    gap: .22rem;
+  }
+  .pp-row-title b {
+    font-size: .86rem;
+  }
+  #sheet .pp-amt-input-wrap input {
+    inline-size: 4.6rem;
+    font-size: 1.36rem;
+  }
+}

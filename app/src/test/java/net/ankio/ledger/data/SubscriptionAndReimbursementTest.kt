@@ -1,6 +1,7 @@
 package net.ankio.ledger.data
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 import java.time.LocalDate
 import java.time.LocalTime
@@ -110,5 +111,32 @@ class SubscriptionAndReimbursementTest {
         assertEquals("娱乐", LedgerPayments.billCategoryFor("subscription", "EXPENSE"))
         assertEquals("娱乐", LedgerPayments.billCategoryFor("membership", "EXPENSE"))
         assertEquals("其他", LedgerPayments.billCategoryFor("other", "EXPENSE"))
+    }
+
+    @Test
+    fun nextDueForRuleAndAmortizationRespectPaidPeriodsAndCycles() {
+        val today = LocalDate.of(2026, 11, 24)
+
+        val onceOverdue = rule(10L, "internet", 6_000L, "ONCE", "2026-11-21")
+        assertEquals(0L, LedgerPayments.amortizedMonthlyCents(onceOverdue))
+        assertEquals(0L, LedgerPayments.amortizedYearlyCents(onceOverdue))
+        assertEquals(LocalDate.of(2026, 11, 21), LedgerPayments.nextDueForRule(onceOverdue, today, emptySet()))
+        assertNull(LedgerPayments.nextDueForRule(onceOverdue, today, setOf("2026-11")))
+
+        val monthlyPaidNov = rule(11L, "rent", 280_000L, "MONTHLY", "2026-01-15", day = 15)
+        assertEquals(280_000L, LedgerPayments.amortizedMonthlyCents(monthlyPaidNov))
+        assertEquals(3_360_000L, LedgerPayments.amortizedYearlyCents(monthlyPaidNov))
+        assertEquals(
+            LocalDate.of(2026, 12, 15),
+            LedgerPayments.nextDueForRule(monthlyPaidNov, today, setOf("2026-11")),
+        )
+
+        val yearlyFuture = rule(12L, "membership", 24_000L, "YEARLY", "2026-03-08", day = 8)
+        assertEquals(2_000L, LedgerPayments.amortizedMonthlyCents(yearlyFuture))
+        assertEquals(24_000L, LedgerPayments.amortizedYearlyCents(yearlyFuture))
+        assertEquals(
+            LocalDate.of(2027, 3, 8),
+            LedgerPayments.nextDueForRule(yearlyFuture, today, emptySet()),
+        )
     }
 }

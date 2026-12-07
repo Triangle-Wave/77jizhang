@@ -11,6 +11,130 @@ window.LedgerCfoGrowth = (() => {
     RESERVE: '#9A744F',
   };
   const CAT_BAR_COLORS = ['#D96B43', '#DF9A43', '#428A74'];
+  const T2_BUCKET_COLORS = {
+    LIQUID: '#FA7A5C',
+    STEADY: '#45B889',
+    GROWTH: '#5B95DF',
+    RESERVE: '#B48CE2',
+  };
+  const T2_CAT_BAR_COLORS = ['#FA7A5C', '#F7B84F', '#45B889'];
+
+  const T3_BUCKET_COLORS = {
+    LIQUID: '#1593A8',
+    STEADY: '#1B9676',
+    GROWTH: '#656BC4',
+    RESERVE: '#E69F35',
+  };
+  const T3_CAT_BAR_COLORS = ['#1593A8', '#22B89A', '#757BE0'];
+
+  function posterPalette() {
+    if (window.LedgerThemes?.isThemeThree?.()) {
+      return {
+        isT2: true,
+        bgStops: ['#EEF8FA', '#E5F7FB', '#D8F1F7'],
+        ruleStroke: 'rgba(19, 46, 53, 0.06)',
+        glowColor: 'rgba(92, 224, 220, 0.22)',
+        frameOuter: 'rgba(38, 174, 192, 0.26)',
+        frameInner: 'rgba(19, 46, 53, 0.08)',
+        kicker: '#0E7490',
+        badgeBgHide: '#DCF7EC',
+        badgeEdgeHide: '#9BE3C6',
+        badgeInkHide: '#157F64',
+        badgeBgShow: '#DFF7FA',
+        badgeEdgeShow: '#A8EAF2',
+        badgeInkShow: '#0E7490',
+        ink: '#132E35',
+        ink2: '#385963',
+        muted: '#668792',
+        cardBg: '#FFFFFF',
+        cardEdge: '#D8ECEF',
+        subCardBg: '#F0F9FB',
+        subCardEdge: '#D8ECEF',
+        track: '#DCEEF2',
+        barMuted: '#D2E9EE',
+        barPeak: '#1593A8',
+        barNormal: '#7DDDE8',
+        accent: '#1593A8',
+        accentWarn: '#D97706',
+        positive: '#157F64',
+        sealBg: 'rgba(21, 147, 168, 0.08)',
+        sealEdge: '#1593A8',
+        sealInner: 'rgba(21, 147, 168, 0.42)',
+        bucketColors: T3_BUCKET_COLORS,
+        catBarColors: T3_CAT_BAR_COLORS,
+      };
+    }
+    if (window.LedgerThemes?.current?.() === 'theme-2') {
+      return {
+        isT2: true,
+        bgStops: ['#FFFBF7', '#FFF5EE', '#FFEBE7'],
+        ruleStroke: 'rgba(250, 122, 92, 0.06)',
+        glowColor: 'rgba(255, 160, 98, 0.22)',
+        frameOuter: 'rgba(250, 122, 92, 0.22)',
+        frameInner: 'rgba(250, 122, 92, 0.10)',
+        kicker: '#EA5E44',
+        badgeBgHide: '#DCF5EA',
+        badgeEdgeHide: '#A6E1C6',
+        badgeInkHide: '#237855',
+        badgeBgShow: '#FFF0EA',
+        badgeEdgeShow: '#FFC9B8',
+        badgeInkShow: '#C84B36',
+        ink: '#221B18',
+        ink2: '#5E534D',
+        muted: '#8C8079',
+        cardBg: '#FFFFFF',
+        cardEdge: '#F2E7E0',
+        subCardBg: '#F9F6F3',
+        subCardEdge: '#EFE7E1',
+        track: '#F2ECE7',
+        barMuted: '#EFE8E3',
+        barPeak: '#EA5E44',
+        barNormal: '#FFA989',
+        accent: '#EA5E44',
+        accentWarn: '#D94F35',
+        positive: '#237855',
+        sealBg: 'rgba(250, 101, 82, 0.08)',
+        sealEdge: '#EA5E44',
+        sealInner: 'rgba(234, 94, 68, 0.42)',
+        bucketColors: T2_BUCKET_COLORS,
+        catBarColors: T2_CAT_BAR_COLORS,
+      };
+    }
+    return {
+      isT2: false,
+      bgStops: ['#FCF6EC', '#F8EFE1', '#F2E4CF'],
+      ruleStroke: 'rgba(155, 118, 83, 0.06)',
+      glowColor: 'rgba(232, 138, 94, 0.20)',
+      frameOuter: 'rgba(138, 98, 64, 0.24)',
+      frameInner: 'rgba(138, 98, 64, 0.10)',
+      kicker: '#9E6240',
+      badgeBgHide: '#E4F3EA',
+      badgeEdgeHide: '#9CD0B1',
+      badgeInkHide: '#1F6F4A',
+      badgeBgShow: '#F3E7D7',
+      badgeEdgeShow: '#DFC7AA',
+      badgeInkShow: '#7A593E',
+      ink: '#261A13',
+      ink2: '#5F4C3C',
+      muted: '#846E5B',
+      cardBg: '#FFFDF9',
+      cardEdge: '#E6D5BF',
+      subCardBg: '#FAF4EA',
+      subCardEdge: '#EDE0CE',
+      track: '#F2E7D8',
+      barMuted: '#EFE4D3',
+      barPeak: '#C8563B',
+      barNormal: '#E2A686',
+      accent: '#C8563B',
+      accentWarn: '#B94A32',
+      positive: '#1F7A53',
+      sealBg: 'rgba(196, 73, 49, 0.08)',
+      sealEdge: '#C44931',
+      sealInner: 'rgba(196, 73, 49, 0.45)',
+      bucketColors: BUCKET_COLORS,
+      catBarColors: CAT_BAR_COLORS,
+    };
+  }
 
   let reviewMonth = '';
   let reviewMode = 'month';
@@ -24,9 +148,14 @@ window.LedgerCfoGrowth = (() => {
     return Number(currentRealMonth().slice(0, 4)) || new Date().getFullYear();
   }
 
+  function useThemeTwoReview() {
+    return Boolean(window.LedgerThemes?.isExtended?.()) && Boolean(window.ThemeTwoMonthlyReport);
+  }
+
   function invalidateCache() {
     cachedReview = null;
     cachedAnnualReview = null;
+    if (useThemeTwoReview()) window.ThemeTwoMonthlyReport.invalidateCache();
   }
 
   function formatYuan(cents) {
@@ -69,6 +198,8 @@ window.LedgerCfoGrowth = (() => {
 
     const statsBtn = $('stats-monthly-review');
     if (statsBtn) statsBtn.onclick = () => openMonthlyReview(month, 'stats');
+
+    if (useThemeTwoReview()) return;
 
     const backBtn = $('monthly-review-back');
     if (backBtn) backBtn.onclick = () => closeMonthlyReview();
@@ -180,6 +311,7 @@ window.LedgerCfoGrowth = (() => {
         basis: 'NONE',
         sampledMonths: 0,
       },
+      habitFingerprints: window.AskLedgerUI?.computeFallbackHabitFingerprints?.(targetMonth) || [],
     };
   }
 
@@ -200,6 +332,10 @@ window.LedgerCfoGrowth = (() => {
 
   function openMonthlyReview(targetMonth = month, fromPage = 'home') {
     bindEntryButtons();
+    if (useThemeTwoReview()) {
+      window.ThemeTwoMonthlyReport.openMonthlyReview(targetMonth, fromPage);
+      return;
+    }
     reviewMode = 'month';
     reviewMonth = targetMonth || month;
     reviewYear = Number(reviewMonth.slice(0, 4)) || currentRealYear();
@@ -210,6 +346,10 @@ window.LedgerCfoGrowth = (() => {
   }
 
   function closeMonthlyReview() {
+    if (useThemeTwoReview()) {
+      window.ThemeTwoMonthlyReport.closeMonthlyReview();
+      return;
+    }
     const dest = reviewReturnPage || 'home';
     go(dest, null, false);
   }
@@ -561,6 +701,10 @@ window.LedgerCfoGrowth = (() => {
 
   function renderMonthlyReviewPage(force = false) {
     bindEntryButtons();
+    if (useThemeTwoReview()) {
+      window.ThemeTwoMonthlyReport.renderMonthlyReviewPage(force);
+      return;
+    }
     renderReviewModeState();
     if (reviewMode === 'year') {
       renderAnnualReviewPage(force);
@@ -698,6 +842,25 @@ window.LedgerCfoGrowth = (() => {
           </div>`}
       </section>
 
+      ${Array.isArray(data.habitFingerprints) && data.habitFingerprints.length ? `
+      <section class="mr-card mr-fingerprints-card" aria-label="隐形消费习惯微洞察">
+        <div class="mr-section-head">
+          <h2>隐形消费习惯微洞察</h2>
+          <span>点按查看明细</span>
+        </div>
+        <div class="mr-fp-list">
+          ${data.habitFingerprints.map((fp, idx) => `
+            <button type="button" class="mr-fp-row is-${escapeText(fp.tone || 'lavender')}" data-mr-fingerprint="${idx}">
+              <div class="mr-fp-top">
+                <span class="mr-fp-badge is-${escapeText(fp.tone || 'lavender')}">${escapeText(fp.badge || '微洞察')}</span>
+                <span class="mr-fp-metric">${escapeText(fp.metricLabel || '')} ›</span>
+              </div>
+              <strong class="mr-fp-title">${escapeText(fp.title || '')}</strong>
+              <p class="mr-fp-summary">${escapeText(fp.summary || '')}</p>
+            </button>`).join('')}
+        </div>
+      </section>` : ''}
+
       <footer class="mr-footer">
         <button type="button" class="mr-poster-primary" id="mr-generate-poster">
           <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
@@ -706,6 +869,13 @@ window.LedgerCfoGrowth = (() => {
       </footer>`;
 
     $('mr-open-assets').onclick = () => go('assets');
+    host.querySelectorAll('[data-mr-fingerprint]').forEach(btn => {
+      btn.onclick = () => {
+        const fps = Array.isArray(data.habitFingerprints) ? data.habitFingerprints : [];
+        const fp = fps[Number(btn.dataset.mrFingerprint)];
+        if (fp) window.AskLedgerUI?.openFromFingerprint?.(fp);
+      };
+    });
     const manualBtn = $('mr-go-manual');
     if (manualBtn) {
       manualBtn.onclick = () => {
@@ -749,16 +919,17 @@ window.LedgerCfoGrowth = (() => {
     return out + '…';
   }
 
-  function drawPaperFrame(ctx, kicker, title, subtitleRight, hideAmounts) {
+  function drawPaperFrame(ctx, kicker, title, subtitleRight, hideAmounts, pal) {
+    const p = pal || posterPalette();
     const bg = ctx.createLinearGradient(0, 0, 0, POSTER_H);
-    bg.addColorStop(0, '#FCF6EC');
-    bg.addColorStop(0.55, '#F8EFE1');
-    bg.addColorStop(1, '#F2E4CF');
+    bg.addColorStop(0, p.bgStops[0]);
+    bg.addColorStop(0.55, p.bgStops[1]);
+    bg.addColorStop(1, p.bgStops[2]);
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, POSTER_W, POSTER_H);
 
-    // Subtle warm paper ruling lines
-    ctx.strokeStyle = 'rgba(155, 118, 83, 0.06)';
+    // Subtle ruling lines
+    ctx.strokeStyle = p.ruleStroke;
     ctx.lineWidth = 1;
     for (let y = 120; y < POSTER_H - 100; y += 48) {
       ctx.beginPath();
@@ -767,22 +938,22 @@ window.LedgerCfoGrowth = (() => {
       ctx.stroke();
     }
 
-    // Warm radial glow top-right
+    // Radial glow top-right
     const glow = ctx.createRadialGradient(POSTER_W - 140, 120, 20, POSTER_W - 140, 120, 420);
-    glow.addColorStop(0, 'rgba(232, 138, 94, 0.20)');
+    glow.addColorStop(0, p.glowColor);
     glow.addColorStop(1, 'rgba(232, 138, 94, 0)');
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, POSTER_W, 600);
 
     // Outer double border
-    fillRoundRect(ctx, 36, 36, POSTER_W - 72, POSTER_H - 72, 36, null, 'rgba(138, 98, 64, 0.24)', 2);
-    fillRoundRect(ctx, 48, 48, POSTER_W - 96, POSTER_H - 96, 28, null, 'rgba(138, 98, 64, 0.10)', 1);
+    fillRoundRect(ctx, 36, 36, POSTER_W - 72, POSTER_H - 72, 36, null, p.frameOuter, 2);
+    fillRoundRect(ctx, 48, 48, POSTER_W - 96, POSTER_H - 96, 28, null, p.frameInner, 1);
 
     // Top kicker & privacy badge
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'left';
     ctx.font = `700 24px ${POSTER_FONT}`;
-    ctx.fillStyle = '#9E6240';
+    ctx.fillStyle = p.kicker;
     ctx.fillText(kicker, 88, 108);
 
     const badgeText = hideAmounts ? '隐私安全 · 已隐藏金额' : '个人留档 · 含金额明细';
@@ -796,31 +967,32 @@ window.LedgerCfoGrowth = (() => {
       bw,
       48,
       24,
-      hideAmounts ? '#E4F3EA' : '#F3E7D7',
-      hideAmounts ? '#9CD0B1' : '#DFC7AA',
+      hideAmounts ? p.badgeBgHide : p.badgeBgShow,
+      hideAmounts ? p.badgeEdgeHide : p.badgeEdgeShow,
       1.5
     );
-    ctx.fillStyle = hideAmounts ? '#1F6F4A' : '#7A593E';
+    ctx.fillStyle = hideAmounts ? p.badgeInkHide : p.badgeInkShow;
     ctx.textAlign = 'center';
     ctx.fillText(badgeText, bx + bw / 2, 109);
 
     // Main title
     ctx.textAlign = 'left';
     ctx.font = `800 54px ${POSTER_FONT}`;
-    ctx.fillStyle = '#261A13';
+    ctx.fillStyle = p.ink;
     ctx.fillText(title, 88, 182);
 
     if (subtitleRight) {
       ctx.textAlign = 'right';
       ctx.font = `600 26px ${POSTER_FONT}`;
-      ctx.fillStyle = '#7D6652';
+      ctx.fillStyle = p.muted;
       ctx.fillText(subtitleRight, POSTER_W - 88, 186);
     }
   }
 
-  function drawFooterSeal(ctx, sealTop, sealBottom, slogan, autoCapturePct) {
+  function drawFooterSeal(ctx, sealTop, sealBottom, slogan, autoCapturePct, pal) {
+    const p = pal || posterPalette();
     const fy = POSTER_H - 148;
-    ctx.strokeStyle = 'rgba(138, 98, 64, 0.18)';
+    ctx.strokeStyle = p.frameInner;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.moveTo(88, fy - 24);
@@ -830,7 +1002,7 @@ window.LedgerCfoGrowth = (() => {
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     ctx.font = `800 32px ${POSTER_FONT}`;
-    ctx.fillStyle = '#2B1D14';
+    ctx.fillStyle = p.ink;
     ctx.fillText('77记账 · 本地离线账本', 88, fy + 22);
 
     const pctNum = Number(autoCapturePct || 0);
@@ -838,24 +1010,24 @@ window.LedgerCfoGrowth = (() => {
       const tagText = `自动无感记账 ${pctNum}%`;
       ctx.font = `700 21px ${POSTER_FONT}`;
       const tw = ctx.measureText(tagText).width + 28;
-      fillRoundRect(ctx, 456, fy + 4, tw, 36, 18, '#E4F3EA', '#9CD0B1', 1.2);
-      ctx.fillStyle = '#1F6F4A';
+      fillRoundRect(ctx, 456, fy + 4, tw, 36, 18, p.badgeBgHide, p.badgeEdgeHide, 1.2);
+      ctx.fillStyle = p.badgeInkHide;
       ctx.textAlign = 'center';
       ctx.fillText(tagText, 456 + tw / 2, fy + 22);
       ctx.textAlign = 'left';
     }
 
     ctx.font = `500 24px ${POSTER_FONT}`;
-    ctx.fillStyle = '#7B6552';
+    ctx.fillStyle = p.muted;
     ctx.fillText(slogan, 88, fy + 64);
 
-    // Traditional warm vermilion stamp on the right
+    // Stamp on the right
     ctx.save();
     ctx.translate(POSTER_W - 156, fy + 38);
     ctx.rotate(-0.08);
-    fillRoundRect(ctx, -68, -44, 136, 88, 16, 'rgba(196, 73, 49, 0.08)', '#C44931', 3);
-    fillRoundRect(ctx, -60, -36, 120, 72, 11, null, 'rgba(196, 73, 49, 0.45)', 1.2);
-    ctx.fillStyle = '#C44931';
+    fillRoundRect(ctx, -68, -44, 136, 88, 16, p.sealBg, p.sealEdge, 3);
+    fillRoundRect(ctx, -60, -36, 120, 72, 11, null, p.sealInner, 1.2);
+    ctx.fillStyle = p.sealEdge;
     ctx.font = `800 24px ${POSTER_FONT}`;
     ctx.textAlign = 'center';
     ctx.fillText(sealTop, 0, -11);
@@ -867,28 +1039,29 @@ window.LedgerCfoGrowth = (() => {
     canvas.width = POSTER_W;
     canvas.height = POSTER_H;
     const ctx = canvas.getContext('2d');
+    const p = posterPalette();
     const hero = deriveHeroMetrics(data);
 
-    drawPaperFrame(ctx, 'MONTHLY CFO REPORT', formatPosterMonth(data.month), '', hideAmounts);
+    drawPaperFrame(ctx, 'MONTHLY CFO REPORT', formatPosterMonth(data.month), '', hideAmounts, p);
 
     // 1. Hero Card (y = 236..560)
-    fillRoundRect(ctx, 84, 236, POSTER_W - 168, 320, 32, '#FFFDF9', '#E6D5BF', 2);
+    fillRoundRect(ctx, 84, 236, POSTER_W - 168, 320, 32, p.cardBg, p.cardEdge, 2);
 
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     ctx.font = `700 28px ${POSTER_FONT}`;
-    ctx.fillStyle = '#7B624D';
+    ctx.fillStyle = p.muted;
     ctx.fillText(hero.kicker, 132, 296);
 
     const heroMainText = hideAmounts
       ? hero.heroRatio
       : (hero.mode === 'expense-only' ? `¥${money(data.expenseCents)}` : hero.heroRatio);
     ctx.font = `800 104px ${POSTER_FONT}`;
-    ctx.fillStyle = hero.tone === 'warn' ? '#B94A32' : '#C8563B';
+    ctx.fillStyle = hero.tone === 'warn' ? p.accentWarn : p.accent;
     ctx.fillText(truncateCanvasText(ctx, heroMainText, POSTER_W - 264), 132, 408);
 
     ctx.font = `600 28px ${POSTER_FONT}`;
-    ctx.fillStyle = '#5F4C3C';
+    ctx.fillStyle = p.ink2;
     const subLine = hideAmounts
       ? hero.posterSafeSub
       : `结余 ${formatSignedYuan(data.surplusCents)}  ·  收入 ¥${money(data.incomeCents)}  ·  实付 ¥${money(data.expenseCents)}`;
@@ -896,12 +1069,12 @@ window.LedgerCfoGrowth = (() => {
 
     // 2. Dual Sub-Cards (y = 584..796)
     const cardW = (POSTER_W - 168 - 28) / 2;
-    fillRoundRect(ctx, 84, 584, cardW, 212, 28, '#FFFDF9', '#E6D5BF', 2);
-    fillRoundRect(ctx, 84 + cardW + 28, 584, cardW, 212, 28, '#FFFDF9', '#E6D5BF', 2);
+    fillRoundRect(ctx, 84, 584, cardW, 212, 28, p.cardBg, p.cardEdge, 2);
+    fillRoundRect(ctx, 84 + cardW + 28, 584, cardW, 212, 28, p.cardBg, p.cardEdge, 2);
 
     // Left Sub-Card: Net Worth MoM
     ctx.font = `600 26px ${POSTER_FONT}`;
-    ctx.fillStyle = '#7B624D';
+    ctx.fillStyle = p.muted;
     ctx.fillText('净资产环比', 124, 634);
 
     let nwBig = '已建基线';
@@ -926,39 +1099,39 @@ window.LedgerCfoGrowth = (() => {
       nwSub = `月末 ¥${money(data.endNetWorthCents)}${pctSuffix}`;
     }
     ctx.font = `800 50px ${POSTER_FONT}`;
-    ctx.fillStyle = data.netWorthDeltaCents >= 0 ? '#1F7A53' : '#6A5848';
+    ctx.fillStyle = data.netWorthDeltaCents >= 0 ? p.positive : p.muted;
     ctx.fillText(truncateCanvasText(ctx, nwBig, cardW - 80), 124, 704);
     ctx.font = `500 23px ${POSTER_FONT}`;
-    ctx.fillStyle = '#846E5B';
+    ctx.fillStyle = p.muted;
     ctx.fillText(truncateCanvasText(ctx, nwSub, cardW - 80), 124, 758);
 
     // Right Sub-Card: Survival Runway
     const rx = 84 + cardW + 28;
     ctx.font = `600 26px ${POSTER_FONT}`;
-    ctx.fillStyle = '#7B624D';
+    ctx.fillStyle = p.muted;
     ctx.fillText('自由生活跑道', rx + 40, 634);
 
     const monthsLabel = window.LedgerAssetCfo?.formatRunwayMonths?.(data.runway?.months) || '蓄力中';
     ctx.font = `800 50px ${POSTER_FONT}`;
-    ctx.fillStyle = '#261A13';
+    ctx.fillStyle = p.ink;
     ctx.fillText(truncateCanvasText(ctx, monthsLabel, cardW - 80), rx + 40, 704);
 
     const runwaySub = hideAmounts
       ? (data.runway?.basis && data.runway.basis !== 'PAST_3M' && data.runway?.months != null ? '安全垫估算支撑时长' : '活钱+稳健安全垫支撑')
       : `安全垫 ¥${money(data.runway?.safetyCents || 0)}`;
     ctx.font = `500 23px ${POSTER_FONT}`;
-    ctx.fillStyle = '#846E5B';
+    ctx.fillStyle = p.muted;
     ctx.fillText(truncateCanvasText(ctx, runwaySub, cardW - 80), rx + 40, 758);
 
     // 3. Top 3 Expense Structure Card (y = 824..1232)
-    fillRoundRect(ctx, 84, 824, POSTER_W - 168, 404, 30, '#FFFDF9', '#E6D5BF', 2);
+    fillRoundRect(ctx, 84, 824, POSTER_W - 168, 404, 30, p.cardBg, p.cardEdge, 2);
     ctx.font = `700 28px ${POSTER_FONT}`;
-    ctx.fillStyle = '#2B1D14';
+    ctx.fillStyle = p.ink;
     ctx.fillText('本月消费结构 TOP 3', 128, 878);
 
     ctx.textAlign = 'right';
     ctx.font = `500 24px ${POSTER_FONT}`;
-    ctx.fillStyle = '#846E5B';
+    ctx.fillStyle = p.muted;
     const posterRightMeta = [];
     if (Number(data.elapsedDays || 0) > 0) posterRightMeta.push(`零消费 ${Number(data.zeroSpendDays || 0)} 天`);
     posterRightMeta.push(data.expenseCount > 0 ? `共 ${data.expenseCount} 笔实付消费` : '极简生活月');
@@ -972,19 +1145,19 @@ window.LedgerCfoGrowth = (() => {
     if (!cats.length) {
       ctx.textAlign = 'center';
       ctx.font = `600 28px ${POSTER_FONT}`;
-      ctx.fillStyle = '#8C7561';
+      ctx.fillStyle = p.muted;
       ctx.fillText('本月暂无消费分类支出记录', POSTER_W / 2, 1036);
     } else {
       cats.forEach((cat, idx) => {
         const rowY = 944 + idx * 96;
         ctx.textAlign = 'left';
         ctx.font = `700 28px ${POSTER_FONT}`;
-        ctx.fillStyle = '#2B1D14';
+        ctx.fillStyle = p.ink;
         ctx.fillText(`0${idx + 1}  ${truncateCanvasText(ctx, cat.name, 340)}`, 128, rowY);
 
         ctx.textAlign = 'right';
         ctx.font = `700 28px ${POSTER_FONT}`;
-        ctx.fillStyle = '#4B392B';
+        ctx.fillStyle = p.ink2;
         const rightLabel = hideAmounts
           ? `${Number(cat.sharePct).toFixed(1)}%  ·  ${cat.count} 笔`
           : `¥${money(cat.amountCents)}  ·  ${Number(cat.sharePct).toFixed(1)}%`;
@@ -992,33 +1165,34 @@ window.LedgerCfoGrowth = (() => {
 
         const trackX = 128;
         const trackW = POSTER_W - 256;
-        fillRoundRect(ctx, trackX, rowY + 24, trackW, 18, 9, '#F2E7D8');
+        fillRoundRect(ctx, trackX, rowY + 24, trackW, 18, 9, p.track);
         const fillW = Math.max(24, Math.min(trackW, (trackW * Number(cat.sharePct)) / 100));
-        fillRoundRect(ctx, trackX, rowY + 24, fillW, 18, 9, CAT_BAR_COLORS[idx % CAT_BAR_COLORS.length]);
+        fillRoundRect(ctx, trackX, rowY + 24, fillW, 18, 9, p.catBarColors[idx % p.catBarColors.length]);
       });
     }
 
-    drawFooterSeal(ctx, '自律', '复盘', '数据仅存本机 · 不联网不上传 · 安心记录真实生活', data.autoCapturePct);
+    drawFooterSeal(ctx, '自律', '复盘', '数据仅存本机 · 不联网不上传 · 安心记录真实生活', data.autoCapturePct, p);
   }
 
   function drawCheckupPosterCanvas(canvas, summary, hideAmounts) {
     canvas.width = POSTER_W;
     canvas.height = POSTER_H;
     const ctx = canvas.getContext('2d');
+    const p = posterPalette();
     const dateStr = localTime(summary.at || Date.now()).slice(0, 10).replaceAll('-', '.');
     const runway = summary.runway || window.LedgerAssetCfo?.resolveRunway?.() || {};
 
-    drawPaperFrame(ctx, 'ASSET CHECKUP', '资产盘点打卡', dateStr, hideAmounts);
+    drawPaperFrame(ctx, 'ASSET CHECKUP', '资产盘点打卡', dateStr, hideAmounts, p);
 
     // 1. Hero Card
-    fillRoundRect(ctx, 84, 236, POSTER_W - 168, 320, 32, '#FFFDF9', '#E6D5BF', 2);
+    fillRoundRect(ctx, 84, 236, POSTER_W - 168, 320, 32, p.cardBg, p.cardEdge, 2);
     const diffCents = summary.afterNetCents - summary.beforeNetCents;
     const pct = summary.beforeNetCents > 0 ? (diffCents * 100) / summary.beforeNetCents : null;
 
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     ctx.font = `700 28px ${POSTER_FONT}`;
-    ctx.fillStyle = '#7B624D';
+    ctx.fillStyle = p.muted;
     ctx.fillText(hideAmounts ? '较上次盘点净资产变化' : '本期盘点净资产', 132, 296);
 
     let heroBig;
@@ -1030,31 +1204,31 @@ window.LedgerCfoGrowth = (() => {
       heroBig = formatYuan(summary.afterNetCents);
     }
     ctx.font = `800 100px ${POSTER_FONT}`;
-    ctx.fillStyle = diffCents >= 0 ? '#1F7A53' : '#C8563B';
+    ctx.fillStyle = diffCents >= 0 ? p.positive : p.accent;
     ctx.fillText(truncateCanvasText(ctx, heroBig, POSTER_W - 264), 132, 408);
 
     const subText = hideAmounts
       ? `已核对 ${summary.checkedCount} 个账户  ·  ${summary.changedCount} 个余额更新`
       : `较盘点前 ${formatSignedYuan(diffCents)}${pct !== null && diffCents !== 0 ? ` (${pct > 0 ? '+' : ''}${pct.toFixed(2)}%)` : ''}  ·  已核 ${summary.checkedCount} 个账户`;
     ctx.font = `600 28px ${POSTER_FONT}`;
-    ctx.fillStyle = '#5F4C3C';
+    ctx.fillStyle = p.ink2;
     ctx.fillText(truncateCanvasText(ctx, subText, POSTER_W - 264), 132, 504);
 
     // 2. Dual Sub-Cards
     const cardW = (POSTER_W - 168 - 28) / 2;
-    fillRoundRect(ctx, 84, 584, cardW, 212, 28, '#FFFDF9', '#E6D5BF', 2);
-    fillRoundRect(ctx, 84 + cardW + 28, 584, cardW, 212, 28, '#FFFDF9', '#E6D5BF', 2);
+    fillRoundRect(ctx, 84, 584, cardW, 212, 28, p.cardBg, p.cardEdge, 2);
+    fillRoundRect(ctx, 84 + cardW + 28, 584, cardW, 212, 28, p.cardBg, p.cardEdge, 2);
 
     ctx.font = `600 26px ${POSTER_FONT}`;
-    ctx.fillStyle = '#7B624D';
+    ctx.fillStyle = p.muted;
     ctx.fillText('自由生活跑道', 124, 634);
 
     const monthsLabel = window.LedgerAssetCfo?.formatRunwayMonths?.(runway.months) || '蓄力中';
     ctx.font = `800 50px ${POSTER_FONT}`;
-    ctx.fillStyle = '#261A13';
+    ctx.fillStyle = p.ink;
     ctx.fillText(truncateCanvasText(ctx, monthsLabel, cardW - 80), 124, 704);
     ctx.font = `500 23px ${POSTER_FONT}`;
-    ctx.fillStyle = '#846E5B';
+    ctx.fillStyle = p.muted;
     ctx.fillText(
       hideAmounts ? '活钱+稳健安全垫支撑' : `安全垫 ¥${money(runway.safetyCents || 0)}`,
       124,
@@ -1063,7 +1237,7 @@ window.LedgerCfoGrowth = (() => {
 
     const rx = 84 + cardW + 28;
     ctx.font = `600 26px ${POSTER_FONT}`;
-    ctx.fillStyle = '#7B624D';
+    ctx.fillStyle = p.muted;
     ctx.fillText('资产负债健康度', rx + 40, 634);
 
     const debtHealth = summary.afterDebtCents <= 0
@@ -1072,10 +1246,10 @@ window.LedgerCfoGrowth = (() => {
         ? `负债率 ${Math.min(999.9, (summary.afterDebtCents * 100) / summary.afterAssetsCents).toFixed(1)}%`
         : '已核对';
     ctx.font = `800 50px ${POSTER_FONT}`;
-    ctx.fillStyle = summary.afterDebtCents <= 0 ? '#1F7A53' : '#261A13';
+    ctx.fillStyle = summary.afterDebtCents <= 0 ? p.positive : p.ink;
     ctx.fillText(truncateCanvasText(ctx, debtHealth, cardW - 80), rx + 40, 704);
     ctx.font = `500 23px ${POSTER_FONT}`;
-    ctx.fillStyle = '#846E5B';
+    ctx.fillStyle = p.muted;
     ctx.fillText(
       hideAmounts ? '真实盘点 · 账实一致' : `总资产 ¥${money(summary.afterAssetsCents)}`,
       rx + 40,
@@ -1083,16 +1257,16 @@ window.LedgerCfoGrowth = (() => {
     );
 
     // 3. Four-Buckets Structure Card (y = 824..1232)
-    fillRoundRect(ctx, 84, 824, POSTER_W - 168, 404, 30, '#FFFDF9', '#E6D5BF', 2);
+    fillRoundRect(ctx, 84, 824, POSTER_W - 168, 404, 30, p.cardBg, p.cardEdge, 2);
     ctx.textAlign = 'left';
     ctx.font = `700 28px ${POSTER_FONT}`;
-    ctx.fillStyle = '#2B1D14';
+    ctx.fillStyle = p.ink;
     ctx.fillText('四笔钱资产配置比例', 128, 878);
 
     const breakdown = window.LedgerAssetCfo?.computeBucketBreakdown?.() || { totalAssets: 0, items: [] };
     const barX = 128;
     const barW = POSTER_W - 256;
-    fillRoundRect(ctx, barX, 916, barW, 24, 12, '#F2E7D8');
+    fillRoundRect(ctx, barX, 916, barW, 24, 12, p.track);
     if (breakdown.totalAssets > 0) {
       let cursorX = barX;
       const nonZero = breakdown.items.filter(i => i.amountCents > 0);
@@ -1100,7 +1274,7 @@ window.LedgerCfoGrowth = (() => {
         const segW = idx === nonZero.length - 1
           ? barX + barW - cursorX
           : Math.max(10, Math.round((barW * item.pct) / 100));
-        ctx.fillStyle = BUCKET_COLORS[item.key] || '#D96B43';
+        ctx.fillStyle = p.bucketColors[item.key] || p.accent;
         ctx.fillRect(cursorX, 916, Math.max(0, segW), 24);
         cursorX += segW;
       });
@@ -1113,51 +1287,56 @@ window.LedgerCfoGrowth = (() => {
       const cellY = 978 + row * 112;
       const cellW = (barW - 32) / 2;
 
-      fillRoundRect(ctx, cellX, cellY, cellW, 92, 18, '#FAF4EA', '#EDE0CE', 1.5);
-      ctx.fillStyle = BUCKET_COLORS[item.key] || '#D96B43';
+      fillRoundRect(ctx, cellX, cellY, cellW, 92, 18, p.subCardBg, p.subCardEdge, 1.5);
+      ctx.fillStyle = p.bucketColors[item.key] || p.accent;
       ctx.beginPath();
       ctx.arc(cellX + 30, cellY + 34, 9, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.textAlign = 'left';
       ctx.font = `700 25px ${POSTER_FONT}`;
-      ctx.fillStyle = '#2B1D14';
+      ctx.fillStyle = p.ink;
       ctx.fillText(item.label, cellX + 50, cellY + 34);
 
       ctx.textAlign = 'right';
       ctx.font = `800 27px ${POSTER_FONT}`;
-      ctx.fillStyle = '#3E2E22';
+      ctx.fillStyle = p.ink2;
       ctx.fillText(`${item.pct.toFixed(1)}%`, cellX + cellW - 24, cellY + 34);
 
       ctx.textAlign = 'left';
       ctx.font = `500 21px ${POSTER_FONT}`;
-      ctx.fillStyle = '#87715D';
+      ctx.fillStyle = p.muted;
       const detail = hideAmounts
         ? (window.LedgerAccountFx?.ACCOUNT_BUCKET_META?.[item.key]?.desc || '')
         : `¥${money(item.amountCents)}`;
       ctx.fillText(truncateCanvasText(ctx, detail, cellW - 48), cellX + 24, cellY + 68);
     });
 
-    drawFooterSeal(ctx, '账实', '相符', '3 分钟极速盘点 · 默认隐藏金额安心晒单打卡');
+    drawFooterSeal(ctx, '账实', '相符', '3 分钟极速盘点 · 默认隐藏金额安心晒单打卡', 0, p);
   }
 
   function openPosterPreviewSheet({ type, tag, renderCanvas }) {
     let hideAmounts = true; // Strictly default ON for social safety!
-    const safeTip = type === 'checkup'
-      ? '已自动隐去所有具体金额，仅展示变化率、配置占比与跑道月数，可放心分享到社交社区。'
-      : type === 'book'
-        ? '已自动隐去所有具体金额，仅展示预算执行率、历时天数与支出结构占比，可放心分享项目归档成果。'
-        : '已自动隐去所有具体金额，仅展示储蓄率、占比与跑道月数，可放心分享到社交社区。';
-    const canvasAria = type === 'monthly'
-      ? '月度财务复盘晒单海报预览'
-      : type === 'annual'
-        ? '年度财务复盘晒单海报预览'
+    const safeTip = type === 'milestone'
+      ? '已自动隐去所有具体金额，仅展示里程碑称号、达成日期与脱敏纪念摘要，可放心分享到社区。'
+      : type === 'checkup'
+        ? '已自动隐去所有具体金额，仅展示变化率、配置占比与跑道月数，可放心分享到社交社区。'
         : type === 'book'
-          ? '项目账本结项晒单海报预览'
-          : '资产盘点打卡晒单海报预览';
+          ? '已自动隐去所有具体金额，仅展示预算执行率、历时天数与支出结构占比，可放心分享项目归档成果。'
+          : '已自动隐去所有具体金额，仅展示储蓄率、占比与跑道月数，可放心分享到社交社区。';
+    const canvasAria = type === 'milestone'
+      ? '77记账财务里程碑纪念晒单卡预览'
+      : type === 'monthly'
+        ? '月度财务复盘晒单海报预览'
+        : type === 'annual'
+          ? '年度财务复盘晒单海报预览'
+          : type === 'book'
+            ? '项目账本结项晒单海报预览'
+            : '资产盘点打卡晒单海报预览';
+    const sheetTitle = type === 'milestone' ? '生成纪念晒单卡' : '生成晒单战报卡';
 
     showSheet(
-      '生成晒单战报卡',
+      sheetTitle,
       `<div class="poster-sheet-body">
         <div class="poster-privacy-switch" role="group" aria-label="晒单金额隐私模式">
           <button type="button" data-poster-privacy="hide" aria-pressed="true">隐藏金额（推荐）</button>
@@ -1248,6 +1427,7 @@ window.LedgerCfoGrowth = (() => {
     canvas.width = POSTER_W;
     canvas.height = POSTER_H;
     const ctx = canvas.getContext('2d');
+    const p = posterPalette();
     const hero = deriveHeroMetrics(data, true);
 
     drawPaperFrame(
@@ -1255,40 +1435,41 @@ window.LedgerCfoGrowth = (() => {
       'ANNUAL CFO REPORT',
       `${data.year} 年度财务复盘`,
       `${data.activeMonthsCount || 0} / 12 活跃月`,
-      hideAmounts
+      hideAmounts,
+      p
     );
 
     // 1. Annual Hero Card (y = 236..518)
-    fillRoundRect(ctx, 84, 236, POSTER_W - 168, 282, 32, '#FFFDF9', '#E6D5BF', 2);
+    fillRoundRect(ctx, 84, 236, POSTER_W - 168, 282, 32, p.cardBg, p.cardEdge, 2);
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     ctx.font = `700 28px ${POSTER_FONT}`;
-    ctx.fillStyle = '#7B624D';
+    ctx.fillStyle = p.muted;
     ctx.fillText(hero.kicker, 132, 290);
 
     const heroMainText = hideAmounts
       ? hero.heroRatio
       : (hero.mode === 'expense-only' ? `¥${money(data.expenseCents)}` : hero.heroRatio);
     ctx.font = `800 96px ${POSTER_FONT}`;
-    ctx.fillStyle = hero.tone === 'warn' ? '#B94A32' : '#C8563B';
+    ctx.fillStyle = hero.tone === 'warn' ? p.accentWarn : p.accent;
     ctx.fillText(truncateCanvasText(ctx, heroMainText, POSTER_W - 264), 132, 392);
 
     ctx.font = `600 26px ${POSTER_FONT}`;
-    ctx.fillStyle = '#5F4C3C';
+    ctx.fillStyle = p.ink2;
     const subLine = hideAmounts
       ? hero.posterSafeSub
       : `结余 ${formatSignedYuan(data.surplusCents)}  ·  收入 ¥${money(data.incomeCents)}  ·  实付 ¥${money(data.expenseCents)}`;
     ctx.fillText(truncateCanvasText(ctx, subLine, POSTER_W - 264), 132, 474);
 
     // 2. 12-Month Expense Cadence Bar Chart (y = 544..822)
-    fillRoundRect(ctx, 84, 544, POSTER_W - 168, 278, 30, '#FFFDF9', '#E6D5BF', 2);
+    fillRoundRect(ctx, 84, 544, POSTER_W - 168, 278, 30, p.cardBg, p.cardEdge, 2);
     ctx.textAlign = 'left';
     ctx.font = `700 27px ${POSTER_FONT}`;
-    ctx.fillStyle = '#2B1D14';
+    ctx.fillStyle = p.ink;
     ctx.fillText('全年 12 月消费节奏', 128, 596);
     ctx.textAlign = 'right';
     ctx.font = `600 24px ${POSTER_FONT}`;
-    ctx.fillStyle = '#846E5B';
+    ctx.fillStyle = p.muted;
     ctx.fillText(data.peakMonth ? `消费峰值：${data.peakMonth}月` : '稳健节奏', POSTER_W - 128, 596);
 
     const months = data.months || Array.from({ length: 12 }, (_, idx) => ({ month: idx + 1, expenseCents: 0 }));
@@ -1305,27 +1486,27 @@ window.LedgerCfoGrowth = (() => {
       const bx = chartLeft + idx * colW + (colW - barW) / 2;
       const by = barBottom - bh;
       const isPeak = data.peakMonth === point.month && exp > 0;
-      const color = exp <= 0 ? '#EFE4D3' : (isPeak ? '#C8563B' : '#E2A686');
+      const color = exp <= 0 ? p.barMuted : (isPeak ? p.barPeak : p.barNormal);
       fillRoundRect(ctx, bx, by, barW, bh, 9, color);
 
       ctx.textAlign = 'center';
       ctx.font = `${isPeak ? '800' : '600'} 21px ${POSTER_FONT}`;
-      ctx.fillStyle = isPeak ? '#B94A32' : '#846E5B';
+      ctx.fillStyle = isPeak ? p.accentWarn : p.muted;
       ctx.fillText(`${point.month}月`, bx + barW / 2, 788);
     });
 
     // 3. Lower Split: Wealth YoY + Top 3 Categories (y = 846..1234)
     const halfW = (POSTER_W - 168 - 26) / 2;
-    fillRoundRect(ctx, 84, 846, halfW, 388, 28, '#FFFDF9', '#E6D5BF', 2);
-    fillRoundRect(ctx, 84 + halfW + 26, 846, halfW, 388, 28, '#FFFDF9', '#E6D5BF', 2);
+    fillRoundRect(ctx, 84, 846, halfW, 388, 28, p.cardBg, p.cardEdge, 2);
+    fillRoundRect(ctx, 84 + halfW + 26, 846, halfW, 388, 28, p.cardBg, p.cardEdge, 2);
 
     ctx.textAlign = 'left';
     ctx.font = `700 26px ${POSTER_FONT}`;
-    ctx.fillStyle = '#2B1D14';
+    ctx.fillStyle = p.ink;
     ctx.fillText('年度资产与安全垫', 120, 898);
 
     ctx.font = `600 23px ${POSTER_FONT}`;
-    ctx.fillStyle = '#7B624D';
+    ctx.fillStyle = p.muted;
     ctx.fillText('净资产变动', 120, 954);
     let nwBig = '待建档';
     if (data.hasAssetSnapshots) {
@@ -1338,57 +1519,58 @@ window.LedgerCfoGrowth = (() => {
       }
     }
     ctx.font = `800 44px ${POSTER_FONT}`;
-    ctx.fillStyle = data.netWorthDeltaCents >= 0 ? '#1F7A53' : '#6A5848';
+    ctx.fillStyle = data.netWorthDeltaCents >= 0 ? p.positive : p.muted;
     ctx.fillText(truncateCanvasText(ctx, nwBig, halfW - 72), 120, 1008);
 
     ctx.font = `600 23px ${POSTER_FONT}`;
-    ctx.fillStyle = '#7B624D';
+    ctx.fillStyle = p.muted;
     ctx.fillText('自由生活跑道', 120, 1094);
     const monthsLabel = window.LedgerAssetCfo?.formatRunwayMonths?.(data.runway?.months) || '蓄力中';
     ctx.font = `800 44px ${POSTER_FONT}`;
-    ctx.fillStyle = '#261A13';
+    ctx.fillStyle = p.ink;
     ctx.fillText(truncateCanvasText(ctx, monthsLabel, halfW - 72), 120, 1148);
     ctx.font = `500 21px ${POSTER_FONT}`;
-    ctx.fillStyle = '#846E5B';
+    ctx.fillStyle = p.muted;
     ctx.fillText(hideAmounts ? '活钱+稳健安全垫支撑' : `年末净资产 ¥${money(data.endNetWorthCents || 0)}`, 120, 1196);
 
     const rx = 84 + halfW + 26;
     ctx.font = `700 26px ${POSTER_FONT}`;
-    ctx.fillStyle = '#2B1D14';
+    ctx.fillStyle = p.ink;
     ctx.fillText('年度消费 TOP 3', rx + 36, 898);
     const topCats = (data.topCategories || []).slice(0, 3);
     if (!topCats.length) {
       ctx.font = `600 24px ${POSTER_FONT}`;
-      ctx.fillStyle = '#8C7561';
+      ctx.fillStyle = p.muted;
       ctx.fillText('暂无年度消费记录', rx + 36, 1038);
     } else {
       topCats.forEach((cat, idx) => {
         const cy = 964 + idx * 92;
         ctx.textAlign = 'left';
         ctx.font = `700 24px ${POSTER_FONT}`;
-        ctx.fillStyle = '#2B1D14';
+        ctx.fillStyle = p.ink;
         ctx.fillText(`0${idx + 1} ${truncateCanvasText(ctx, cat.name, 175)}`, rx + 36, cy);
         ctx.textAlign = 'right';
         ctx.font = `600 23px ${POSTER_FONT}`;
-        ctx.fillStyle = '#4B392B';
+        ctx.fillStyle = p.ink2;
         ctx.fillText(
           hideAmounts ? `${Number(cat.sharePct).toFixed(1)}%` : `¥${money(cat.amountCents)}`,
           rx + halfW - 36,
           cy
         );
-        fillRoundRect(ctx, rx + 36, cy + 24, halfW - 72, 14, 7, '#F2E7D8');
+        fillRoundRect(ctx, rx + 36, cy + 24, halfW - 72, 14, 7, p.track);
         const fw = Math.max(18, Math.min(halfW - 72, ((halfW - 72) * Number(cat.sharePct)) / 100));
-        fillRoundRect(ctx, rx + 36, cy + 24, fw, 14, 7, CAT_BAR_COLORS[idx % CAT_BAR_COLORS.length]);
+        fillRoundRect(ctx, rx + 36, cy + 24, fw, 14, 7, p.catBarColors[idx % p.catBarColors.length]);
       });
     }
 
-    drawFooterSeal(ctx, '年度', '复盘', '数据仅存本机 · 陪伴长期复利成长', data.autoCapturePct);
+    drawFooterSeal(ctx, '年度', '复盘', '数据仅存本机 · 陪伴长期复利成长', data.autoCapturePct, p);
   }
 
   function drawBookPosterCanvas(canvas, report, hideAmounts) {
     canvas.width = POSTER_W;
     canvas.height = POSTER_H;
     const ctx = canvas.getContext('2d');
+    const p = posterPalette();
     const book = report.book || {};
     const hasBudget = book.totalBudgetCents != null && Number(book.totalBudgetCents) > 0;
     const spanText = report.spanDays > 0 ? `历时 ${report.spanDays} 天` : '专项账本';
@@ -1398,15 +1580,16 @@ window.LedgerCfoGrowth = (() => {
       'PROJECT BOOK SUMMARY',
       `${book.name || '项目账本'} · 结项单`,
       spanText,
-      hideAmounts
+      hideAmounts,
+      p
     );
 
     // 1. Project Hero Card (y = 236..560)
-    fillRoundRect(ctx, 84, 236, POSTER_W - 168, 324, 32, '#FFFDF9', '#E6D5BF', 2);
+    fillRoundRect(ctx, 84, 236, POSTER_W - 168, 324, 32, p.cardBg, p.cardEdge, 2);
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     ctx.font = `700 28px ${POSTER_FONT}`;
-    ctx.fillStyle = '#7B624D';
+    ctx.fillStyle = p.muted;
     ctx.fillText(hasBudget ? '项目总预算执行率' : '项目累计实付记录', 132, 296);
 
     const usedPct = report.budgetUsedPct != null ? Number(report.budgetUsedPct) : 0;
@@ -1414,7 +1597,7 @@ window.LedgerCfoGrowth = (() => {
       ? `${usedPct.toFixed(1)}%`
       : (hideAmounts ? `${report.expenseCount || 0} 笔消费` : `¥${money(report.expenseCents || 0)}`);
     ctx.font = `800 100px ${POSTER_FONT}`;
-    ctx.fillStyle = hasBudget && usedPct > 100 ? '#B94A32' : '#C8563B';
+    ctx.fillStyle = hasBudget && usedPct > 100 ? p.accentWarn : p.accent;
     ctx.fillText(truncateCanvasText(ctx, heroBig, POSTER_W - 264), 132, 404);
 
     const heroSub = hideAmounts
@@ -1423,7 +1606,7 @@ window.LedgerCfoGrowth = (() => {
           ? `累计实付 ¥${money(report.expenseCents || 0)} / 总预算 ¥${money(book.totalBudgetCents)}`
           : `累计支出 ¥${money(report.expenseCents || 0)} · 收入 ¥${money(report.incomeCents || 0)}`);
     ctx.font = `600 26px ${POSTER_FONT}`;
-    ctx.fillStyle = '#5F4C3C';
+    ctx.fillStyle = p.ink2;
     ctx.fillText(truncateCanvasText(ctx, heroSub, POSTER_W - 264), 132, 502);
 
     // 2. Three Stat Pills (y = 584..744)
@@ -1440,52 +1623,52 @@ window.LedgerCfoGrowth = (() => {
     ];
     statsItems.forEach((item, idx) => {
       const bx = 84 + idx * (boxW + 20);
-      fillRoundRect(ctx, bx, 584, boxW, 156, 26, '#FFFDF9', '#E6D5BF', 2);
+      fillRoundRect(ctx, bx, 584, boxW, 156, 26, p.cardBg, p.cardEdge, 2);
       ctx.textAlign = 'left';
       ctx.font = `600 24px ${POSTER_FONT}`;
-      ctx.fillStyle = '#846E5B';
+      ctx.fillStyle = p.muted;
       ctx.fillText(item.label, bx + 32, 636);
       ctx.font = `800 38px ${POSTER_FONT}`;
-      ctx.fillStyle = '#261A13';
+      ctx.fillStyle = p.ink;
       ctx.fillText(truncateCanvasText(ctx, item.value, boxW - 64), bx + 32, 694);
     });
 
     // 3. Project Category Breakdown (y = 768..1228)
-    fillRoundRect(ctx, 84, 768, POSTER_W - 168, 460, 30, '#FFFDF9', '#E6D5BF', 2);
+    fillRoundRect(ctx, 84, 768, POSTER_W - 168, 460, 30, p.cardBg, p.cardEdge, 2);
     ctx.textAlign = 'left';
     ctx.font = `700 28px ${POSTER_FONT}`;
-    ctx.fillStyle = '#2B1D14';
+    ctx.fillStyle = p.ink;
     ctx.fillText('项目支出结构', 128, 824);
 
     const cats = (report.topCategories || []).slice(0, 4);
     if (!cats.length) {
       ctx.textAlign = 'center';
       ctx.font = `600 28px ${POSTER_FONT}`;
-      ctx.fillStyle = '#8C7561';
+      ctx.fillStyle = p.muted;
       ctx.fillText('该项目账本暂无实付支出记录', POSTER_W / 2, 1004);
     } else {
       cats.forEach((cat, idx) => {
         const ry = 892 + idx * 82;
         ctx.textAlign = 'left';
         ctx.font = `700 26px ${POSTER_FONT}`;
-        ctx.fillStyle = '#2B1D14';
+        ctx.fillStyle = p.ink;
         ctx.fillText(`0${idx + 1}  ${truncateCanvasText(ctx, cat.name, 340)}`, 128, ry);
         ctx.textAlign = 'right';
         ctx.font = `700 26px ${POSTER_FONT}`;
-        ctx.fillStyle = '#4B392B';
+        ctx.fillStyle = p.ink2;
         ctx.fillText(
           hideAmounts ? `${Number(cat.sharePct).toFixed(1)}% · ${cat.count} 笔` : `¥${money(cat.amountCents)} · ${Number(cat.sharePct).toFixed(1)}%`,
           POSTER_W - 128,
           ry
         );
         const trackW = POSTER_W - 256;
-        fillRoundRect(ctx, 128, ry + 24, trackW, 16, 8, '#F2E7D8');
+        fillRoundRect(ctx, 128, ry + 24, trackW, 16, 8, p.track);
         const fillW = Math.max(20, Math.min(trackW, (trackW * Number(cat.sharePct)) / 100));
-        fillRoundRect(ctx, 128, ry + 24, fillW, 16, 8, CAT_BAR_COLORS[idx % CAT_BAR_COLORS.length]);
+        fillRoundRect(ctx, 128, ry + 24, fillW, 16, 8, p.catBarColors[idx % p.catBarColors.length]);
       });
     }
 
-    drawFooterSeal(ctx, '项目', '结项', '专款专用归档 · 数据仅存本机');
+    drawFooterSeal(ctx, '项目', '结项', '专款专用归档 · 数据仅存本机', 0, p);
   }
 
   function buildFallbackBookReport(bookUid) {
@@ -1651,6 +1834,11 @@ window.LedgerCfoGrowth = (() => {
     });
   }
 
+  function openCustomPoster({ type = 'milestone', tag = 'poster', renderCanvas }) {
+    if (typeof renderCanvas !== 'function') return;
+    openPosterPreviewSheet({ type, tag, renderCanvas });
+  }
+
   queueMicrotask(bindEntryButtons);
 
   return {
@@ -1662,7 +1850,13 @@ window.LedgerCfoGrowth = (() => {
     openBookSummary,
     openBookPoster,
     openCheckupPoster,
+    openCustomPoster,
+    posterPalette,
+    fillRoundRect,
+    truncateCanvasText,
+    drawPaperFrame,
+    drawFooterSeal,
     invalidateCache,
-    returnPage: () => reviewReturnPage,
+    returnPage: () => (useThemeTwoReview() ? window.ThemeTwoMonthlyReport.returnPage() : reviewReturnPage),
   };
 })();

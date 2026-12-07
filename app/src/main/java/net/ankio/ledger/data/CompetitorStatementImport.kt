@@ -7,6 +7,8 @@ import net.ankio.ledger.core.Money
 import net.ankio.ledger.core.ParsedBill
 import net.ankio.ledger.core.RecordState
 import net.ankio.ledger.core.Source
+import java.math.BigDecimal
+import java.math.RoundingMode
 import java.text.ParsePosition
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -37,6 +39,7 @@ object CompetitorStatementImport {
         val merchantCol: Int = -1,
         val noteCol: Int = -1,
         val tagCol: Int = -1,
+        val subCategoryCol: Int = -1,
     )
 
     data class UnmappedTable(
@@ -190,6 +193,8 @@ object CompetitorStatementImport {
             .also { if (it >= 0) usedCols.add(it) }
         val categoryCol = guessColumn(headers, usedCols, "分类", "类别", "类目", "category")
             .also { if (it >= 0) usedCols.add(it) }
+        val subCategoryCol = guessColumn(headers, usedCols, "二级分类", "二级类别", "子分类", "子类", "subcategory")
+            .also { if (it >= 0) usedCols.add(it) }
         val merchantCol = guessColumn(headers, usedCols, "商户", "商家", "交易对方", "对方", "店铺", "消费场所", "场所", "merchant", "payee")
             .also { if (it >= 0) usedCols.add(it) }
         val noteCol = guessColumn(headers, usedCols, "备注", "说明", "摘要", "商品", "note", "memo")
@@ -218,6 +223,7 @@ object CompetitorStatementImport {
                 merchantCol = merchantCol,
                 noteCol = noteCol,
                 tagCol = tagCol,
+                subCategoryCol = subCategoryCol,
             ),
         )
     }
@@ -261,7 +267,7 @@ object CompetitorStatementImport {
                     directionMode = mapping.directionMode,
                     directionCol = mapping.directionCol,
                     categoryCol = mapping.categoryCol,
-                    subCategoryCol = -1,
+                    subCategoryCol = mapping.subCategoryCol,
                     merchantCol = mapping.merchantCol,
                     noteCol = mapping.noteCol,
                     tagCol = mapping.tagCol,
@@ -404,7 +410,7 @@ object CompetitorStatementImport {
         val (direction, absAmountCents) = resolveDirectionAndAmount(rawDir, rawAmount, directionMode)
             ?: return null
 
-        val occurredAt = parseFlexibleDate(rawTime)
+        val (occurredAt, timeExplicit) = parseFlexibleDate(rawTime)
         val merchant = rawMerchant.takeIf { it.isNotEmpty() && it != "/" }
             ?: rawSubCategory.takeIf { it.isNotEmpty() && it != "/" }
             ?: rawCategory.takeIf { it.isNotEmpty() && it != "/" }
@@ -423,12 +429,14 @@ object CompetitorStatementImport {
             )
         }
 
+        val resolvedSubCategory = if (
+            rawSubCategory.isNotEmpty() && rawSubCategory != "/" &&
+            rawSubCategory != resolvedCategory && rawSubCategory != merchant
+        ) {
+            SubcategoryCatalog.sanitizeOptional(rawSubCategory)
+        } else ""
+
         val noteParts = buildList {
-            if (rawSubCategory.isNotEmpty() && rawSubCategory != "/" &&
-                rawSubCategory != resolvedCategory && rawSubCategory != merchant
-            ) {
-                add(rawSubCategory)
-            }
             if (rawNote.isNotEmpty() && rawNote != "/") add(rawNote)
         }
         val baseNote = noteParts.joinToString("；")
@@ -445,6 +453,7 @@ object CompetitorStatementImport {
             direction.name,
             absAmountCents.toString(),
             resolvedCategory,
+            resolvedSubCategory,
             merchant,
             finalNote,
         ).joinToString("") { "${it.length}:$it" }
@@ -466,10 +475,11 @@ object CompetitorStatementImport {
                 transactionId = null,
                 reliable = true,
                 reason = "",
-                timeExplicit = true,
+                timeExplicit = timeExplicit,
             ),
             state = RecordState.POSTED,
             note = finalNote,
+            subCategory = resolvedSubCategory,
         )
     }
 
@@ -500,11 +510,19 @@ object CompetitorStatementImport {
             else -> 0
         }
         val unsigned = cleaned.removePrefix("-").removePrefix("+").trim()
-        require(unsigned.matches(Regex("[0-9]+(?:\\.[0-9]{1,2})?"))) { "金额格式无效：$rawAmount" }
-        val parts = unsigned.split('.')
-        val whole = parts[0].toLongOrNull() ?: throw IllegalArgumentException("金额过大")
-        require(whole <= Money.MAX_CENTS / 100) { "金额过大" }
-        val cents = whole * 100 + (parts.getOrNull(1) ?: "").padEnd(2, '0').toLong()
+        val cents = if (unsigned.matches(Regex("[0-9]+(?:\\.[0-9]{1,2})?"))) {
+            val parts = unsigned.split('.')
+            val whole = parts[0].toLongOrNull() ?: throw IllegalArgumentException("金额过大")
+            require(whole <= Money.MAX_CENTS / 100) { "金额过大" }
+            whole * 100 + (parts.getOrNull(1) ?: "").padEnd(2, '0').toLong()
+        } else {
+            val decimal = unsigned.toBigDecimalOrNull() ?: throw IllegalArgumentException("金额格式无效：$rawAmount")
+            require(decimal >= BigDecimal.ZERO) { "金额格式无效：$rawAmount" }
+            val scaled = decimal.multiply(BigDecimal(100))
+            val rounded = scaled.setScale(0, RoundingMode.HALF_UP)
+            require(scaled.subtract(rounded).abs() <= BigDecimal("0.000001")) { "金额格式无效：$rawAmount" }
+            runCatching { rounded.longValueExact() }.getOrElse { throw IllegalArgumentException("金额过大") }
+        }
         require(cents in 1L..Money.MAX_CENTS) { "金额须大于零" }
 
         val dir = when (mode) {
@@ -526,16 +544,27 @@ object CompetitorStatementImport {
         return dir to cents
     }
 
-    private fun parseFlexibleDate(raw: String): Long {
+    private fun parseFlexibleDate(raw: String): Pair<Long, Boolean> {
         val trimmed = raw.trim().replace(Regex("\\s+"), " ")
         require(trimmed.isNotEmpty()) { "交易时间不能为空" }
         for (pattern in fullDatePatterns) {
-            parseWithPattern(trimmed, pattern)?.let { return it }
+            parseWithPattern(trimmed, pattern)?.let { return it to true }
         }
         for (pattern in dateOnlyPatterns) {
             parseWithPattern(trimmed, pattern)?.let { parsedMillis ->
                 // Place date-only records at local noon so timezone offsets never drift the calendar day
-                return parsedMillis + 12L * 3600_000L
+                return (parsedMillis + 12L * 3600_000L) to false
+            }
+        }
+        if (trimmed.matches(Regex("[0-9]{5}(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?"))) {
+            val serial = trimmed.toBigDecimalOrNull()
+            if (serial != null && serial >= BigDecimal(25_569) && serial <= BigDecimal(73_050)) {
+                val hasClockFraction = serial.stripTrailingZeros().scale() > 0
+                OfficialStatementImport.formatExcelSerialDate(trimmed)?.let { formatted ->
+                    parseWithPattern(formatted, "yyyy-MM-dd HH:mm:ss")?.let { millis ->
+                        return if (hasClockFraction) millis to true else (millis + 12L * 3600_000L) to false
+                    }
+                }
             }
         }
         throw IllegalArgumentException("交易时间格式无法识别：$raw")

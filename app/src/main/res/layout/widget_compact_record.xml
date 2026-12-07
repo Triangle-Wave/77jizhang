@@ -1,98 +1,38 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/compact_widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/bg_widget_budget"
-    android:orientation="vertical"
-    android:paddingHorizontal="12dp"
-    android:paddingVertical="10dp">
+    android:background="@android:color/transparent">
 
-    <LinearLayout
-        android:id="@+id/compact_widget_top_area"
+    <ImageView
+        android:id="@+id/compact_widget_canvas"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:orientation="vertical">
+        android:layout_height="match_parent"
+        android:contentDescription="@null"
+        android:importantForAccessibility="no"
+        android:scaleType="fitCenter" />
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+    <!-- Full-card clickable body area -->
+    <FrameLayout
+        android:id="@+id/compact_widget_body_hit"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@android:color/transparent" />
 
-            <TextView
-                android:id="@+id/compact_widget_book_name"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:text="日常账本"
-                android:textColor="#176B52"
-                android:textSize="12sp"
-                android:textStyle="bold" />
+    <!-- Top-right 48dp touch zone over the 28dp eye toggle -->
+    <FrameLayout
+        android:id="@+id/compact_widget_btn_privacy"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_gravity="top|end"
+        android:background="@android:color/transparent" />
 
-            <TextView
-                android:id="@+id/compact_widget_today_tag"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
-                android:background="@drawable/bg_widget_today_tag"
-                android:maxLines="1"
-                android:paddingHorizontal="7dp"
-                android:paddingVertical="2dp"
-                android:text="今日"
-                android:textColor="#176B52"
-                android:textSize="10sp"
-                android:textStyle="bold" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
-            android:gravity="center_vertical"
-            android:orientation="vertical"
-            android:paddingVertical="2dp">
-
-            <TextView
-                android:id="@+id/compact_widget_amount"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:autoSizeMaxTextSize="20sp"
-                android:autoSizeMinTextSize="14sp"
-                android:autoSizeStepGranularity="1sp"
-                android:autoSizeTextType="uniform"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:text="¥0.00"
-                android:textColor="#1C1917"
-                android:textSize="20sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/compact_widget_count"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:text="今日暂无支出"
-                android:textColor="#6B665E"
-                android:textSize="11sp" />
-        </LinearLayout>
-    </LinearLayout>
-
-    <TextView
+    <!-- Bottom-right 52dp touch zone over the 32dp jelly '+' circle button -->
+    <FrameLayout
         android:id="@+id/compact_widget_btn_manual"
-        android:layout_width="match_parent"
-        android:layout_height="32dp"
-        android:background="@drawable/bg_widget_action_primary"
-        android:gravity="center"
-        android:maxLines="1"
-        android:text="+ 记一笔"
-        android:textColor="#FFFFFF"
-        android:textSize="12sp"
-        android:textStyle="bold" />
-</LinearLayout>
+        android:layout_width="52dp"
+        android:layout_height="52dp"
+        android:layout_gravity="bottom|end"
+        android:background="@android:color/transparent" />
+</FrameLayout>

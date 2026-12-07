@@ -35,6 +35,10 @@ function renderActiveWishes(plans){
 }
 
 function openWishArchive(){
+ if(LedgerThemes.isExtended()&&window.ThemeTwoWishSavings){
+  window.ThemeTwoWishSavings.open({tab:'archive',returnPage:page});
+  return;
+ }
  const plans=planOverview();
  wishArchive={parent:page,book:plans.book,filter:'ALL',count:plans.archivedCount};
  go('wish-archive',null,false);$('wish-archive').scrollTop=0;
@@ -116,6 +120,7 @@ function wishFormAction(controls,goal,request,action,values,message,archive=fals
   closeSheet(false);
   if(page==='goal-detail'&&archive)closeWishDetail();
   refresh();if(page==='goal-detail')loadWishMovements(true);
+  if(page==='wish-savings')window.ThemeTwoWishSavings?.refresh?.();
   remember();notify(message);
  };
 }
@@ -143,6 +148,7 @@ function fulfillWish(goal){
  },'已达成',true);
 }
 function receiveWishPhoto(data){
+ if(window.ThemeTwoWishEditor?.receivePhoto?.(data))return;
  const draft=wishPhotoDraft;
  if(!draft||draft.request!==data.requestId||!draft.form.isConnected||!$('sheet').open)return;
  draft.button.disabled=false;$('wish-sheet-footer').firstElementChild.disabled=false;

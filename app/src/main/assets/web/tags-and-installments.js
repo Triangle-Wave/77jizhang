@@ -19,7 +19,6 @@
     recordsByUid: new Map(),
     activeRecordId: 0,
     activeRecordDetails: null,
-    selectedAccountId: 0,
     applying: false,
     rafId: 0,
     pendingFlags: new Set(),
@@ -141,7 +140,6 @@
       if (flags.has('all') || flags.has('record')) syncRecordExtras();
       if (flags.has('all') || flags.has('manual')) syncManualTagBar();
       if (flags.has('all') || flags.has('stats')) renderStatsTags();
-      if (flags.has('all') || flags.has('accountAdd')) syncCreditCycleEditor();
       if (flags.has('accountAddVis')) syncCreditCycleVisibility();
       if (flags.has('all') || flags.has('vip')) syncVipReferralCards();
     });
@@ -180,11 +178,13 @@
     const lockBtn = getEl('profile-app-lock');
     const lockMeta = getEl('profile-app-lock-state');
     if (lockBtn && lockMeta) {
-      let text = '仅客户端可用';
+      let text = '未开启';
       let active = false;
       if (lock) {
-        if (!lock.available) {
-          text = '未设置设备锁屏';
+        const authReady = lock.canAuthenticate ?? lock.available ?? true;
+        if (!authReady) {
+          text = lock.recentsShieldEnabled ? '后台防窥已开启' : '未设置设备锁屏';
+          active = !!lock.recentsShieldEnabled;
         } else if (lock.enabled) {
           active = true;
           const map = {
@@ -193,23 +193,36 @@
             AFTER_5M: '已开启 · 5 分钟锁定',
           };
           text = map[lock.timeout] || '已开启';
+        } else if (lock.recentsShieldEnabled) {
+          active = true;
+          text = '后台防窥已开启';
         } else {
           text = '未开启';
         }
-      } else if (bridge) {
-        text = '未开启';
+      } else if (!bridge) {
+        text = previewLockState.enabled ? '已开启' : previewLockState.recentsShieldEnabled ? '后台防窥已开启' : '未开启';
+        active = !!(previewLockState.enabled || previewLockState.recentsShieldEnabled);
       }
       lockMeta.textContent = text;
       lockBtn.classList.toggle('is-active', active);
     }
+    syncPrivacyLockPage(lock);
 
     const update = state.snapshot?.appUpdate || null;
+    const hasUpdate = !!(update && Number(update.latestVersionCode || 0) > 0);
+    const isUpdateUnread = !!(hasUpdate && (update.unread ?? update.hasNewBadge));
+    const rawUpdateVer = String(update?.latestVersionName || '').trim();
+    const updateVerName = rawUpdateVer
+      ? (rawUpdateVer.startsWith('v') || rawUpdateVer.startsWith('V') ? `v${rawUpdateVer.slice(1)}` : `v${rawUpdateVer}`)
+      : '';
     const updatePill = getEl('profile-about-update');
+    const entryVersion = getEl('profile-about-version');
     if (updatePill) {
-      if (update && Number(update.latestVersionCode || 0) > 0) {
+      if (hasUpdate) {
         updatePill.hidden = false;
-        updatePill.textContent = `新版本 ${update.latestVersionName || ''}`.trim();
-        updatePill.classList.toggle('is-unread', !!update.unread);
+        updatePill.textContent = `新版本 ${updateVerName}`.trim();
+        updatePill.classList.toggle('is-unread', isUpdateUnread);
+        if (entryVersion) entryVersion.hidden = true;
         if (!updatePill._boundClick) {
           updatePill._boundClick = true;
           updatePill.addEventListener('click', event => {
@@ -222,15 +235,192 @@
         updatePill.hidden = true;
         updatePill.textContent = '';
         updatePill.classList.remove('is-unread');
+        if (entryVersion && entryVersion.textContent) entryVersion.hidden = false;
+      }
+    }
+
+    if (window.ThemeTwoAbout?.refresh && getEl('about-app')) {
+      window.ThemeTwoAbout.refresh();
+    } else {
+      const rawVer = String(state.snapshot?.version || '').trim();
+      const versionLabel = rawVer ? (rawVer.startsWith('v') || rawVer.startsWith('V') ? `v${rawVer.slice(1)}` : `v${rawVer}`) : '';
+      const aboutVersionBadge = getEl('about-version-badge');
+      if (aboutVersionBadge && versionLabel) {
+        aboutVersionBadge.textContent = versionLabel;
+      }
+      const aboutRowPill = getEl('about-update-row-pill');
+      const aboutUpdateMeta = getEl('about-update-meta');
+      if (aboutRowPill) {
+        aboutRowPill.hidden = !hasUpdate;
+        aboutRowPill.textContent = hasUpdate ? `新版本 ${updateVerName}`.trim() : '';
+      }
+      if (aboutUpdateMeta) {
+        aboutUpdateMeta.hidden = hasUpdate;
+        if (!hasUpdate) aboutUpdateMeta.textContent = '已是最新';
       }
     }
 
     document.querySelectorAll('.nav-item[data-tab="settings"] .nav-face').forEach(face => {
-      face.classList.toggle('has-update-dot', !!(update && update.unread));
+      face.classList.toggle('has-update-dot', isUpdateUnread);
     });
   }
 
-  function openPrivacyLock() {
+  const previewLockState = {
+    enabled: false,
+    timeout: 'IMMEDIATE',
+    recentsShieldEnabled: false,
+    available: true,
+    canAuthenticate: true,
+  };
+
+  function resolvePrivacyLockState(lockOverride) {
+    const raw = lockOverride || state.snapshot?.privacyLock;
+    if (raw) {
+      const authReady = raw.canAuthenticate ?? raw.available ?? true;
+      return {
+        enabled: !!raw.enabled,
+        timeout: raw.timeout || 'IMMEDIATE',
+        recentsShieldEnabled: !!raw.recentsShieldEnabled,
+        authReady: !!authReady,
+      };
+    }
+    if (nativeBridge()) {
+      return {
+        enabled: false,
+        timeout: 'IMMEDIATE',
+        recentsShieldEnabled: false,
+        authReady: true,
+      };
+    }
+    return {
+      enabled: previewLockState.enabled,
+      timeout: previewLockState.timeout,
+      recentsShieldEnabled: previewLockState.recentsShieldEnabled,
+      authReady: previewLockState.authReady !== false,
+    };
+  }
+
+  function syncPrivacyLockPage(lockOverride) {
+    const pageEl = getEl('privacy-lock');
+    if (!pageEl) return;
+    const bridge = nativeBridge();
+    const lock = resolvePrivacyLockState(lockOverride);
+
+    const heroCard = getEl('privacy-hero-card');
+    const heroHeading = getEl('privacy-hero-heading');
+    const statusPill = getEl('privacy-status-pill');
+    const heroSub = getEl('privacy-hero-sub');
+    if (heroCard) heroCard.classList.toggle('is-protected', lock.enabled || lock.recentsShieldEnabled);
+    if (heroHeading && statusPill && heroSub) {
+      if (!lock.authReady) {
+        heroHeading.textContent = lock.recentsShieldEnabled ? '后台防窥已开启' : '未设置设备解锁';
+        statusPill.textContent = lock.recentsShieldEnabled ? '防窥保护中' : '需系统设置';
+        statusPill.dataset.state = lock.recentsShieldEnabled ? 'shield' : 'unavailable';
+        heroSub.textContent = '请先在系统设置中开启指纹、面容或锁屏密码以启用验证锁';
+      } else if (lock.enabled) {
+        heroHeading.textContent = '隐私保护已开启';
+        statusPill.textContent = '本机防护中';
+        statusPill.dataset.state = 'active';
+        heroSub.textContent = '仅通过本机指纹、面容或锁屏密码解锁';
+      } else if (lock.recentsShieldEnabled) {
+        heroHeading.textContent = '后台防窥已开启';
+        statusPill.textContent = '防窥保护中';
+        statusPill.dataset.state = 'shield';
+        heroSub.textContent = '切出多任务时自动遮挡敏感金额与截图';
+      } else {
+        heroHeading.textContent = '隐私保护未开启';
+        statusPill.textContent = '未开启';
+        statusPill.dataset.state = 'off';
+        heroSub.textContent = '开启后，切回应用需验证指纹、面容或密码';
+      }
+    }
+
+    const lockSwitch = getEl('privacy-lock-toggle');
+    const lockDesc = getEl('privacy-lock-toggle-desc');
+    if (lockSwitch) {
+      lockSwitch.setAttribute('aria-checked', String(lock.enabled));
+      lockSwitch.disabled = !lock.authReady;
+      if (!lockSwitch._boundPrivacy) {
+        lockSwitch._boundPrivacy = true;
+        lockSwitch.addEventListener('click', () => {
+          const cur = resolvePrivacyLockState();
+          if (bridge?.setPrivacyLockEnabled) {
+            bridge.setPrivacyLockEnabled(!cur.enabled);
+          } else if (bridge?.openPrivacyLockSettings) {
+            bridge.openPrivacyLockSettings();
+          } else {
+            previewLockState.enabled = !cur.enabled;
+            syncProfileEnhancements();
+          }
+        });
+      }
+    }
+    if (lockDesc) {
+      lockDesc.textContent = lock.authReady
+        ? '启动或切回应用时需验证身份'
+        : '设备尚未设置锁屏密码、指纹或面容';
+    }
+
+    const timeoutBlock = getEl('privacy-timeout-block');
+    const timeoutHint = getEl('privacy-timeout-hint');
+    if (timeoutBlock) timeoutBlock.classList.toggle('is-muted', !lock.enabled);
+    if (timeoutHint) timeoutHint.hidden = lock.enabled;
+
+    const seg = getEl('privacy-timeout-segment');
+    if (seg) {
+      seg.querySelectorAll('[data-lock-timeout]').forEach(btn => {
+        const key = btn.dataset.lockTimeout;
+        const active = key === lock.timeout;
+        btn.setAttribute('aria-checked', String(active));
+        btn.disabled = !lock.enabled;
+        if (!btn._boundPrivacy) {
+          btn._boundPrivacy = true;
+          btn.addEventListener('click', () => {
+            const cur = resolvePrivacyLockState();
+            if (!cur.enabled) return;
+            if (bridge?.setPrivacyLockTimeout) {
+              bridge.setPrivacyLockTimeout(key);
+            } else {
+              previewLockState.timeout = key;
+              syncProfileEnhancements();
+            }
+          });
+        }
+      });
+    }
+
+    const shieldSwitch = getEl('privacy-shield-toggle');
+    const shieldDesc = getEl('privacy-shield-toggle-desc');
+    if (shieldSwitch) {
+      const shieldOn = lock.enabled || lock.recentsShieldEnabled;
+      shieldSwitch.setAttribute('aria-checked', String(shieldOn));
+      shieldSwitch.disabled = lock.enabled;
+      if (!shieldSwitch._boundPrivacy) {
+        shieldSwitch._boundPrivacy = true;
+        shieldSwitch.addEventListener('click', () => {
+          const cur = resolvePrivacyLockState();
+          if (cur.enabled) return;
+          if (bridge?.setPrivacyRecentsShield) {
+            bridge.setPrivacyRecentsShield(!cur.recentsShieldEnabled);
+          } else {
+            previewLockState.recentsShieldEnabled = !cur.recentsShieldEnabled;
+            syncProfileEnhancements();
+          }
+        });
+      }
+    }
+    if (shieldDesc) {
+      shieldDesc.textContent = lock.enabled
+        ? '开启验证解锁期间已自动开启后台遮挡保护'
+        : '切换后台卡片时自动遮挡敏感金额与截图';
+    }
+  }
+
+  function openPrivacyLock(fromPage = 'settings') {
+    if (typeof window.LedgerThemes !== 'undefined' && window.Boolean(LedgerThemes.isExtended?.()) && getEl('privacy-lock') && typeof window.openPrivacyLockPage === 'function') {
+      window.openPrivacyLockPage(true, fromPage);
+      return;
+    }
     const bridge = nativeBridge();
     if (bridge?.openPrivacyLockSettings) {
       bridge.openPrivacyLockSettings();
@@ -246,16 +436,34 @@
   }
 
   function openAppUpdate() {
+    const update = state.snapshot?.appUpdate;
+    if (
+      typeof window.LedgerThemes !== 'undefined' &&
+      window.Boolean(LedgerThemes.isExtended?.()) &&
+      window.ThemeTwoAbout?.openUpdateModal &&
+      update &&
+      Number(update.latestVersionCode || 0) > 0
+    ) {
+      window.ThemeTwoAbout.openUpdateModal(update);
+      return;
+    }
     const bridge = nativeBridge();
     if (bridge?.openAppUpdate) {
       bridge.openAppUpdate();
       return;
     }
-    const update = state.snapshot?.appUpdate;
     if (update && typeof window.showSheet === 'function') {
       window.showSheet(
         `发现新版本 ${esc(update.latestVersionName || '')}`,
         `<p class="sheet-copy">${esc(update.releaseNotes || '包含性能优化与稳定性提升。')}</p><div class="sheet-actions"><button type="button" class="primary" onclick="closeSheet()">知道了</button></div>`,
+        'app-update-preview',
+      );
+      return;
+    }
+    if (typeof window.showSheet === 'function') {
+      window.showSheet(
+        '检查新版本',
+        '<p class="sheet-copy">当前已是最新版本。</p><div class="sheet-actions"><button type="button" class="primary" onclick="closeSheet()">知道了</button></div>',
         'app-update-preview',
       );
     }
@@ -285,16 +493,13 @@
   function renderQuickTagBar(container, inputEl) {
     if (!container || !inputEl) return;
     const { merged, activeKeys } = suggestedTagsForInput(inputEl);
-    const nextHtml =
-      `<div class="quick-tag-scroll" role="group" aria-label="快捷标签">` +
-      merged
-        .map(tag => {
-          const pressed = activeKeys.has(tag.toLowerCase());
-          return `<button type="button" class="quick-tag-chip" data-quick-tag="${esc(tag)}" aria-pressed="${pressed}">#${esc(tag)}</button>`;
-        })
-        .join('') +
-      `<button type="button" class="quick-tag-chip quick-tag-add" data-quick-tag-add="1">+ 标签</button>` +
-      `</div>`;
+    const pinAdd = container.id === 'manual-tag-bar' && LedgerThemes.isExtended();
+    const tags = merged.map(tag => {
+      const pressed = activeKeys.has(tag.toLowerCase());
+      return `<button type="button" class="quick-tag-chip" data-quick-tag="${esc(tag)}" aria-pressed="${pressed}">#${esc(tag)}</button>`;
+    }).join('');
+    const add = '<button type="button" class="quick-tag-chip quick-tag-add" data-quick-tag-add="1">+ 标签</button>';
+    const nextHtml = `<div class="quick-tag-scroll" role="group" aria-label="快捷标签">${tags}${pinAdd ? '' : add}</div>${pinAdd ? add : ''}`;
     if (container._lastHtml !== nextHtml) {
       container.innerHTML = nextHtml;
       container._lastHtml = nextHtml;
@@ -423,6 +628,10 @@
     const cached = state.recordsById.get(id);
     if (cached) return cached;
     if (state.activeRecordDetails?.id === id) return state.activeRecordDetails;
+    if (typeof draft !== 'undefined' && draft && Number(draft.id) === id) {
+      state.activeRecordDetails = draft;
+      return draft;
+    }
     const bridge = nativeBridge();
     if (bridge?.recordDetails) {
       try {
@@ -449,9 +658,19 @@
     bar.hidden = isViewing;
     if (!bar.hidden) renderQuickTagBar(bar, noteEl);
 
-    // Clickable tag jump pills in saved record view
+    // Clickable tag jump pills in saved record view (Theme 2 embeds tags directly inside the voucher stub)
+    const themeTwo = LedgerThemes.isExtended();
     const tags = extractTags(noteEl.value);
-    if (isViewing && tags.length) {
+    const summaryEl = getEl('record-page-summary');
+    if (summaryEl && !summaryEl._tagJumpBound) {
+      summaryEl._tagJumpBound = true;
+      summaryEl.addEventListener('click', event => {
+        const btn = event.target.closest('[data-jump-tag]');
+        if (!btn) return;
+        searchByTag(btn.dataset.jumpTag);
+      });
+    }
+    if (isViewing && tags.length && !themeTwo) {
       strip.hidden = false;
       const html = tags
         .map(tag => `<button type="button" class="record-tag-jump" data-jump-tag="${esc(tag)}">#${esc(tag)} <span aria-hidden="true">›</span></button>`)
@@ -469,10 +688,15 @@
       strip.hidden = true;
     }
 
-    // Installment amortization bar for posted expense records
-    const rec = isPage ? loadCurrentRecordAuthoritative() : null;
+    // Installment amortization bar: suppressed on Theme-2 (both viewing & editing)
+    if (themeTwo) {
+      instBar.hidden = true;
+      return;
+    }
+    const rec = isPage ? (themeTwo ? draft : loadCurrentRecordAuthoritative()) : null;
     const isPostedExpense =
       rec &&
+      (!themeTwo || isViewing) &&
       rec.state === 'POSTED' &&
       (getEl('direction')?.dataset.value || rec.direction) === 'EXPENSE' &&
       !rec.refund &&
@@ -486,9 +710,9 @@
     const html = inst
       ? `<div class="record-installment-copy">
           <strong>分期摊销 · ${inst.periods} 期</strong>
-          <small>第 ${inst.currentPeriod || inst.completedPeriods}/${inst.periods} 期 · 每期约 ¥${formatMoney(inst.laterPaymentCents)}${inst.budgetAmortized ? ' · 按月摊入预算' : ' · 仅账单标注'}</small>
+          <small>第 ${inst.currentPeriod || inst.completedPeriods}/${inst.periods} 期 · 每期约 ¥${formatMoney(inst.laterPaymentCents)}${themeTwo && rec.excludeFromBudget ? ' · 原消费不计预算' : inst.budgetAmortized ? ' · 按月摊入预算' : ' · 仅账单标注'}</small>
          </div>
-         <button type="button" id="record-installment-edit" class="record-installment-btn">调整</button>`
+         <button type="button" id="record-installment-edit" class="record-installment-btn">${themeTwo ? '查看分期' : '调整'}</button>`
       : `<div class="record-installment-copy">
           <strong>大额消费分期摊销</strong>
           <small>拆分 2–60 期计入每月预算，告别单月预算暴涨</small>
@@ -496,7 +720,7 @@
          <button type="button" id="record-installment-edit" class="record-installment-btn">设置分期</button>`;
     if (instBar.innerHTML !== html) instBar.innerHTML = html;
     const editBtn = getEl('record-installment-edit');
-    if (editBtn) editBtn.onclick = () => openInstallmentSheet(rec);
+    if (editBtn) editBtn.onclick = () => themeTwo ? ThemeTwoInstallments.fromRecord(rec) : openInstallmentSheet(rec);
   }
 
   function searchByTag(rawTag) {
@@ -623,7 +847,11 @@
   function renderStatsTags() {
     const statsScreen = getEl('stats');
     if (!statsScreen || !statsScreen.classList.contains('mobile-active')) return;
-    const isThemeTwo = window.LedgerThemes?.current?.() === 'theme-2';
+    const isThemeTwo = Boolean(window.LedgerThemes?.isExtended?.());
+    if (isThemeTwo && getEl('stats-rank-tabs')) {
+      getEl('stats-tags-card')?.remove();
+      return;
+    }
     const host = isThemeTwo ? getEl('stats-data') : getEl('stats-paper');
     if (!host) return;
 
@@ -658,6 +886,12 @@
     const total = items.reduce((sum, item) => sum + Number(item.amountCents || 0), 0);
     const peak = items.length ? Math.max(1, Number(items[0].amountCents || 0)) : 1;
 
+    const TAGS_PREF_KEY = 'ledger.stats.tags.collapsed';
+    let savedPref = null;
+    try { savedPref = localStorage.getItem(TAGS_PREF_KEY); } catch (_) {}
+    const collapsed = savedPref !== null ? savedPref === '1' : !items.length;
+    card.classList.toggle('stats-card-collapsed', collapsed);
+
     const bodyHtml = !items.length
       ? '<p class="stats-tags-empty">在账单备注中添加 #出差、#旅行 等标签，即可跨越餐饮/交通/住宿自动汇总</p>'
       : `<ul class="stats-tags-list">` +
@@ -680,11 +914,13 @@
           .join('') +
         `</ul>`;
 
+    const summaryText = items.length ? `${items.length} 个标签 · 已收起` : '暂无标签消费 · 点击展开用法';
     const html = `<header class="stats-tags-head">
         <h2>#标签聚合排行</h2>
         <span>${esc(period)} · ${dirLabel}</span>
+        <button type="button" class="stats-collapse-toggle" data-stats-tags-toggle aria-expanded="${String(!collapsed)}">${collapsed ? '展开 ▾' : '收起 ▴'}</button>
       </header>
-      ${bodyHtml}`;
+      ${collapsed ? `<p class="stats-collapsed-summary">${summaryText}</p>` : bodyHtml}`;
     if (card._lastHtml !== html) {
       card.innerHTML = html;
       card._lastHtml = html;
@@ -692,6 +928,16 @@
     if (!card._bound) {
       card._bound = true;
       card.addEventListener('click', event => {
+        if (event.target.closest('[data-stats-tags-toggle]')) {
+          let cur = collapsed;
+          try {
+            const p = localStorage.getItem(TAGS_PREF_KEY);
+            cur = p !== null ? p === '1' : !items.length;
+            localStorage.setItem(TAGS_PREF_KEY, cur ? '0' : '1');
+          } catch (_) {}
+          renderStatsTags();
+          return;
+        }
         const btn = event.target.closest('[data-stats-tag]');
         if (btn) searchByTag(btn.dataset.statsTag);
       });
@@ -731,6 +977,11 @@
     } finally {
       state.applying = false;
     }
+  }
+
+  function installmentPayments(totalCents, periods, feeCents) {
+    const later = Math.floor(totalCents / periods) + feeCents;
+    return { first: later + totalCents % periods, later };
   }
 
   function openInstallmentSheet(record) {
@@ -785,10 +1036,7 @@
       const feeText = String(feeEl.value || '').trim();
       const feeValid = !feeText || /^\d+(?:\.\d{1,2})?$/.test(feeText);
       const feeCents = feeValid && feeText ? Math.round(Number(feeText) * 100) : 0;
-      const base = Math.floor(totalCents / n);
-      const rem = totalCents % n;
-      const firstPay = base + rem + feeCents;
-      const laterPay = base + feeCents;
+      const { first: firstPay, later: laterPay } = installmentPayments(totalCents, n, feeCents);
       previewEl.innerHTML =
         `<div><span>首期应计（含余数）</span><strong>¥${formatMoney(firstPay)}</strong></div>` +
         `<div><span>第 2–${n} 期每月</span><strong>¥${formatMoney(laterPay)}</strong></div>`;
@@ -962,71 +1210,25 @@
       );
     };
 
-    if (!form._creditCycleBound) {
-      form._creditCycleBound = true;
-      form.addEventListener('change', event => {
-        if (event.target?.name === 'account-type') {
-          syncCreditCycleVisibility();
-        }
-      });
-      let pendingSubmit = null;
-      form.addEventListener(
-        'submit',
-        () => {
-          const type = form.elements['account-type']?.value || 'ASSET';
-          const isEditing = !(getEl('account-edit-delete')?.hidden ?? true);
-          const editAcc = isEditing ? state.accountsById.get(state.selectedAccountId) : null;
-          pendingSubmit = {
-            type,
-            editingUid: editAcc?.uid || null,
-            existingUids: new Set(state.accountsByUid.keys()),
-            enabled: !!getEl('account-credit-enabled')?.checked,
-            statementDay: Number(getEl('account-credit-statement-day')?.value || 5),
-            dueMode: getEl('account-credit-due-mode')?.value || 'FIXED_DAY',
-            dueDay: Number(getEl('account-credit-due-day')?.value || 25),
-            remindDaysBefore: Number(getEl('account-credit-remind-days')?.value ?? 3),
-          };
-        },
-        true,
-      );
-      form.addEventListener('submit', () => {
-        const snapshotAtSubmit = pendingSubmit;
-        pendingSubmit = null;
-        if (!snapshotAtSubmit || snapshotAtSubmit.type !== 'LIABILITY') return;
-        setTimeout(() => {
-          const addScreen = getEl('account-add');
-          if (addScreen && addScreen.classList.contains('mobile-active')) return;
-          const bridge = nativeBridge();
-          if (!bridge?.saveCreditCardCycle) return;
-          let targetUid = snapshotAtSubmit.editingUid;
-          if (!targetUid) {
-            for (const [uid, acc] of state.accountsByUid.entries()) {
-              if (!snapshotAtSubmit.existingUids.has(uid) && acc.type === 'LIABILITY') {
-                targetUid = uid;
-                break;
-              }
-            }
-          }
-          if (!targetUid) return;
-          if (snapshotAtSubmit.enabled) {
-            bridge.saveCreditCardCycle(
-              JSON.stringify({
-                accountUid: targetUid,
-                statementDay: snapshotAtSubmit.statementDay,
-                dueMode: snapshotAtSubmit.dueMode,
-                dueDay: snapshotAtSubmit.dueDay,
-                remindDaysBefore: snapshotAtSubmit.remindDaysBefore,
-              }),
-            );
-          } else if (snapshotAtSubmit.editingUid) {
-            bridge.clearCreditCardCycle(targetUid);
-          }
-          window.refresh?.();
-          scheduleSync('assets');
-        }, 0);
-      });
-    }
+    form.addEventListener('change', event => {
+      if (event.target.name === 'account-type') syncCreditCycleVisibility();
+    });
     return box;
+  }
+
+  function saveAccountCycle(uid) {
+    const enabled = getEl('account-credit-enabled');
+    if (!enabled || (!enabled.checked && !state.accountsByUid.get(uid)?.creditCycle)) return;
+    const result = JSON.parse(enabled.checked
+      ? nativeBridge().saveCreditCardCycle(JSON.stringify({
+        accountUid: uid,
+        statementDay: Number(getEl('account-credit-statement-day').value),
+        dueMode: getEl('account-credit-due-mode').value,
+        dueDay: Number(getEl('account-credit-due-day').value),
+        remindDaysBefore: Number(getEl('account-credit-remind-days').value),
+      }))
+      : nativeBridge().clearCreditCardCycle(uid));
+    if (!result.ok) throw Error(result.error);
   }
 
   function syncCreditCycleVisibility() {
@@ -1037,20 +1239,20 @@
     box.hidden = type !== 'LIABILITY';
   }
 
-  function syncCreditCycleEditor() {
-    const screen = getEl('account-add');
-    if (!screen || !screen.classList.contains('mobile-active')) return;
+  function initCreditCycleEditor(account) {
     const box = ensureCreditCycleBox();
     if (!box) return;
-    const isEditing = !(getEl('account-edit-delete')?.hidden ?? true);
-    const editAcc = isEditing ? state.accountsById.get(state.selectedAccountId) : null;
-    box._setCycle(editAcc?.creditCycle || null);
+    box._setCycle(account?.creditCycle || null);
     syncCreditCycleVisibility();
   }
 
   function decorateAssetsRows() {
     const assetsScreen = getEl('assets');
     if (!assetsScreen) return;
+    if (LedgerThemes.isExtended()) {
+      assetsScreen.querySelectorAll('.account-credit-due-pill').forEach(node => node.remove());
+      return;
+    }
     const rows = assetsScreen.querySelectorAll('.assets-row[data-account]');
     if (!rows.length) return;
     state.applying = true;
@@ -1251,6 +1453,11 @@
   }
 
   function syncVipReferralCards() {
+    if (LedgerThemes.isExtended()) {
+      getEl('vip-referral-card-benefits')?.remove();
+      getEl('vip-referral-card-plans')?.remove();
+      return;
+    }
     const benefitsActive = getEl('vip-benefits')?.classList.contains('mobile-active');
     const plansActive = getEl('vip-plans')?.classList.contains('mobile-active');
     if (benefitsActive || plansActive) {
@@ -1261,6 +1468,15 @@
   }
 
   function openReferralSheet(prefillCode = '') {
+    if (LedgerThemes.isExtended() && window.ThemeTwoInviteHub?.open && getEl('invite-hub')) {
+      window.ThemeTwoInviteHub.open({
+        tab: 'vip',
+        submode: 'referral',
+        prefillCode,
+        returnPage: typeof page === 'string' && page !== 'invite-hub' ? page : 'settings',
+      });
+      return;
+    }
     const acc = readCloudAccount();
     if (!acc?.loggedIn) {
       window.notify?.('请先登录账号后再参与好友互赠 VIP');
@@ -1380,6 +1596,8 @@
 
   function onReferralResult(result) {
     if (!result || typeof result !== 'object') return;
+    if (result.ok && result.inviteCode) window.__ledgerReferralCode = result.inviteCode;
+    if (window.ThemeTwoInviteHub?.onReferralResult?.(result)) return;
     if (result.action === 'overview') {
       if (result.requestId && referralState.requestId && result.requestId !== referralState.requestId) return;
       referralState.loading = false;
@@ -1420,72 +1638,40 @@
   }
 
   // ---------------------------------------------------------------------------
-  // 6. Boot & Resilient Hooks (Obfuscation-Safe)
+  // 6. Boot & Event-Driven Lifecycle (Zero Monkey-Patches)
   // ---------------------------------------------------------------------------
   function installHooks() {
-    if (window.LedgerBooks?.syncSnapshot && !window.LedgerBooks._enhWrapped) {
-      const origSync = window.LedgerBooks.syncSnapshot;
-      window.LedgerBooks.syncSnapshot = function wrappedSyncSnapshot(snapshot) {
-        origSync.apply(this, arguments);
-        indexSnapshot(snapshot);
-      };
-      window.LedgerBooks._enhWrapped = true;
-    }
-    if (window.LedgerBooks?.paintBars && !window.LedgerBooks._enhPaintWrapped) {
-      const origPaint = window.LedgerBooks.paintBars;
-      window.LedgerBooks.paintBars = function wrappedPaintBars() {
-        origPaint.apply(this, arguments);
-        scheduleSync('entries');
-        scheduleSync('budget');
-        scheduleSync('profile');
-      };
-      window.LedgerBooks._enhPaintWrapped = true;
-    }
-    if (window.LedgerThemeSettings?.pageChanged && !window.LedgerThemeSettings._enhWrapped) {
-      const origPageChanged = window.LedgerThemeSettings.pageChanged;
-      window.LedgerThemeSettings.pageChanged = function wrappedPageChanged(next, prev) {
-        origPageChanged.apply(this, arguments);
-        if (next === 'stats') scheduleSync('stats');
-        else if (next === 'assets') scheduleSync('assets');
-        else if (next === 'settings') scheduleSync('profile');
-        else if (next === 'home') scheduleSync('budget');
-        else if (next === 'account-add') scheduleSync('accountAdd');
-        else if (next === 'manual') scheduleSync('manual');
-        else if (next === 'vip-benefits' || next === 'vip-plans') scheduleSync('vip');
-      };
-      window.LedgerThemeSettings._enhWrapped = true;
-    }
-    if (window.LedgerVip?.accountChanged && !window.LedgerVip._enhAccWrapped) {
-      const origAccChanged = window.LedgerVip.accountChanged;
-      window.LedgerVip.accountChanged = function wrappedVipAccChanged() {
-        referralState.loadedAccountId = null;
-        referralState.overview = null;
-        const ret = origAccChanged.apply(this, arguments);
-        scheduleSync('vip');
-        return ret;
-      };
-      window.LedgerVip._enhAccWrapped = true;
-    }
-    if (typeof window.openAccountAdd === 'function' && !window.openAccountAdd._enhWrapped) {
-      const origOpenAdd = window.openAccountAdd;
-      window.openAccountAdd = function wrappedOpenAdd(account) {
-        if (account?.id) state.selectedAccountId = Number(account.id);
-        else state.selectedAccountId = 0;
-        const ret = origOpenAdd.apply(this, arguments);
-        scheduleSync('accountAdd');
-        return ret;
-      };
-      window.openAccountAdd._enhWrapped = true;
-    }
-    if (window.ThemeTwoStats?.draw && !window.ThemeTwoStats._enhWrapped) {
-      const origDraw = window.ThemeTwoStats.draw;
-      window.ThemeTwoStats.draw = function wrappedThemeTwoStatsDraw() {
-        const ret = origDraw.apply(this, arguments);
-        scheduleSync('stats');
-        return ret;
-      };
-      window.ThemeTwoStats._enhWrapped = true;
-    }
+    const bus = window.LedgerLifecycle;
+    if (!bus) return;
+    bus.on('snapshot', ({ snapshot } = {}) => indexSnapshot(snapshot));
+    bus.on('bars', () => {
+      scheduleSync('entries');
+      scheduleSync('budget');
+      scheduleSync('profile');
+    });
+    bus.on('page', ({ id } = {}) => {
+      if (id === 'stats') scheduleSync('stats');
+      else if (id === 'assets') scheduleSync('assets');
+      else if (id === 'settings') scheduleSync('profile');
+      else if (id === 'home') scheduleSync('budget');
+      else if (id === 'manual') scheduleSync('manual');
+      else if (id === 'vip-benefits' || id === 'vip-plans') scheduleSync('vip');
+    });
+    bus.on('render', ({ page: p } = {}) => {
+      scheduleSync('entries');
+      scheduleSync('budget');
+      if (p === 'assets') scheduleSync('assets');
+      if (p === 'settings') scheduleSync('profile');
+    });
+    bus.on('stats', () => scheduleSync('stats'));
+    bus.on('assets', () => scheduleSync('assets'));
+    bus.on('record', () => scheduleSync('record'));
+    bus.on('manual', () => scheduleSync('manual'));
+    bus.on('vip-account-changed', () => {
+      referralState.loadedAccountId = null;
+      referralState.overview = null;
+      scheduleSync('vip');
+    });
   }
 
   function observeDom() {
@@ -1506,33 +1692,23 @@
             state.activeRecordDetails = null;
           }
         }
-        const accBtn = event.target.closest?.('.assets-row[data-account]');
-        if (accBtn) {
-          state.selectedAccountId = Number(accBtn.dataset.account || 0);
-        }
       },
       true,
     );
 
-    const watch = (id, opts, flag) => {
-      const el = getEl(id);
-      if (!el) return;
-      const obs = new MutationObserver(() => {
-        if (!state.applying) scheduleSync(flag);
-      });
-      obs.observe(el, opts);
-    };
+    const kindsEl = getEl('account-add-kinds');
+    if (kindsEl) {
+      new MutationObserver(() => {
+        if (!state.applying) scheduleSync('accountAddVis');
+      }).observe(kindsEl, { attributes: true, attributeFilter: ['data-account-type'] });
+    }
 
-    watch('entries', { childList: true }, 'entries');
-    watch('ranking', { childList: true }, 'stats');
-    watch('assets', { childList: true, subtree: true }, 'assets');
-    watch('budget-details', { childList: true, attributes: true, attributeFilter: ['hidden'] }, 'budget');
-    watch('record-panel', { attributes: true, attributeFilter: ['open', 'class'] }, 'record');
-    watch('manual-panel', { attributes: true, attributeFilter: ['hidden'] }, 'manual');
-    watch('account-add', { attributes: true, attributeFilter: ['class'] }, 'accountAdd');
-    watch('account-add-kinds', { attributes: true, attributeFilter: ['data-account-type'] }, 'accountAddVis');
-    watch('vip-benefits', { attributes: true, attributeFilter: ['class'] }, 'vip');
-    watch('vip-plans', { attributes: true, attributeFilter: ['class'] }, 'vip');
+    const recPanel = getEl('record-panel');
+    if (recPanel) {
+      new MutationObserver(() => {
+        if (!state.applying) scheduleSync('recordExtras');
+      }).observe(recPanel, { attributes: true, attributeFilter: ['class', 'hidden'] });
+    }
   }
 
   installHooks();
@@ -1547,9 +1723,16 @@
 
   window.LedgerEnhancements = {
     openPrivacyLock,
+    syncPrivacyLockPage,
     openAppUpdate,
     searchByTag,
-    openInstallmentSheet,
+    installmentPayments, openInstallmentSheet,
+    initCreditCycleEditor,
+    saveAccountCycle,
+    focusCreditCycle() {
+      getEl('account-credit-enabled').focus({ preventScroll: true });
+      getEl('account-credit-cycle-box').scrollIntoView({ block: 'center' });
+    },
     openReferralSheet,
     onReferralResult,
     extractTags,

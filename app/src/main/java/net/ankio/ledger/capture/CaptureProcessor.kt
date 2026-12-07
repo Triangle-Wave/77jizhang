@@ -16,7 +16,11 @@ import net.ankio.ledger.ui.theme.AppAppearance
 import net.ankio.ledger.ui.theme.second.ThemeTwoAppearance
 
 /** Shared local persistence pipeline; the bundled recognizer reads the exact stored image. */
-class CaptureProcessor(private val app: LedgerApp, private val client: OcrClient = app.recognizer) {
+class CaptureProcessor(
+    private val app: LedgerApp,
+    private val client: OcrClient = app.recognizer,
+    private val confirmWechatAuto: Boolean = false,
+) {
     suspend fun process(bitmap: Bitmap, source: Source, origin: String, taskId:Long?=null, beforeAccept:suspend ()->Unit={}, allowed: () -> Boolean): IngestResult {
         return processRecognition(source,origin,taskId,beforeAccept,allowed) { guard ->
             recognize(client.prepareScreenshot(bitmap), taskId, origin, guard)
@@ -44,8 +48,8 @@ class CaptureProcessor(private val app: LedgerApp, private val client: OcrClient
         recognize:suspend (()->Boolean)->net.ankio.ledger.ocr.RecognitionResult):IngestResult {
         require(source == Source.OCR || source == Source.IMAGE)
         val guard={ allowed() && (taskId==null || app.tasks.exists(taskId)) }
-        val confirmWechat = source == Source.OCR && origin == PaymentApps.WECHAT &&
-            taskId != null && app.tasks.automatic(taskId) && AppAppearance.current(app) === ThemeTwoAppearance
+        val confirmWechat = confirmWechatAuto && source == Source.OCR && origin == PaymentApps.WECHAT &&
+            taskId != null && app.tasks.automatic(taskId) && AppAppearance.current(app).isExtended
         try {
             val identity=taskId?.let(app.tasks::paymentIdentity)
             if(identity!=null && (app.store.hasCaptureEvent(identity) || app.tasks.legacyFrameRecords(taskId).any { app.store.get(it)!=null })) {

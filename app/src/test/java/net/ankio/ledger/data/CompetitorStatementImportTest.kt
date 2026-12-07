@@ -3,6 +3,7 @@ package net.ankio.ledger.data
 import net.ankio.ledger.core.BillTags
 import net.ankio.ledger.core.Direction
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -54,6 +55,7 @@ class CompetitorStatementImportTest {
         assertEquals("鲨鱼记账账单", shayuDoc.format)
         assertEquals(2, shayuDoc.records.size)
         assertEquals("交通", shayuDoc.records[0].bill.category)
+        assertFalse(shayuDoc.records[0].bill.timeExplicit)
         assertEquals("工资", shayuDoc.records[1].bill.category)
 
         val ssjCsv = """
@@ -67,6 +69,7 @@ class CompetitorStatementImportTest {
         assertEquals(1, ssjDoc.records.size)
         assertEquals("娱乐", ssjDoc.records[0].bill.category)
         assertEquals("万达影城", ssjDoc.records[0].bill.merchant)
+        assertTrue(ssjDoc.records[0].bill.timeExplicit)
     }
 
     @Test fun inspectsAndParsesUnrecognizedTablesViaColumnMapping() {

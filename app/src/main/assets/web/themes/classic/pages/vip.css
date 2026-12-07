@@ -117,7 +117,7 @@
   inline-size: .22rem;
   block-size: .92rem;
   border-radius: var(--hm-r-pill);
-  background: linear-gradient(#57be99 0 34%, #ecc46e 34% 67%, #e98d77 67%);
+  background: linear-gradient(180deg, #dfb472, #b6833a);
 }
 .vip-panel {
   border: 1px solid #fff9;

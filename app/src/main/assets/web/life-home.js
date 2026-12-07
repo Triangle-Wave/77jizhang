@@ -6,7 +6,7 @@ const navScenes=navTabs.flatMap(button=>[...document.querySelectorAll(`.tab-wind
 const reduceTabMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const revealTiming={duration:260,easing:'cubic-bezier(.37, 0, .63, 1)',fill:'both'};
 const tabPlane=screen=>screen.parentElement.parentElement;
-const usesEdgeChrome=screen=>!!screen.dataset.navTab||screen.id==='goal-detail'||screen.id==='screenshot-review'||(LedgerThemes.current()==='theme-2'&&(screen.id==='assets'||screen.id==='account-add'||screen.id==='asset-checkup'||screen.id==='monthly-review'||screen.id==='asset-review-editor'));
+const usesEdgeChrome=screen=>!!screen.dataset.navTab||screen.id==='goal-detail'||screen.id==='screenshot-review'||(LedgerThemes.isExtended()&&(screen.id==='assets'||screen.id==='account-add'||screen.id==='asset-checkup'||screen.id==='monthly-review'||screen.id==='asset-review-editor'||screen.id==='recognition-settings'||screen.id==='about-app'||screen.id==='about-updates'||screen.id==='about-licenses-page'||screen.id==='privacy-lock'||screen.id==='data-privacy'||screen.id==='help-feedback'||screen.id==='support-ticket-detail'||screen.id==='social-ledger'||screen.id==='gear-studio'||screen.id==='cooling-pool'||screen.id==='installments'||screen.id==='credit-cycles'||screen.id==='cashflow-calendar'||screen.id==='shared-aa'||screen.id==='ledger-books'||screen.id==='reimbursements'||screen.id==='budget-center'||screen.id==='annual-bill'||screen.id==='payment-plans'||screen.id==='wish-savings'||screen.id==='milestones'||screen.id==='invite-hub'||screen.id==='memory-gallery'||screen.id==='global-search'||screen.id==='smart-entry'||screen.id==='bill-search'||screen.id==='active-hub'||screen.id==='pending-hub'||screen.id==='goal-editor'));
 let reveal=null,pressedTab=null,primedPlane=null;
 
 function releaseTabPress(){
@@ -116,15 +116,25 @@ function revealTabPage(from,to){
 }
 reduceTabMotion.addEventListener('change',event=>{if(event.matches&&reveal)settleTabPages($(page))});
 
+function syncWorkspaceScreens(targetId) {
+ const to=$(targetId);
+ document.querySelectorAll('.workspace .screen').forEach(screen=>{
+  const isTarget=screen===to;
+  screen.classList.toggle('mobile-active',isTarget);
+  screen.toggleAttribute('inert',!isTarget);
+ });
+}
+
 function showBudgetPage(previous,next,animate){
+ document.body.classList.toggle('view-installments',next==='installments');
  const from=$(previous),to=$(next),oldTab=from.dataset.navTab,tab=to.dataset.navTab;
  const motion=animate&&!reduceTabMotion.matches&&!!oldTab&&!!tab;
  const edgeChrome=usesEdgeChrome(to);
  selectBudgetTab(tab,motion);
- if(!animate||usesEdgeChrome(from)!==edgeChrome)native?.setHomeChrome(edgeChrome);
+ if(!animate||usesEdgeChrome(from)!==edgeChrome){try{native?.setHomeChrome?.(edgeChrome)}catch(_){}}
  if(from===to&&animate)return;
  if(oldTab&&tab&&from.contains(document.activeElement))budgetNav.querySelector('[aria-current]').focus({preventScroll:true});
- from.classList.remove('mobile-active');to.classList.add('mobile-active');
+ syncWorkspaceScreens(next);
  navScenes.forEach(screen=>{
   const plane=tabPlane(screen);
   // The opaque window still catches taps over an outgoing page; its controls cannot run.
@@ -132,14 +142,23 @@ function showBudgetPage(previous,next,animate){
   if(screen===to)plane.removeAttribute('aria-hidden');else plane.setAttribute('aria-hidden','true');
  });
  if(motion)revealTabPage(from,to);else settleTabPages(to);
- if(next==='home'&&LedgerThemes.current()==='theme-2')renderThemeTwoRecentBills();
+ if(next==='home'&&previous!=='home'&&LedgerThemes.isExtended())ThemeTwoHome.refresh();
 }
 
 function initBudgetNavigation() {
+ syncWorkspaceScreens(page);
+ budgetNav.addEventListener('click',event=>{
+  const btn=event.target.closest('button');
+  if(!btn)return;
+  if(btn.id==='manual-add'||(btn.dataset.tab&&btn.getAttribute('aria-current')!=='page')){
+   window.LedgerHaptics?.light?.();
+  }
+ },true);
  // Prepare the first bill list after the home frame, without another data read.
  requestIdleCallback(()=>{if(page==='home'&&!reveal&&!primedPlane&&!reduceTabMotion.matches)primeTab($('ledger'))});
- $('budget-month').onclick=chooseMonth;
  $('month').onclick=chooseMonth;
+ if(LedgerThemes.isExtended()){ThemeTwoHome.bind();return}
+ $('budget-month').onclick=chooseMonth;
  $('budget-limit').onclick=editBudget;
  $('budget-balance').onclick=()=>openHomeBills();
  $('budget-search').onclick=()=>{go('ledger');setSearchOpen(true)};
@@ -161,7 +180,7 @@ function showAllWishes(){
 function retryPlans(){viewKey='';refresh()}
 
 function showBudgetError(reason) {
- if(LedgerThemes.current()==='theme-2')$('theme-two-budget').hidden=true;
+ if(LedgerThemes.isExtended())ThemeTwoHome.unavailable(reason);
  else {
   $('budget-usage').hidden=true;
   $('budget-balance').disabled=true;
@@ -169,11 +188,12 @@ function showBudgetError(reason) {
   $('budget-limit').disabled=true;$('budget-limit').textContent='月预算';
   document.querySelector('.budget-label').textContent='本月可花';
   $('budget-available').textContent='—';$('budget-percent').textContent='';
+  $('budget-details').hidden=true;
+  $('budget-error').querySelector('span').textContent=reason;$('budget-error').hidden=false;
  }
- $('budget-details').hidden=true;$('plan-details').hidden=true;
- for(const id of ['budget-error','plans-error']){
-  $(id).querySelector('span').textContent=reason;$(id).hidden=false;
- }
+ if($('plan-details'))$('plan-details').hidden=true;
+ const pe=$('plans-error');
+ if(pe){const sp=pe.querySelector('span');if(sp)sp.textContent=reason;pe.hidden=false;}
 }
 
 function setPlanRows(container,html) {
@@ -225,7 +245,8 @@ function renderReimbursementCard(plans) {
  $('home-reimburse-open').onclick=()=>openReimbursementPoolSheet();
 }
 
-function openReimbursementPoolSheet() {
+function openReimbursementPoolSheet(trigger=null) {
+ if(LedgerThemes.isExtended()&&window.ThemeTwoReimbursements&&$('reimbursements')){window.ThemeTwoReimbursements.open('pending',trigger);return;}
  if(!native?.reimbursementPool){notify('请在 Android 应用中使用待报销池');return;}
  let data;
  try{data=JSON.parse(native.reimbursementPool());if(!data.ok)throw Error(data.error);}
@@ -249,6 +270,10 @@ function openReimbursementPoolSheet() {
     <div><span>本月已报销</span><strong>¥${money(data.settledMonthAmountCents||0)}</strong><small>${Number(data.settledMonthCount||0)} 笔</small></div>
    </div>
    ${items.length?`<div class="reimburse-pool-list">${rowsHtml}</div>
+   <div class="reimburse-pack-actions">
+    <button type="button" id="reimburse-pack-share">分享凭证包</button>
+    <button type="button" id="reimburse-pack-save">保存 ZIP</button>
+   </div>
    <input class="month-input" id="reimburse-settle-note" type="text" maxlength="120" placeholder="核销说明（选填，如：11月差旅报销到账）" autocomplete="off"/>
    <p class="account-field-error" id="reimburse-settle-error" role="alert"></p>
    <div class="sheet-actions">
@@ -259,10 +284,39 @@ function openReimbursementPoolSheet() {
  `,'reimburse-pool');
  if(!items.length)return;
  const submitBtn=$('reimburse-settle-submit'),errEl=$('reimburse-settle-error');
- const updateBtn=()=>{submitBtn.disabled=selected.size===0;submitBtn.textContent=`一键核销 (${selected.size})`;};
+ const sharePackBtn=$('reimburse-pack-share'),savePackBtn=$('reimburse-pack-save');
+ const updateBtn=()=>{
+  const empty=selected.size===0;
+  submitBtn.disabled=empty;submitBtn.textContent=`一键核销 (${selected.size})`;
+  if(sharePackBtn)sharePackBtn.disabled=empty;
+  if(savePackBtn)savePackBtn.disabled=empty;
+ };
  $('sheet-content').querySelectorAll('[data-reimburse-pick]').forEach(cb=>{
   cb.onchange=()=>{const id=Number(cb.dataset.reimbursePick);if(cb.checked)selected.add(id);else selected.delete(id);updateBtn();};
  });
+ if(sharePackBtn){
+  sharePackBtn.onclick=()=>{
+   if(!selected.size)return;
+   errEl.textContent='';
+   if(!native?.shareReimbursementPack){errEl.textContent='请在 Android 应用中分享凭证包';return;}
+   let res;
+   try{res=JSON.parse(native.shareReimbursementPack(JSON.stringify({ids:[...selected]})));}
+   catch(_){errEl.textContent='凭证包生成失败，请重试';return;}
+   if(!res?.ok){errEl.textContent=res?.error||'凭证包生成失败';return;}
+   notify(`已准备 ${res.recordCount} 笔报销单（含 ${res.screenshotCount} 张截图）`);
+  };
+ }
+ if(savePackBtn){
+  savePackBtn.onclick=()=>{
+   if(!selected.size)return;
+   errEl.textContent='';
+   if(!native?.saveReimbursementPack){errEl.textContent='请在 Android 应用中保存凭证包';return;}
+   let res;
+   try{res=JSON.parse(native.saveReimbursementPack(JSON.stringify({ids:[...selected]})));}
+   catch(_){errEl.textContent='凭证包导出失败，请重试';return;}
+   if(!res?.ok){errEl.textContent=res?.error||'凭证包导出失败';return;}
+  };
+ }
  submitBtn.onclick=()=>{
   if(!selected.size)return;
   errEl.textContent='';
@@ -277,12 +331,12 @@ function openReimbursementPoolSheet() {
 
 function renderBudgetHome() {
  const monthLabel=Number(month.slice(5))+'月';
- const themeTwo=LedgerThemes.current()==='theme-2';
+ const themeTwo=LedgerThemes.isExtended();
  const fullMonthLabel=paymentMonth().replace('-','年')+'月';
- const ledgerMonthLabel=month.slice(0,4)+'年'+monthLabel;
- const compactHomeMonth=month.slice(0,4)===String(new Date().getFullYear())?monthLabel:month.slice(2,4)+'年'+monthLabel;
- $('budget-month').querySelector('span').textContent=themeTwo?compactHomeMonth:monthLabel;
- $('budget-month').setAttribute('aria-label',(themeTwo?ledgerMonthLabel:fullMonthLabel)+'，选择月份');
+ if(!themeTwo){
+  $('budget-month').querySelector('span').textContent=monthLabel;
+  $('budget-month').setAttribute('aria-label',fullMonthLabel+'，选择月份');
+ }
  $('plan-month').querySelector('span').textContent=fullMonthLabel;
  $('plan-month').setAttribute('aria-label',fullMonthLabel+'，选择缴费月份');
  const summary=ledgerView?.summary,plans=summary?.plans;
@@ -294,15 +348,18 @@ function renderBudgetHome() {
  if(page==='payment-editor'&&paymentEditor.book!==plans.book)closePaymentEditor();
  if(page==='goal-detail')renderWishDetail(plans);
  if(page==='wish-archive')syncWishArchive(plans);
- $('budget-error').hidden=true;$('plans-error').hidden=true;
- $('budget-details').hidden=false;$('plan-details').hidden=false;
- window.LedgerAssetCfo?.renderHomeWealth();
- renderReimbursementCard(plans);
+ $('plans-error').hidden=true;$('plan-details').hidden=false;
  if(themeTwo){
-  renderThemeTwoHome(summary,plans,monthLabel);
+  if(page==='home')ThemeTwoHome.render(plans);
+  if(page==='pending-hub')window.ThemeTwoPendingHub?.refresh?.(plans);
+  if(page==='payment-plans')window.ThemeTwoPaymentPlans?.refresh?.();
+  if(page==='wish-savings')window.ThemeTwoWishSavings?.refresh?.();
   renderPlanList(plans);
   return;
  }
+ $('budget-error').hidden=true;$('budget-details').hidden=false;
+ window.LedgerAssetCfo?.renderHomeWealth();
+ renderReimbursementCard(plans);
  renderBudgetCategories(summary);
  const spent=plans.budgetSpent??summary.totals.expense,available=plans.budget===null?null:plans.budget-spent;
  $('budget-limit').disabled=false;
@@ -321,7 +378,7 @@ function renderBudgetHome() {
  const goal=plans.goals[0];
  $('budget-goal').hidden=!goal;$('wish-new').hidden=!!goal;
  if(goal){
-  const percent=Math.round(goal.saved/goal.target*100);
+  const percent=LedgerThemes.roundWishPercent(goal.saved/goal.target*100);
   $('wish-title').textContent=goal.name;$('wish-saved').textContent=planCurrency(goal.saved);
   $('wish-target').textContent='/ '+planCurrency(goal.target);$('wish-percent').textContent='已攒 '+percent+'%';
   $('wish-progress').value=Math.min(100,goal.saved/goal.target*100);
@@ -389,7 +446,11 @@ function planForm(title,action,fields,values,label='保存',afterSave=null) {
 }
 
 function editBudget(event) {
- if(LedgerThemes.current()==='theme-2'){window.LedgerMonthlyBudget.open(month,event.detail>0);return}
+ if(LedgerThemes.isExtended()){
+  if(window.ThemeTwoBudget)window.ThemeTwoBudget.open(month,event?.currentTarget||null);
+  else window.LedgerMonthlyBudget.open(month,Boolean(event?.detail>0));
+  return;
+ }
  const {budget}=planOverview();
  planForm('月预算','budget',planField('amount',Number(month.slice(5))+'月预算（元）',budget===null?'':planInputMoney(budget)),{month});
 }

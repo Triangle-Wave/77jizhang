@@ -14,6 +14,60 @@ window.LedgerSupport = (() => {
     closed: '已结单',
   };
 
+  const POLL_STATUS_MAP = {
+    in_progress: '打磨中',
+    planned: '规划中',
+    shipped: '已上线',
+  };
+  const FALLBACK_POLLS = [
+    {
+      id: 'seed-1',
+      code: 'bank-sms-local-parse',
+      title: '银行动账短信与邮箱账单本机解析',
+      summary: '纯端侧离线识别主流银行动账通知与月结账单，无需上传任何财务明细',
+      status: 'in_progress',
+      votesCount: 0,
+      voted: false,
+    },
+    {
+      id: 'seed-2',
+      code: 'widget-soft-clay-skin',
+      title: '奶油蜜桃桌面微件皮肤',
+      summary: '为桌面快捷记账与今日安全可花微件换上马卡龙软陶配色与圆润质感',
+      status: 'in_progress',
+      votesCount: 0,
+      voted: false,
+    },
+    {
+      id: 'seed-3',
+      code: 'shared-book-budget-sync',
+      title: '共享账本联合月预算与提醒',
+      summary: '支持双人或家庭共享账本独立绑定月度预算，实时协同掌控公共开支',
+      status: 'planned',
+      votesCount: 0,
+      voted: false,
+    },
+    {
+      id: 'seed-4',
+      code: 'annual-clay-poster-theme',
+      title: '年度回忆与人生账单主题信笺',
+      summary: '提供多款可一键隐藏具体金额的年终纪念长图与软陶手账信纸模板',
+      status: 'planned',
+      votesCount: 0,
+      voted: false,
+    },
+    {
+      id: 'seed-5',
+      code: 'milestone-vault-companion',
+      title: '软陶里程碑勋章馆',
+      summary: '零焦虑、只增不减的正向陪伴成就体系，记录每一段清醒自律的财务旅程',
+      status: 'shipped',
+      votesCount: 0,
+      voted: false,
+    },
+  ];
+  const LOCAL_INTENTS_STORAGE_KEY = 'ledger.coCreation.localIntents.v1';
+
   const state = {
     seq: 0,
     listReqId: '',
@@ -21,22 +75,66 @@ window.LedgerSupport = (() => {
     createReqId: '',
     replyReqId: '',
     closeReqId: '',
+    pollListReqId: '',
+    pollVoteReqId: '',
     mode: 'general',
+    activeTab: 'polls',
     pendingOpenAfterLogin: null,
     cloud: native?.cloudState ? JSON.parse(native.cloudState()) : null,
     unreadCount: 0,
     items: [],
     currentTicket: null,
     currentMessages: [],
+    polls: FALLBACK_POLLS.map(p => ({ ...p })),
+    pollsLoadedLive: false,
+    pollsOfflineFallback: false,
+    loadingPolls: false,
+    votingPollId: '',
+    guestNoticeVisible: false,
     loadingList: false,
     loadingDetail: false,
     submitting: false,
     error: '',
   };
 
+  function isThemeTwo() {
+    return Boolean(window.LedgerThemes?.isExtended?.());
+  }
+
   function isSheetActive(prefix = 'support-') {
     const panel = $('sheet');
     return Boolean(panel?.open && (panel.dataset.sheetVariant || '').startsWith(prefix));
+  }
+
+  function readLocalPollIntents() {
+    if (native?.localPollIntents) {
+      try {
+        const res = JSON.parse(native.localPollIntents());
+        if (res?.ok && Array.isArray(res.codes)) return res.codes;
+      } catch (_) {}
+    }
+    try {
+      const raw = localStorage.getItem(LOCAL_INTENTS_STORAGE_KEY);
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function toggleLocalPollIntentCode(code) {
+    if (native?.toggleLocalPollIntent) {
+      try {
+        const res = JSON.parse(native.toggleLocalPollIntent(code));
+        if (res?.ok) return { selected: Boolean(res.selected), codes: res.codes || [] };
+      } catch (_) {}
+    }
+    const current = new Set(readLocalPollIntents());
+    const selected = !current.has(code);
+    if (selected) current.add(code); else current.delete(code);
+    const next = Array.from(current);
+    try { localStorage.setItem(LOCAL_INTENTS_STORAGE_KEY, JSON.stringify(next)); } catch (_) {}
+    return { selected, codes: next };
   }
 
   function isVipUser() {
@@ -146,13 +244,205 @@ window.LedgerSupport = (() => {
     };
   }
 
+  function buildLabTabsHtml() {
+    if (!isThemeTwo()) return '';
+    const unreadDot = state.cloud?.loggedIn && state.unreadCount > 0
+      ? `<span class="t2-lab-tab-dot">${state.unreadCount > 99 ? '99+' : state.unreadCount}</span>`
+      : '';
+    return `
+      <div class="t2-lab-tabs" role="tablist" aria-label="77共创实验室切换">
+        <button type="button" class="t2-lab-tab" role="tab" data-lab-tab="polls" aria-selected="${state.activeTab === 'polls' ? 'true' : 'false'}">
+          <span>共创投票</span>
+        </button>
+        <button type="button" class="t2-lab-tab" role="tab" data-lab-tab="feedback" aria-selected="${state.activeTab === 'feedback' ? 'true' : 'false'}">
+          <span>意见反馈</span>${unreadDot}
+        </button>
+      </div>
+    `;
+  }
+
+  function bindLabTabs() {
+    $('sheet-content')?.querySelectorAll('[data-lab-tab]').forEach(btn => {
+      btn.onclick = () => {
+        const next = btn.dataset.labTab === 'feedback' ? 'feedback' : 'polls';
+        if (next === state.activeTab) return;
+        state.activeTab = next;
+        if (next === 'polls') openPollsTab();
+        else openFeedbackTab();
+      };
+    });
+  }
+
+  function renderPollsSheet() {
+    const loggedIn = Boolean(state.cloud?.loggedIn);
+    const localIntents = readLocalPollIntents();
+    const list = (state.polls && state.polls.length ? state.polls : FALLBACK_POLLS);
+
+    const loginBannerHtml = !loggedIn
+      ? `
+        <div class="t2-lab-login-banner" role="status">
+          <span>${state.guestNoticeVisible
+            ? '已暂存你的偏好！登录同步账号即可投出正式票并点亮「早期共建者」徽章。'
+            : '当前为离线浏览 · 登录同步账号即可投出正式票并点亮「早期共建者」徽章。'}</span>
+          <button type="button" class="t2-lab-login-btn" id="t2-lab-go-login">去登录同步</button>
+        </div>`
+      : (state.pollsOfflineFallback
+        ? `<div class="t2-lab-login-banner"><span>当前离线展示内置候选清单，联网后将自动与云端社区票数同步。</span><button type="button" class="t2-lab-login-btn" id="t2-lab-retry-polls">刷新票数</button></div>`
+        : '');
+
+    const cardsHtml = list.map(poll => {
+      const statusKey = poll.status in POLL_STATUS_MAP ? poll.status : 'planned';
+      const statusLabel = POLL_STATUS_MAP[statusKey];
+      const isShipped = statusKey === 'shipped';
+      const isLocalSelected = !loggedIn && localIntents.includes(poll.code);
+      const serverVoted = Boolean(poll.votedByMe ?? poll.voted);
+      const isVoted = loggedIn ? serverVoted : isLocalSelected;
+      const heatCount = Number(poll.votesCount || 0) + (!loggedIn && isLocalSelected && !serverVoted ? 1 : 0);
+      const busy = state.votingPollId && state.votingPollId === poll.id;
+
+      const btnLabel = isShipped
+        ? '已上线 ✓'
+        : busy
+          ? '投票中…'
+          : isVoted
+            ? '已期待 ✓'
+            : '期待 +1';
+
+      return `
+        <article class="t2-lab-poll-card">
+          <div class="t2-lab-poll-top">
+            <span class="t2-lab-status-pill is-${statusKey}">${statusLabel}</span>
+          </div>
+          <h3 class="t2-lab-poll-title">${escapeText(poll.title)}</h3>
+          <p class="t2-lab-poll-summary">${escapeText(poll.summary)}</p>
+          <div class="t2-lab-poll-foot">
+            <span class="t2-lab-heat">${heatCount} 位记账伙伴期待</span>
+            <button type="button"
+              class="t2-lab-vote-btn${isShipped ? ' is-shipped' : isVoted ? ' is-voted' : ''}"
+              data-poll-id="${escapeText(poll.id)}"
+              data-poll-code="${escapeText(poll.code)}"
+              ${isShipped || busy ? 'disabled' : ''}>
+              ${btnLabel}
+            </button>
+          </div>
+        </article>
+      `;
+    }).join('');
+
+    showSheet('77共创实验室', `
+      <div class="support-sheet">
+        ${buildLabTabsHtml()}
+        <p class="t2-lab-intro"><span>不画空饼，每一条候选特性都来自真实需求；首次投出正式票或提交反馈即刻点亮「早期共建者」徽章。</span></p>
+        ${loginBannerHtml}
+        <div class="t2-lab-polls">${cardsHtml}</div>
+      </div>
+    `, 'support-polls');
+
+    bindLabTabs();
+    const goLoginBtn = $('t2-lab-go-login');
+    if (goLoginBtn) {
+      goLoginBtn.onclick = () => {
+        state.pendingOpenAfterLogin = 'polls';
+        closeSheet(false);
+        window.CloudAccount?.show?.();
+      };
+    }
+    const retryPollsBtn = $('t2-lab-retry-polls');
+    if (retryPollsBtn) {
+      retryPollsBtn.onclick = () => fetchPolls();
+    }
+
+    $('sheet-content')?.querySelectorAll('[data-poll-code]').forEach(btn => {
+      btn.onclick = () => {
+        if (btn.disabled) return;
+        const pollId = btn.dataset.pollId;
+        const code = btn.dataset.pollCode;
+        if (!loggedIn || !native?.toggleFeaturePollVote || state.pollsOfflineFallback || String(pollId).startsWith('seed-')) {
+          const toggled = toggleLocalPollIntentCode(code);
+          state.guestNoticeVisible = true;
+          renderPollsSheet();
+          if (toggled.selected) {
+            notify('登录同步账号即可投出正式票并点亮『早期共建者』徽章');
+          } else {
+            notify('已取消本地期待意向');
+          }
+          return;
+        }
+        state.votingPollId = pollId;
+        renderPollsSheet();
+        state.pollVoteReqId = `${performance.timeOrigin}:${++state.seq}`;
+        try {
+          const res = JSON.parse(native.toggleFeaturePollVote(state.pollVoteReqId, JSON.stringify({ pollId })));
+          if (!res?.ok) {
+            state.votingPollId = '';
+            renderPollsSheet();
+            notify(res?.error || '投票操作失败，请重试');
+          }
+        } catch (_) {
+          state.votingPollId = '';
+          renderPollsSheet();
+          notify('投票请求发起失败');
+        }
+      };
+    });
+  }
+
+  function fetchPolls() {
+    renderPollsSheet();
+    if (!native?.listFeaturePolls) return;
+    state.loadingPolls = true;
+    state.pollListReqId = `${performance.timeOrigin}:${++state.seq}`;
+    native.listFeaturePolls(state.pollListReqId);
+  }
+
+  function openPollsTab() {
+    state.activeTab = 'polls';
+    fetchPolls();
+  }
+
+  function renderGuestFeedbackSheet() {
+    const diagHtml = buildSelfCheckHtml(readDiagnosticsObj());
+    const faqHtml = buildFaqHtml();
+    showSheet('77共创实验室', `
+      <div class="support-sheet">
+        ${buildLabTabsHtml()}
+        <div class="t2-lab-login-banner">
+          <span>登录同步账号后可提交追踪工单、接收回复提醒，并在首次反馈后即刻点亮「早期共建者」徽章。</span>
+          <button type="button" class="t2-lab-login-btn" id="support-login-go">去登录 / 注册</button>
+        </div>
+        ${diagHtml}
+        ${faqHtml}
+      </div>
+    `, 'support-auth');
+
+    bindLabTabs();
+    const repairBtn = $('support-repair-capture-btn');
+    if (repairBtn) {
+      repairBtn.onclick = () => {
+        try { native?.repairCapture?.(); } catch (_) {}
+      };
+    }
+    const loginGo = $('support-login-go');
+    if (loginGo) {
+      loginGo.onclick = () => {
+        state.pendingOpenAfterLogin = 'feedback';
+        closeSheet(false);
+        window.CloudAccount?.show?.();
+      };
+    }
+  }
+
   function renderListSheet() {
+    if (!state.cloud?.loggedIn && isThemeTwo()) {
+      renderGuestFeedbackSheet();
+      return;
+    }
     const vip = isVipUser();
     const openCount = state.items.filter(item => item.status !== 'closed').length;
     const reachedCap = openCount >= 5;
     const banner = vip
       ? '<p class="support-vip-banner"><i class="fa-solid fa-crown" aria-hidden="true"></i><span>VIP 专属通道已开启 · 工单自动置顶优先响应</span></p>'
-      : '<p class="support-calm-note">遇到识别疑问、同步问题或功能建议可随时留言，客服回复后将在「我的」页提示。</p>';
+      : '<p class="support-calm-note">遇到识别疑问、同步问题或功能建议可随时留言，首次提交还将点亮「早期共建者」徽章。</p>';
 
     let bodyHtml = '';
     if (state.loadingList) {
@@ -186,11 +476,14 @@ window.LedgerSupport = (() => {
       bodyHtml = `<div class="support-ticket-list" role="list">${rows}</div>`;
     }
 
-    const title = state.mode === 'vip' || vip ? '专属客服与反馈' : '帮助与反馈';
+    const title = isThemeTwo()
+      ? '77共创实验室'
+      : (state.mode === 'vip' || vip ? '专属客服与反馈' : '帮助与反馈');
     const diagHtml = buildSelfCheckHtml(readDiagnosticsObj());
     const faqHtml = buildFaqHtml();
     showSheet(title, `
       <div class="support-sheet">
+        ${buildLabTabsHtml()}
         ${banner}
         ${diagHtml}
         ${faqHtml}
@@ -201,6 +494,7 @@ window.LedgerSupport = (() => {
       </div>
     `, 'support-list');
 
+    bindLabTabs();
     const repairBtn = $('support-repair-capture-btn');
     if (repairBtn) {
       repairBtn.onclick = () => {
@@ -468,20 +762,229 @@ window.LedgerSupport = (() => {
     native.getSupportTicket(state.detailReqId, ticketId);
   }
 
+  function openFeedbackTab() {
+    state.activeTab = 'feedback';
+    if (!state.cloud?.loggedIn) {
+      renderGuestFeedbackSheet();
+      return;
+    }
+    fetchList();
+  }
+
+  function syncAndFetch() {
+    if (native?.cloudState) {
+      try {
+        state.cloud = JSON.parse(native.cloudState());
+      } catch (_) {}
+    }
+    if (native?.listFeaturePolls) {
+      state.loadingPolls = true;
+      state.pollListReqId = `${performance.timeOrigin}:${++state.seq}`;
+      native.listFeaturePolls(state.pollListReqId);
+    }
+    if (state.cloud?.loggedIn && native?.listSupportTickets) {
+      state.loadingList = true;
+      state.error = '';
+      state.listReqId = `${performance.timeOrigin}:${++state.seq}`;
+      native.listSupportTickets(state.listReqId);
+    }
+  }
+
+  function fetchTickets() {
+    if (!native?.listSupportTickets || !state.cloud?.loggedIn) return;
+    state.loadingList = true;
+    state.error = '';
+    state.listReqId = `${performance.timeOrigin}:${++state.seq}`;
+    window.ThemeTwoHelpFeedback?.onSupportUpdated?.('loadingList');
+    native.listSupportTickets(state.listReqId);
+  }
+
+  function fetchTicketDetail(ticketId) {
+    if (!native?.getSupportTicket || !ticketId) return;
+    state.loadingDetail = true;
+    state.error = '';
+    state.currentTicket = null;
+    state.currentMessages = [];
+    state.detailReqId = `${performance.timeOrigin}:${++state.seq}`;
+    native.getSupportTicket(state.detailReqId, ticketId);
+  }
+
+  function submitNewTicket(payload) {
+    if (!native?.createSupportTicket || state.submitting) return;
+    state.submitting = true;
+    state.createReqId = `${performance.timeOrigin}:${++state.seq}`;
+    try {
+      const callRes = JSON.parse(native.createSupportTicket(
+        state.createReqId,
+        JSON.stringify({
+          category: payload.category || 'recognition',
+          subject: payload.subject || '',
+          body: payload.body || '',
+          includeDiagnostics: Boolean(payload.includeDiagnostics),
+        }),
+      ));
+      if (!callRes?.ok) {
+        state.submitting = false;
+        window.ThemeTwoHelpFeedback?.onSupportUpdated?.('createError', { error: callRes?.error || '提交失败，请重试' });
+      }
+    } catch (_) {
+      state.submitting = false;
+      window.ThemeTwoHelpFeedback?.onSupportUpdated?.('createError', { error: '提交请求发起失败' });
+    }
+  }
+
+  function submitTicketReply(ticketId, body) {
+    if (!native?.replySupportTicket || state.submitting || !ticketId) return;
+    state.submitting = true;
+    state.replyReqId = `${performance.timeOrigin}:${++state.seq}`;
+    try {
+      const callRes = JSON.parse(native.replySupportTicket(
+        state.replyReqId,
+        JSON.stringify({ ticketId, body }),
+      ));
+      if (!callRes?.ok) {
+        state.submitting = false;
+        window.ThemeTwoHelpFeedback?.onSupportUpdated?.('replyError', { error: callRes?.error || '发送失败，请重试' });
+      }
+    } catch (_) {
+      state.submitting = false;
+      window.ThemeTwoHelpFeedback?.onSupportUpdated?.('replyError', { error: '发送请求发起失败' });
+    }
+  }
+
+  function closeTicketById(ticketId) {
+    if (!native?.closeSupportTicket || state.submitting || !ticketId) return;
+    state.submitting = true;
+    state.closeReqId = `${performance.timeOrigin}:${++state.seq}`;
+    native.closeSupportTicket(state.closeReqId, ticketId);
+  }
+
+  function votePoll(pollId, code) {
+    const loggedIn = Boolean(state.cloud?.loggedIn);
+    if (!loggedIn || !native?.toggleFeaturePollVote || state.pollsOfflineFallback || String(pollId).startsWith('seed-')) {
+      const toggled = toggleLocalPollIntentCode(code);
+      state.guestNoticeVisible = true;
+      window.ThemeTwoHelpFeedback?.onSupportUpdated?.('pollLocalToggled');
+      if (toggled.selected) {
+        notify('已暂存期待偏好！登录同步账号即可计入正式票并点亮『早期共建者』徽章');
+      } else {
+        notify('已取消本地期待意向');
+      }
+      return;
+    }
+    state.votingPollId = pollId;
+    window.ThemeTwoHelpFeedback?.onSupportUpdated?.('pollVoting');
+    state.pollVoteReqId = `${performance.timeOrigin}:${++state.seq}`;
+    try {
+      const res = JSON.parse(native.toggleFeaturePollVote(state.pollVoteReqId, JSON.stringify({ pollId })));
+      if (!res?.ok) {
+        state.votingPollId = '';
+        window.ThemeTwoHelpFeedback?.onSupportUpdated?.('pollVoteError');
+        notify(res?.error || '投票操作失败，请重试');
+      }
+    } catch (_) {
+      state.votingPollId = '';
+      window.ThemeTwoHelpFeedback?.onSupportUpdated?.('pollVoteError');
+      notify('投票请求发起失败');
+    }
+  }
+
+  function requestLoginThenOpen(targetMode = 'general') {
+    state.pendingOpenAfterLogin = targetMode;
+    closeSheet(false);
+    window.CloudAccount?.show?.();
+  }
+
+  function _internalState() {
+    return {
+      loggedIn: Boolean(state.cloud?.loggedIn),
+      vip: isVipUser(),
+      unreadCount: state.cloud?.loggedIn ? Number(state.unreadCount || 0) : 0,
+      items: state.items,
+      loadingList: state.loadingList,
+      error: state.error,
+      polls: state.polls && state.polls.length ? state.polls : FALLBACK_POLLS,
+      localIntents: readLocalPollIntents(),
+      votingPollId: state.votingPollId,
+      currentTicket: state.currentTicket,
+      currentMessages: state.currentMessages,
+      loadingDetail: state.loadingDetail,
+      submitting: state.submitting,
+    };
+  }
+
   function open(mode = 'general') {
+    if (native?.cloudState) {
+      try {
+        state.cloud = JSON.parse(native.cloudState());
+      } catch (_) {}
+    }
+
+    if (isThemeTwo() && window.ThemeTwoHelpFeedback && document.getElementById('help-feedback')) {
+      state.mode = mode === 'vip' ? 'vip' : 'general';
+      window.ThemeTwoHelpFeedback.open({ mode });
+      return;
+    }
+
+    if (isThemeTwo()) {
+      state.mode = mode === 'vip' ? 'vip' : 'general';
+      if (mode === 'vip' || mode === 'feedback') {
+        openFeedbackTab();
+      } else {
+        openPollsTab();
+      }
+      return;
+    }
+
     state.mode = mode === 'vip' ? 'vip' : 'general';
     if (!native?.listSupportTickets) {
       notify('请在 Android 应用中使用帮助与反馈');
       return;
     }
-    try {
-      state.cloud = JSON.parse(native.cloudState());
-    } catch (_) {}
     if (!state.cloud?.loggedIn) {
       showLoginPrompt(state.mode);
       return;
     }
     fetchList();
+  }
+
+  function onPollResult(result) {
+    if (!result) return;
+    if (result.action === 'list' && result.requestId === state.pollListReqId) {
+      state.loadingPolls = false;
+      if (result.ok && Array.isArray(result.items)) {
+        state.polls = result.items;
+        state.pollsLoadedLive = true;
+        state.pollsOfflineFallback = false;
+      } else {
+        state.pollsOfflineFallback = true;
+      }
+      if (isSheetActive('support-polls')) renderPollsSheet();
+      window.ThemeTwoHelpFeedback?.onSupportUpdated?.('pollsLoaded');
+      return;
+    }
+
+    if (result.action === 'vote' && result.requestId === state.pollVoteReqId) {
+      state.votingPollId = '';
+      if (!result.ok) {
+        if (isSheetActive('support-polls')) renderPollsSheet();
+        window.ThemeTwoHelpFeedback?.onSupportUpdated?.('pollVoteError');
+        notify(result.error || '投票失败，请稍后重试');
+        return;
+      }
+      const target = state.polls.find(p => p.id === result.pollId || p.code === result.code);
+      if (target) {
+        target.voted = Boolean(result.voted);
+        target.votedByMe = Boolean(result.voted);
+        if (typeof result.votesCount === 'number') target.votesCount = result.votesCount;
+      }
+      if (isSheetActive('support-polls')) renderPollsSheet();
+      window.ThemeTwoHelpFeedback?.onSupportUpdated?.('pollVoted');
+      notify(result.voted ? '已投出期待 +1，感谢共建同行' : '已取消期待投票');
+      if (result.newlyUnlockedMilestone) {
+        window.ThemeTwoMilestones?.presentNewlyUnlocked?.([result.newlyUnlockedMilestone]);
+      }
+    }
   }
 
   function onResult(result) {
@@ -497,6 +1000,7 @@ window.LedgerSupport = (() => {
         state.error = result.error || '无法加载反馈记录';
       }
       if (isSheetActive('support-list')) renderListSheet();
+      window.ThemeTwoHelpFeedback?.onSupportUpdated?.('ticketsLoaded');
       return;
     }
 
@@ -516,12 +1020,17 @@ window.LedgerSupport = (() => {
         state.error = result.error || '无法加载工单详情';
       }
       if (isSheetActive('support-detail')) renderDetailSheet();
+      window.ThemeTwoHelpFeedback?.onSupportUpdated?.('ticketDetailLoaded');
       return;
     }
 
     if (result.action === 'create' && result.requestId === state.createReqId) {
       state.submitting = false;
       if (!result.ok) {
+        if (isThemeTwo() && document.getElementById('help-feedback')) {
+          window.ThemeTwoHelpFeedback?.onSupportUpdated?.('createError', { error: result.error || '提交失败，请稍后重试' });
+          return;
+        }
         const errEl = $('support-create-error');
         const submitBtn = $('support-create-submit');
         const backBtn = $('support-create-back');
@@ -534,14 +1043,28 @@ window.LedgerSupport = (() => {
       state.currentTicket = result.ticket;
       state.currentMessages = Array.isArray(result.messages) ? result.messages : [];
       state.loadingDetail = false;
-      renderDetailSheet();
+      if (result.ticket) {
+        state.items = [result.ticket, ...state.items.filter(i => i.id !== result.ticket.id)];
+      }
+      if (isThemeTwo() && document.getElementById('support-ticket-detail')) {
+        window.ThemeTwoHelpFeedback?.onSupportUpdated?.('ticketCreated', result);
+      } else {
+        renderDetailSheet();
+      }
       notify('反馈已提交，感谢支持');
+      if (result.newlyUnlockedMilestone) {
+        window.ThemeTwoMilestones?.presentNewlyUnlocked?.([result.newlyUnlockedMilestone]);
+      }
       return;
     }
 
     if (result.action === 'reply' && result.requestId === state.replyReqId) {
       state.submitting = false;
       if (!result.ok) {
+        if (isThemeTwo() && document.getElementById('support-ticket-detail')) {
+          window.ThemeTwoHelpFeedback?.onSupportUpdated?.('replyError', { error: result.error || '发送失败，请重试' });
+          return;
+        }
         const errEl = $('support-detail-error');
         const submitBtn = $('support-reply-submit');
         const closeBtn = $('support-close-btn');
@@ -555,7 +1078,11 @@ window.LedgerSupport = (() => {
       }
       state.currentTicket = result.ticket;
       state.currentMessages = Array.isArray(result.messages) ? result.messages : [];
-      renderDetailSheet();
+      if (isThemeTwo() && document.getElementById('support-ticket-detail')) {
+        window.ThemeTwoHelpFeedback?.onSupportUpdated?.('ticketReplied');
+      } else {
+        renderDetailSheet();
+      }
       notify('补充说明已发送');
       return;
     }
@@ -563,6 +1090,10 @@ window.LedgerSupport = (() => {
     if (result.action === 'close' && result.requestId === state.closeReqId) {
       state.submitting = false;
       if (!result.ok) {
+        if (isThemeTwo() && document.getElementById('support-ticket-detail')) {
+          window.ThemeTwoHelpFeedback?.onSupportUpdated?.('closeError', { error: result.error || '结单失败' });
+          return;
+        }
         const errEl = $('support-detail-error');
         const closeBtn = $('support-close-btn');
         const submitBtn = $('support-reply-submit');
@@ -576,7 +1107,11 @@ window.LedgerSupport = (() => {
       }
       state.currentTicket = result.ticket;
       state.currentMessages = Array.isArray(result.messages) ? result.messages : [];
-      renderDetailSheet();
+      if (isThemeTwo() && document.getElementById('support-ticket-detail')) {
+        window.ThemeTwoHelpFeedback?.onSupportUpdated?.('ticketClosed');
+      } else {
+        renderDetailSheet();
+      }
       notify('工单已结单');
     }
   }
@@ -586,6 +1121,7 @@ window.LedgerSupport = (() => {
     if (typeof snapshot.unreadSupportCount === 'number' && state.cloud?.loggedIn) {
       state.unreadCount = snapshot.unreadSupportCount;
       renderEntryBadge();
+      window.ThemeTwoHelpFeedback?.onSupportUpdated?.('snapshotSynced');
     }
   }
 
@@ -597,13 +1133,22 @@ window.LedgerSupport = (() => {
       state.items = [];
       state.currentTicket = null;
       state.currentMessages = [];
+      state.pollsOfflineFallback = false;
+      state.pollsLoadedLive = false;
+      state.guestNoticeVisible = false;
       renderEntryBadge();
+      window.ThemeTwoHelpFeedback?.onSupportUpdated?.('cloudLoggedOut');
       return;
+    }
+    if (!wasLoggedIn && next.loggedIn) {
+      state.pollsOfflineFallback = false;
+      state.guestNoticeVisible = false;
     }
     if (typeof next.unreadSupportCount === 'number') {
       state.unreadCount = next.unreadSupportCount;
     }
     renderEntryBadge();
+    window.ThemeTwoHelpFeedback?.onSupportUpdated?.('cloudUpdated');
     if (!wasLoggedIn && next.loggedIn && !next.busy && state.pendingOpenAfterLogin) {
       const targetMode = state.pendingOpenAfterLogin;
       state.pendingOpenAfterLogin = null;
@@ -624,8 +1169,18 @@ window.LedgerSupport = (() => {
   return {
     open,
     onResult,
+    onPollResult,
     onCloudState,
     syncSnapshot,
     renderEntryBadge,
+    syncAndFetch,
+    fetchTickets,
+    fetchTicketDetail,
+    submitNewTicket,
+    submitTicketReply,
+    closeTicketById,
+    votePoll,
+    requestLoginThenOpen,
+    _internalState,
   };
 })();

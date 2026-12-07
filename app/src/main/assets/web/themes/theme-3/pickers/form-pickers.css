@@ -1,0 +1,1417 @@
+/* Theme 2 custom form pickers: marshmallow centered modals replacing native WebView select/date/time/month popups. */
+
+/* ---------- Closed-state field triggers & hidden native proxies ---------- */
+html[data-ledger-theme="theme-3"] .t2-picker-native {
+  position: absolute !important;
+  inline-size: 1px !important;
+  block-size: 1px !important;
+  min-inline-size: 0 !important;
+  min-block-size: 0 !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  border: 0 !important;
+  opacity: 0 !important;
+  overflow: hidden !important;
+  clip-path: inset(50%) !important;
+  pointer-events: none !important;
+}
+
+/* Remove sticky touch focus-within rectangle on overlay rows; only show keyboard focus-visible */
+html[data-ledger-theme="theme-3"] :is(.wish-date, .wish-account):focus-within {
+  outline: none;
+}
+
+html[data-ledger-theme="theme-3"] :is(.wish-date, .wish-account):has(.t2-picker-trigger:focus-visible) {
+  outline: 2px solid var(--t2-accent);
+  outline-offset: -2px;
+  border-radius: var(--t2-r-sm);
+}
+
+/* Overlay trigger covering existing summary rows (.wish-date, .wish-account) */
+.t2-picker-trigger.is-overlay {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  box-shadow: none;
+  opacity: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.t2-picker-trigger.is-overlay:disabled {
+  cursor: default;
+  pointer-events: none;
+}
+
+.t2-picker-trigger.is-overlay[aria-invalid="true"] {
+  opacity: 1;
+  background: transparent;
+  outline: 2px solid var(--t2-danger);
+  outline-offset: -2px;
+}
+
+/* Visible inline/box triggers */
+.t2-picker-trigger.is-inline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .4rem;
+  min-inline-size: 0;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  color: inherit;
+  text-align: start;
+  box-shadow: none;
+  touch-action: manipulation;
+}
+
+.t2-picker-trigger.is-inline .t2-picker-text {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.t2-picker-trigger.is-inline .t2-picker-chevron {
+  flex: none;
+  inline-size: .78rem;
+  block-size: .78rem;
+  color: var(--t2-faint);
+  transform: rotate(90deg);
+}
+
+/* Sub-fields inside .wish-installment-fields (首期月份, 每月几日, 提醒日期, 提醒时间) */
+html[data-ledger-theme="theme-3"] .wish-installment-fields .t2-picker-trigger.is-installment {
+  inline-size: 100%;
+  min-block-size: 2.75rem;
+  padding: .34rem .62rem .34rem .68rem;
+  border: 1px solid var(--t2-line);
+  border-radius: var(--t2-r-md);
+  background: var(--t2-well);
+  color: var(--wish-ink, var(--t2-ink));
+  font-size: .96rem;
+  font-weight: 560;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 120ms ease;
+}
+
+html[data-ledger-theme="theme-3"] .wish-installment-fields .t2-picker-trigger.is-installment:active:not(:disabled) {
+  background: var(--t2-well-hover);
+  border-color: var(--t2-line-strong);
+}
+
+html[data-ledger-theme="theme-3"] .wish-installment-fields .t2-picker-trigger.is-installment:disabled {
+  opacity: .46;
+  background: var(--t2-well);
+  color: var(--t2-muted);
+  cursor: default;
+}
+
+html[data-ledger-theme="theme-3"] .wish-installment-fields .t2-picker-trigger.is-installment:focus-visible {
+  outline: 2px solid var(--t2-accent);
+  outline-offset: 1px;
+}
+
+html[data-ledger-theme="theme-3"] .wish-installment-fields .t2-picker-trigger[aria-invalid="true"] {
+  outline: 2px solid var(--t2-danger);
+  outline-offset: 0;
+}
+
+/* Bank choice row (#account-add-bank, #asset-review-bank) */
+html[data-ledger-theme="theme-3"] .account-bank-choice .t2-picker-trigger.is-bank {
+  justify-content: flex-end;
+  inline-size: 100%;
+  min-block-size: 2.65rem;
+  padding: 0 1.05rem 0 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  text-align: end;
+}
+
+html[data-ledger-theme="theme-3"] .account-bank-choice .t2-picker-trigger.is-bank .t2-picker-chevron {
+  display: none;
+}
+
+html[data-ledger-theme="theme-3"] .account-fx-currency-wrap .t2-picker-trigger.is-fx {
+  justify-content: space-between;
+  gap: .28rem;
+  inline-size: auto;
+  min-block-size: 2.5rem;
+  padding: .24rem .64rem .24rem .74rem;
+  border: 1px solid var(--t2-line);
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-surface);
+  box-shadow: var(--t2-shadow-soft);
+  color: var(--t2-ink);
+  font-size: .84rem;
+  font-weight: 740;
+  white-space: nowrap;
+}
+
+html[data-ledger-theme="theme-3"] .account-fx-currency-wrap .t2-picker-trigger.is-fx .t2-picker-chevron {
+  inline-size: .68rem;
+  block-size: .68rem;
+  transform: rotate(90deg);
+}
+
+/* Wish sheet flow fields (达成拔草, 终止心愿, 修改存取记录) */
+html[data-ledger-theme="theme-3"] .wish-flow-field .t2-picker-trigger.is-flow {
+  justify-content: flex-end;
+  inline-size: auto;
+  max-inline-size: 62%;
+  min-block-size: 2.7rem;
+  padding: .22em .1em .22em .35em;
+  border: 0;
+  border-radius: var(--t2-r-sm);
+  background: transparent;
+  font-size: max(15px, .96em);
+  font-weight: 560;
+  text-align: end;
+}
+
+html[data-ledger-theme="theme-3"] .wish-flow-field .t2-picker-trigger.is-flow .t2-picker-chevron {
+  transform: none;
+  inline-size: .72rem;
+  block-size: .72rem;
+}
+
+html[data-ledger-theme="theme-3"] .wish-flow-field .t2-picker-trigger.is-flow:disabled {
+  opacity: .45;
+}
+
+html[data-ledger-theme="theme-3"] .wish-end-target .t2-picker-trigger.is-end-target {
+  min-block-size: 2.75rem;
+  padding: 0 .1rem 0 .28rem;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  background: transparent;
+  color: inherit;
+  font-size: inherit;
+  font-weight: 600;
+}
+
+html[data-ledger-theme="theme-3"] .wish-end-target .t2-picker-trigger.is-end-target .t2-picker-chevron {
+  inline-size: .68rem;
+  block-size: .68rem;
+  color: currentColor;
+  opacity: .72;
+}
+
+/* Boxed month-input triggers (#payment-confirm-account, #shot-edit-*) */
+html[data-ledger-theme="theme-3"] .t2-picker-trigger.is-box {
+  display: flex;
+  inline-size: 100%;
+  min-block-size: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--t2-line);
+  border-radius: var(--t2-r-md);
+  background: var(--t2-well);
+  color: var(--t2-ink);
+  font-size: 15px;
+  font-weight: 550;
+}
+
+html[data-ledger-theme="theme-3"] .t2-picker-trigger.is-box:active:not(:disabled) {
+  background: var(--t2-well-hover);
+}
+
+/* ---------- Shared Marshmallow Modal Card (#theme-two-picker & #sheet transaction-time) ---------- */
+#theme-two-picker,
+#sheet[open]:has(> #sheet-content > .t2-datetime-sheet) {
+  --t2p-paper: var(--t2-surface);
+  --t2p-card: var(--t2-surface);
+  --t2p-well: var(--t2-well);
+  --t2p-well-line: var(--t2-line);
+  --t2p-ink: var(--t2-ink);
+  --t2p-muted: var(--t2-muted);
+  --t2p-faint: var(--t2-faint);
+  --t2p-line: var(--t2-line);
+  --t2p-accent: var(--t2-accent);
+  --t2p-accent-soft: var(--t2-accent-soft);
+  --t2p-accent-border: var(--t2-accent-border);
+  --t2p-pill-bg: var(--t2-accent-soft);
+  --t2p-pill-ink: var(--t2-accent-strong);
+  --t2p-wheel-row: 2.5rem;
+}
+
+#theme-two-picker[open],
+#sheet[open]:has(> #sheet-content > .t2-datetime-sheet) {
+  display: flex;
+  flex-direction: column;
+  inset: 0;
+  margin: auto;
+  inline-size: min(calc(100% - 1.5rem), 23.75rem);
+  max-inline-size: none;
+  block-size: fit-content;
+  max-block-size: calc(100% - 1.5rem);
+  max-block-size: calc(100dvh - 1.5rem);
+  padding: 0;
+  border: 0;
+  border-radius: var(--t2-r-sheet);
+  overflow: hidden;
+  background: var(--t2p-paper);
+  color: var(--t2p-ink);
+  box-shadow: var(--t2-shadow-modal);
+  overscroll-behavior: contain;
+  backface-visibility: hidden;
+}
+
+#theme-two-picker[open][data-picker-kind="list"] {
+  max-block-size: min(calc(100% - 2rem), 33.5rem);
+  max-block-size: min(calc(100dvh - 2rem), 33.5rem);
+}
+
+#theme-two-picker[open][data-picker-kind="compact"] {
+  inline-size: min(calc(100% - 1.5rem), 21.75rem);
+}
+
+#theme-two-picker[open][data-picker-kind="time"] {
+  inline-size: min(calc(100% - 1.5rem), 22.5rem);
+}
+
+#theme-two-picker[open][data-picker-kind="lead"] {
+  inline-size: min(calc(100% - 1.5rem), 24.25rem);
+}
+
+#theme-two-picker.t2-picker-animating {
+  will-change: transform, opacity;
+}
+
+#theme-two-picker::backdrop,
+#sheet:has(> #sheet-content > .t2-datetime-sheet)::backdrop {
+  background: var(--t2-scrim);
+  backdrop-filter: none;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  transition: opacity 200ms cubic-bezier(.22, 1, .36, 1);
+}
+
+#theme-two-picker.t2-picker-entering::backdrop {
+  opacity: 0;
+  transition: none;
+}
+
+#theme-two-picker.t2-picker-closing::backdrop {
+  opacity: 0;
+  transition: opacity 150ms cubic-bezier(.32, 0, .67, 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #theme-two-picker::backdrop,
+  #theme-two-picker.t2-picker-closing::backdrop {
+    transition: none;
+  }
+}
+
+#theme-two-picker :focus-visible,
+#sheet:has(> #sheet-content > .t2-datetime-sheet) :focus-visible {
+  outline: 2px solid var(--t2p-accent);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+/* Header */
+.t2-picker-head,
+#sheet:has(> #sheet-content > .t2-datetime-sheet) .sheet-heading {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  min-block-size: 0;
+  padding: 1.05rem 1.125rem .6rem 1.2rem;
+  background: transparent;
+}
+
+#sheet:has(> #sheet-content > .t2-datetime-sheet) .sheet-heading::before {
+  content: none;
+}
+
+#t2-picker-title,
+#sheet:has(> #sheet-content > .t2-datetime-sheet) #sheet-title {
+  margin: 0;
+  color: var(--t2p-ink);
+  font-size: clamp(1.0625rem, 4.9vw, 1.22rem);
+  font-weight: 740;
+  line-height: 1.26;
+  letter-spacing: -.015em;
+}
+
+.t2-picker-close,
+#sheet:has(> #sheet-content > .t2-datetime-sheet) .sheet-heading > .sheet-close {
+  position: relative;
+  inset: auto;
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: 1.85rem;
+  block-size: 1.85rem;
+  min-inline-size: 0;
+  min-block-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--t2-well);
+  color: var(--t2-ink-2);
+  font-size: 1.2rem;
+  line-height: 1;
+  font-weight: 400;
+  box-shadow: none;
+}
+
+.t2-picker-close::before,
+#sheet:has(> #sheet-content > .t2-datetime-sheet) .sheet-heading > .sheet-close::before {
+  content: "";
+  position: absolute;
+  inset: -.5rem;
+  border-radius: 50%;
+}
+
+.t2-picker-close:active:not(:disabled),
+#sheet:has(> #sheet-content > .t2-datetime-sheet) .sheet-heading > .sheet-close:active:not(:disabled) {
+  background: var(--t2-well-hover);
+  filter: none;
+}
+
+/* Body */
+.t2-picker-body,
+#sheet:has(> #sheet-content > .t2-datetime-sheet) > #sheet-content {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: .35rem 1.125rem;
+  scrollbar-width: thin;
+  scrollbar-color: var(--t2-line-strong) transparent;
+  padding: .2rem 1.125rem 1.125rem;
+  border-block-start: 1px solid transparent;
+  transition: border-color 140ms ease;
+  font-variant-numeric: tabular-nums;
+}
+
+.t2-picker-body.is-scrolled {
+  border-block-start-color: var(--t2-line);
+}
+
+/* ---------- 1. Single-Choice Option List ---------- */
+.t2-choice-list {
+  display: grid;
+  gap: .54rem;
+  min-inline-size: 0;
+}
+
+.t2-choice-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .68rem;
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 3.3rem;
+  margin: 0;
+  padding: .72rem .88rem;
+  border: 1px solid var(--t2p-line);
+  border-radius: var(--t2-r-lg);
+  background: var(--t2p-card);
+  color: var(--t2p-ink);
+  box-shadow: var(--t2-shadow-soft);
+  text-align: start;
+}
+
+.t2-choice-row:active:not(:disabled) {
+  background: var(--t2-accent-soft);
+  border-color: var(--t2-accent-border);
+  filter: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .t2-choice-row:active:not(:disabled),
+  .t2-grid-cell:active:not(:disabled),
+  .t2-cal-day:active:not(:disabled),
+  .t2-preset-chip:active:not(:disabled),
+  .t2-picker-actions > button:active:not(:disabled) {
+    transform: scale(.98);
+  }
+}
+
+.t2-choice-row.is-selected {
+  border-color: var(--t2p-accent-border);
+  background: var(--t2p-accent-soft);
+  box-shadow: inset 0 0 0 .5px var(--t2p-accent-border), var(--t2-shadow-soft);
+}
+
+.t2-choice-bar {
+  inline-size: .25rem;
+  block-size: 1.18rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-line-strong);
+  transition: background-color 140ms ease;
+}
+
+.t2-choice-row.is-selected .t2-choice-bar {
+  background: var(--t2p-accent);
+}
+
+.t2-choice-icon {
+  display: grid;
+  place-items: center;
+  inline-size: 2rem;
+  block-size: 2rem;
+  border-radius: 50%;
+  overflow: hidden;
+}
+
+.t2-choice-icon:has(.account-bank-logo, .fa-credit-card) {
+  --account-symbol-ink: var(--t2-accent);
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  border: 0;
+  border-radius: 50%;
+  background: var(--t2-peach-bg);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .85);
+}
+
+.t2-choice-icon .account-bank-logo,
+.t2-choice-icon .account-brand-svg {
+  inline-size: 1.32rem;
+  block-size: 1.32rem;
+  object-fit: contain;
+}
+
+.t2-choice-icon .assets-row-icon,
+.t2-choice-icon .category-icon {
+  inline-size: 2rem;
+  block-size: 2rem;
+  min-inline-size: 2rem;
+  min-block-size: 2rem;
+  font-size: .95rem;
+}
+
+.t2-choice-copy {
+  display: grid;
+  gap: .14rem;
+  min-inline-size: 0;
+}
+
+.t2-choice-title {
+  color: var(--t2p-ink);
+  font-size: .98rem;
+  font-weight: 680;
+  line-height: 1.26;
+  overflow-wrap: anywhere;
+}
+
+.t2-choice-sub {
+  color: var(--t2p-muted);
+  font-size: .77rem;
+  font-weight: 480;
+  line-height: 1.32;
+  overflow-wrap: anywhere;
+}
+
+.t2-choice-trail {
+  display: inline-flex;
+  align-items: center;
+  gap: .48rem;
+}
+
+.t2-choice-badge {
+  padding: .2rem .5rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-accent-soft);
+  color: var(--t2-accent-strong);
+  font-size: .8rem;
+  font-weight: 680;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.t2-choice-check {
+  display: grid;
+  place-items: center;
+  inline-size: 1.34rem;
+  block-size: 1.34rem;
+  border: 1.5px solid var(--t2-line-strong);
+  border-radius: 50%;
+  background: transparent;
+  color: transparent;
+  flex: none;
+}
+
+.t2-choice-check svg {
+  inline-size: .86rem;
+  block-size: .86rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.t2-choice-row.is-selected .t2-choice-check {
+  border-color: var(--t2p-accent);
+  background: var(--t2p-accent);
+  color: #fff;
+}
+
+/* ---------- 2. Lead-Days Picker (提醒日期: 不提醒 / 到期当天 + 1..30 天网格) & Day-of-Month Grid ---------- */
+.t2-lead-picker,
+.t2-day-grid-picker {
+  display: grid;
+  gap: .68rem;
+  min-inline-size: 0;
+}
+
+.t2-lead-quick {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .5rem;
+}
+
+.t2-lead-quick .t2-choice-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+  min-block-size: 2.95rem;
+  padding: .58rem .78rem;
+}
+
+.t2-grid-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .4rem;
+  padding-inline: .12rem;
+  color: var(--t2p-muted);
+  font-size: .8rem;
+  font-weight: 600;
+}
+
+.t2-grid-current {
+  padding: .14rem .52rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2p-pill-bg);
+  color: var(--t2p-pill-ink);
+  font-size: .75rem;
+  font-weight: 660;
+}
+
+.t2-number-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: .42rem;
+}
+
+.t2-number-grid.is-month-days {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.t2-grid-cell {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: .06rem;
+  min-inline-size: 0;
+  min-block-size: 2.52rem;
+  margin: 0;
+  padding: .28rem .16rem;
+  border: 1px solid var(--t2p-line);
+  border-radius: var(--t2-r-md);
+  background: var(--t2p-card);
+  color: var(--t2p-ink);
+  box-shadow: var(--t2-shadow-soft);
+}
+
+.t2-grid-cell b {
+  font-size: .92rem;
+  font-weight: 680;
+  line-height: 1.1;
+}
+
+.t2-grid-cell small {
+  color: var(--t2p-muted);
+  font-size: .68rem;
+  font-weight: 560;
+  line-height: 1;
+}
+
+.t2-grid-cell:active:not(:disabled) {
+  background: var(--t2-accent-soft);
+  border-color: var(--t2-accent-border);
+  filter: none;
+}
+
+.t2-grid-cell.is-selected {
+  border-color: transparent;
+  background: var(--t2-cta);
+  color: #fff;
+  box-shadow: var(--t2-cta-shadow-sm);
+}
+
+.t2-grid-cell.is-selected small {
+  color: rgba(255, 255, 255, .9);
+}
+
+/* ---------- 3. Cream-Peach Chinese Calendar & Month Picker ---------- */
+.t2-calendar-picker {
+  display: grid;
+  gap: .68rem;
+  min-inline-size: 0;
+}
+
+.t2-cal-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .36rem .45rem;
+  padding: .32rem .42rem;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2p-well);
+}
+
+.t2-cal-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: .2rem;
+}
+
+.t2-cal-nav {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 1.95rem;
+  block-size: 1.95rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--t2p-card);
+  color: var(--t2p-ink);
+  box-shadow: var(--t2-shadow-soft);
+}
+
+.t2-cal-nav::before {
+  content: "";
+  position: absolute;
+  inset: -.34rem;
+}
+
+.t2-cal-nav:active:not(:disabled) {
+  background: var(--t2-accent-soft);
+  filter: none;
+}
+
+.t2-cal-nav:disabled {
+  opacity: .38;
+}
+
+.t2-cal-nav svg {
+  inline-size: .8rem;
+  block-size: .8rem;
+}
+
+.t2-cal-nav.is-prev svg {
+  transform: rotate(180deg);
+}
+
+.t2-cal-title-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .22rem;
+  min-inline-size: 6.1rem;
+  min-block-size: 1.95rem;
+  margin: 0;
+  padding: .18rem .52rem;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  background: transparent;
+  color: var(--t2p-ink);
+  font-size: .96rem;
+  font-weight: 740;
+  letter-spacing: -.01em;
+}
+
+.t2-cal-title-btn:active:not(:disabled) {
+  background: var(--t2-well-hover);
+  filter: none;
+}
+
+.t2-cal-title-caret {
+  inline-size: .68rem;
+  block-size: .68rem;
+  color: var(--t2p-muted);
+  transform: rotate(90deg);
+  transition: transform 160ms ease;
+}
+
+.t2-cal-title-btn[aria-expanded="true"] .t2-cal-title-caret {
+  transform: rotate(-90deg);
+}
+
+.t2-cal-jump {
+  position: relative;
+  min-block-size: 1.95rem;
+  margin: 0;
+  padding: .26rem .68rem;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2p-pill-bg);
+  color: var(--t2p-pill-ink);
+  font-size: .77rem;
+  font-weight: 660;
+  line-height: 1.2;
+}
+
+.t2-cal-jump::before {
+  content: "";
+  position: absolute;
+  inset: -.34rem -.1rem;
+}
+
+.t2-cal-jump:active:not(:disabled) {
+  background: var(--t2-accent-soft-2);
+  filter: none;
+}
+
+.t2-cal-jump:disabled {
+  background: transparent;
+  color: var(--t2p-faint);
+  font-weight: 560;
+  opacity: .78;
+}
+
+.t2-cal-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: .24rem;
+  padding-inline: .08rem;
+  text-align: center;
+}
+
+.t2-cal-weekdays span {
+  color: var(--t2p-muted);
+  font-size: .76rem;
+  font-weight: 620;
+  line-height: 1.3;
+}
+
+.t2-cal-weekdays span.is-weekend {
+  color: var(--t2-accent);
+}
+
+.t2-cal-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: .28rem;
+}
+
+.t2-cal-day {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .04rem;
+  min-inline-size: 0;
+  min-block-size: 2.58rem;
+  margin: 0;
+  padding: .18rem .1rem;
+  border: 1px solid var(--t2-line);
+  border-radius: var(--t2-r-sm);
+  background: var(--t2p-card);
+  color: var(--t2p-ink);
+  box-shadow: 0 1px 2px rgba(19, 46, 53, .05);
+}
+
+.t2-cal-day b {
+  font-size: .92rem;
+  font-weight: 650;
+  line-height: 1.12;
+}
+
+.t2-cal-day small {
+  color: var(--t2p-accent);
+  font-size: .58rem;
+  font-weight: 640;
+  line-height: 1;
+}
+
+.t2-cal-day.is-outside {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--t2-faint);
+}
+
+.t2-cal-day.is-outside b {
+  font-weight: 500;
+}
+
+.t2-cal-day:disabled {
+  opacity: .28;
+}
+
+.t2-cal-day:active:not(:disabled) {
+  background: var(--t2-accent-soft);
+  border-color: var(--t2-accent-border);
+  filter: none;
+}
+
+.t2-cal-day.is-today:not(.is-selected) {
+  border-color: var(--t2-accent-border);
+  background: var(--t2-accent-soft);
+}
+
+.t2-cal-day.is-selected {
+  border-color: transparent;
+  background: var(--t2-cta);
+  color: #fff;
+  box-shadow: var(--t2-cta-shadow-sm);
+}
+
+.t2-cal-day.is-selected b {
+  font-weight: 740;
+}
+
+.t2-cal-day.is-selected small {
+  color: rgba(255, 255, 255, .92);
+}
+
+/* Month / Year grid sub-view inside Calendar & Featherlight Form Month Almanac */
+#theme-two-picker[open][data-picker-kind="month"] {
+  inset: auto 0 0 0;
+  margin: auto auto 0;
+  inline-size: min(100%, 27.5rem);
+  border-radius: var(--t2-r-sheet) var(--t2-r-sheet) 0 0;
+  background:
+    radial-gradient(ellipse 86% 6.5rem at 92% 0%, var(--t2-canvas-glow-peach), transparent 70%),
+    radial-gradient(ellipse 80% 6rem at 8% 0%, var(--t2-canvas-glow-cream), transparent 68%),
+    var(--t2-surface);
+}
+
+#theme-two-picker[open][data-picker-kind="month"] .t2-picker-head {
+  padding: 1.25rem 1.08rem .5rem 1.12rem;
+}
+
+#theme-two-picker[open][data-picker-kind="month"] .t2-picker-head::before {
+  content: "";
+  position: absolute;
+  inset-block-start: .52rem;
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  inline-size: 2.25rem;
+  block-size: .25rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-grabber);
+}
+
+#theme-two-picker[open][data-picker-kind="month"] #t2-picker-title {
+  font-size: 1.08rem;
+  font-weight: 780;
+}
+
+#theme-two-picker[open][data-picker-kind="month"] .t2-picker-body {
+  padding: 0 0 calc(1rem + env(safe-area-inset-bottom, 0px));
+}
+
+.t2-month-almanac {
+  display: flex;
+  flex-direction: column;
+  font-variant-numeric: tabular-nums;
+}
+
+.t2-ma-subbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .4rem;
+  padding: .15rem 1.08rem .72rem;
+  border-block-end: 1px solid var(--t2-line);
+}
+
+.t2-ma-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+}
+
+.t2-ma-step {
+  display: grid;
+  place-items: center;
+  inline-size: 1.62rem;
+  block-size: 1.62rem;
+  min-inline-size: 0;
+  min-block-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--t2-glass-border);
+  border-radius: 50%;
+  background: var(--t2-glass);
+  color: var(--t2-ink-2);
+  font-size: .95rem;
+  font-weight: 740;
+  line-height: 1;
+  box-shadow: var(--t2-shadow-soft);
+}
+
+.t2-ma-step:disabled {
+  opacity: .38;
+  box-shadow: none;
+}
+
+.t2-ma-year {
+  padding-inline: .28rem;
+  color: var(--t2-ink);
+  font-size: .98rem;
+  font-weight: 800;
+}
+
+.t2-ma-presets {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .3rem;
+}
+
+.t2-ma-chip {
+  min-inline-size: 0;
+  block-size: 1.56rem;
+  min-block-size: 1.56rem;
+  margin: 0;
+  padding: 0 .6rem;
+  border: 1px solid var(--t2-line);
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-glass);
+  color: var(--t2-ink-2);
+  font-size: .69rem;
+  font-weight: 680;
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow: none;
+}
+
+.t2-ma-chip.is-active {
+  border-color: var(--t2-peach-edge);
+  background: var(--t2-peach-bg);
+  color: var(--t2-accent-strong);
+  font-weight: 740;
+}
+
+.t2-ym-cells {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: .42rem;
+}
+
+.t2-ym-cells.is-almanac-form {
+  padding: .68rem 1.08rem .42rem;
+  background: var(--t2-surface);
+}
+
+.t2-ym-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .12rem;
+  min-inline-size: 0;
+  min-block-size: 2.95rem;
+  margin: 0;
+  padding: .3rem .2rem;
+  border: 0;
+  border-radius: var(--t2-r-md);
+  background: transparent;
+  color: var(--t2p-ink);
+  box-shadow: none;
+}
+
+.t2-ym-cell:active:not(:disabled):not(.is-selected) {
+  background: var(--t2-accent-soft);
+}
+
+.t2-ym-cell:disabled {
+  opacity: .35;
+}
+
+.t2-ym-cell b {
+  font-size: .9rem;
+  font-weight: 720;
+  line-height: 1.15;
+}
+
+.t2-ym-cell small {
+  color: var(--t2p-accent);
+  font-size: .6rem;
+  font-weight: 680;
+  line-height: 1;
+}
+
+.t2-ym-cell.is-current:not(.is-selected) {
+  background: var(--t2-accent-soft);
+  color: var(--t2-accent-strong);
+}
+
+.t2-ym-cell.is-selected {
+  background: var(--t2-cta);
+  color: #fff;
+  box-shadow: var(--t2-cta-shadow-sm);
+}
+
+.t2-ym-cell.is-selected b {
+  font-weight: 800;
+}
+
+.t2-ym-cell.is-selected small {
+  color: rgba(255, 255, 255, .92);
+}
+
+.t2-ma-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  margin-inline: 1.08rem;
+  padding-block-start: .58rem;
+  border-block-start: 1px solid var(--t2-line);
+  font-size: .7rem;
+}
+
+.t2-ma-foot-meta {
+  color: var(--t2-muted);
+  font-weight: 560;
+}
+
+.t2-ma-foot-meta b {
+  color: var(--t2-ink-2);
+  font-weight: 720;
+}
+
+.t2-ma-foot-hint {
+  color: var(--t2-accent-strong);
+  font-weight: 720;
+  white-space: nowrap;
+}
+
+/* ---------- 4. 24-Hour Time Picker & Date-Time Picker ---------- */
+.t2-time-picker,
+.t2-datetime-picker,
+.t2-datetime-sheet {
+  display: grid;
+  gap: .7rem;
+  min-inline-size: 0;
+}
+
+/* Date / Time Segmented Tabs (for datetime-local) */
+.t2-dt-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .3rem;
+  padding: .26rem;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-track);
+}
+
+.t2-dt-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .32rem;
+  min-block-size: 2.2rem;
+  margin: 0;
+  padding: .28rem .55rem;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  background: transparent;
+  color: var(--t2p-muted);
+  font-size: .86rem;
+  font-weight: 620;
+}
+
+.t2-dt-tab[aria-selected="true"] {
+  background: var(--t2p-card);
+  color: var(--t2p-accent);
+  font-weight: 720;
+  box-shadow: var(--t2-shadow-soft);
+}
+
+/* Hero Time Readout & Presets */
+.t2-time-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .45rem .6rem;
+  padding: .56rem .8rem;
+  border: 0;
+  border-radius: var(--t2-r-lg);
+  background: var(--t2p-well);
+}
+
+.t2-time-readout {
+  display: inline-flex;
+  align-items: baseline;
+  gap: .42rem;
+}
+
+.t2-time-period {
+  padding: .16rem .48rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2p-pill-bg);
+  color: var(--t2p-pill-ink);
+  font-size: .75rem;
+  font-weight: 680;
+}
+
+.t2-time-digits {
+  color: var(--t2p-ink);
+  font-size: 1.55rem;
+  font-weight: 780;
+  line-height: 1.1;
+  letter-spacing: .02em;
+}
+
+.t2-time-colon {
+  color: var(--t2p-accent);
+  margin-inline: .04em;
+}
+
+.t2-time-hint {
+  color: var(--t2p-muted);
+  font-size: .76rem;
+  font-weight: 540;
+}
+
+.t2-time-presets {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: .38rem;
+}
+
+.t2-preset-chip {
+  min-block-size: 2.15rem;
+  margin: 0;
+  padding: .24rem .3rem;
+  border: 1px solid var(--t2p-line);
+  border-radius: var(--t2-r-pill);
+  background: var(--t2p-card);
+  color: var(--t2p-muted);
+  font-size: .82rem;
+  font-weight: 640;
+}
+
+.t2-preset-chip.is-active {
+  border-color: var(--t2p-accent-border);
+  background: var(--t2p-accent-soft);
+  color: var(--t2p-accent);
+  font-weight: 720;
+}
+
+/* Dual Wheel Columns */
+.t2-time-wheels {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .6rem;
+}
+
+.t2-wheel-col {
+  display: grid;
+  gap: .32rem;
+  min-inline-size: 0;
+}
+
+.t2-wheel-label {
+  text-align: center;
+  color: var(--t2p-muted);
+  font-size: .76rem;
+  font-weight: 640;
+}
+
+.t2-wheel-stage {
+  position: relative;
+  border: 1px solid var(--t2p-line);
+  border-radius: var(--t2-r-lg);
+  background: var(--t2p-card);
+  overflow: hidden;
+  box-shadow: inset 0 1px 2px rgba(19, 46, 53, .05);
+}
+
+.t2-wheel-stage::before,
+.t2-wheel-stage::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  block-size: calc(var(--t2p-wheel-row) * 1.45);
+  z-index: 2;
+  pointer-events: none;
+}
+
+.t2-wheel-stage::before {
+  inset-block-start: 0;
+  background: linear-gradient(180deg, #ffffff 8%, rgba(255, 255, 255, 0));
+}
+
+.t2-wheel-stage::after {
+  inset-block-end: 0;
+  background: linear-gradient(0deg, #ffffff 8%, rgba(255, 255, 255, 0));
+}
+
+.t2-wheel-lens {
+  position: absolute;
+  inset-inline: .42rem;
+  inset-block-start: calc(50% - var(--t2p-wheel-row) / 2);
+  block-size: var(--t2p-wheel-row);
+  border: 1px solid var(--t2p-accent-border);
+  border-radius: var(--t2-r-sm);
+  background: var(--t2p-accent-soft);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.t2-wheel-scroller {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  block-size: calc(var(--t2p-wheel-row) * 5);
+  padding-block: calc(var(--t2p-wheel-row) * 2);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+}
+
+.t2-wheel-scroller::-webkit-scrollbar {
+  display: none;
+}
+
+.t2-wheel-item {
+  flex: 0 0 var(--t2p-wheel-row);
+  block-size: var(--t2p-wheel-row);
+  min-block-size: var(--t2p-wheel-row);
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--t2-r-sm);
+  background: transparent;
+  color: var(--t2-muted);
+  font-size: .98rem;
+  font-weight: 580;
+  scroll-snap-align: center;
+  box-shadow: none;
+}
+
+.t2-wheel-item:active:not(:disabled) {
+  background: transparent;
+  filter: none;
+}
+
+.t2-wheel-item.is-selected {
+  color: var(--t2p-accent);
+  font-size: 1.12rem;
+  font-weight: 780;
+}
+
+/* ---------- Footer Action Pills ---------- */
+.t2-picker-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .62rem;
+  margin-block-start: .15rem;
+}
+
+.t2-picker-actions.is-single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.t2-picker-actions > button {
+  margin: 0;
+  min-block-size: 2.85rem;
+  padding: .42rem .65rem;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-well);
+  color: var(--t2-ink-2);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.25;
+  box-shadow: none;
+  text-shadow: none;
+}
+
+.t2-picker-actions > .t2-btn-primary {
+  background: var(--t2-cta);
+  color: #fff;
+  box-shadow: var(--t2-cta-shadow-sm);
+}
+
+.t2-picker-actions > button:active:not(:disabled) {
+  filter: brightness(.95);
+}
+
+/* ---------- Narrow Screens (<= 344px / 320px) & Large Text ---------- */
+@media (max-width: 21.5rem) {
+  .t2-picker-head,
+  #sheet:has(> #sheet-content > .t2-datetime-sheet) .sheet-heading {
+    padding-inline: .95rem .9rem;
+  }
+
+  .t2-picker-body,
+  #sheet:has(> #sheet-content > .t2-datetime-sheet) > #sheet-content {
+    padding-inline: .88rem;
+  }
+
+  .t2-cal-days {
+    gap: .18rem;
+  }
+
+  .t2-cal-day {
+    min-block-size: 2.38rem;
+    border-radius: 11px;
+  }
+
+  .t2-number-grid {
+    gap: .32rem;
+  }
+
+  .t2-number-grid.is-month-days {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .t2-time-presets {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .t2-cal-title-btn {
+    min-inline-size: 5.3rem;
+    font-size: .9rem;
+  }
+}
+
+.large-text .t2-number-grid,
+.large-text .t2-number-grid.is-month-days {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.large-text .t2-ym-cells {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.large-text .t2-lead-quick,
+.large-text .t2-time-presets {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}

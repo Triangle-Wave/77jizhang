@@ -6,6 +6,7 @@ const ThemeTwoTrend = (() => {
   const dayText = (period, day) => Number(period.slice(5)) + '月' + day + '日';
   let bound = false, week = false, monthScroll = 0;
   let chartKey = '', detailKey = '', dayContext, cursor;
+  let lastView = null, lastLabel = '', overviewReset = false;
 
   function markup(assets) {
     return `<div id="trend-month">
@@ -19,13 +20,17 @@ const ThemeTwoTrend = (() => {
             <div id="trend-month-callout"><output></output></div>
             <div class="trend-month-plot">
               <div id="trend-month-bars" role="toolbar" aria-label="每日柱图"></div>
-              <div id="trend-month-average" aria-hidden="true"><span></span></div>
+              <div id="trend-scrub-line" class="trend-scrub-line" hidden aria-hidden="true"></div>
+              <div id="trend-month-average" aria-hidden="true"></div>
             </div>
             <div id="trend-month-axis" aria-hidden="true"></div>
           </div>
-          <footer class="trend-month-actions"><button type="button" id="trend-open-week">按周查看
-            <svg class="budget-icon" aria-hidden="true"><use href="${assets}budget-icons.svg#chevron-right"/></svg>
-          </button></footer>
+          <footer class="trend-month-actions">
+            <span id="trend-month-avg-pill" class="trend-month-avg-pill" hidden></span>
+            <button type="button" id="trend-open-week">按周查看
+              <svg class="budget-icon" aria-hidden="true"><use href="${assets}budget-icons.svg#chevron-right"/></svg>
+            </button>
+          </footer>
         </section>
         <section class="trend-month-card" aria-labelledby="trend-calendar-title">
           <div class="trend-month-card-heading">
@@ -56,17 +61,66 @@ const ThemeTwoTrend = (() => {
     $('trend-day-retry').onclick = () => { detailKey = ''; retryTrendPage(); };
     $('trend-day-more').onclick = loadDetails;
     $('trend-open-week').onclick = openWeek;
+    $('trend-period').onclick = () => {
+      if (typeof chooseMonth !== 'function') return;
+      week = false;
+      monthScroll = 0;
+      chooseMonth();
+      if ($('sheet-title')) $('sheet-title').textContent = '选择趋势月份';
+    };
     $('trend-month').addEventListener('click', event => {
+      const inBars = event.target.closest('#trend-month-bars');
       const button = event.target.closest('button');
+      if (button?.hasAttribute('data-month-day') && inBars && Date.now() - ($('trend-month-bars')._scrubHandledAt || 0) < 380) {
+        return;
+      }
+      if (!button && !inBars && event.target.closest('.trend-month-card') && !overviewReset && lastView) {
+        if (event.target.closest('#trend-calendar, #trend-day-rows')) return;
+        window.LedgerHaptics?.step?.();
+        resetToOverview();
+        return;
+      }
       if (!button || button.disabled) return;
-      if (button.hasAttribute('data-month-day')) selectTrendDay(Number(button.dataset.monthDay));
-      else if (button.hasAttribute('data-record')) openRecord(Number(button.dataset.record), {trigger:button});
+      if (button.hasAttribute('data-month-day')) {
+        overviewReset = false;
+        selectTrendDay(Number(button.dataset.monthDay));
+      } else if (button.hasAttribute('data-record')) {
+        openRecord(Number(button.dataset.record), {trigger:button});
+      }
     });
     for (const id of ['trend-month-bars', 'trend-calendar']) $(id).addEventListener('keydown', moveFocus);
     const callout = $('trend-month-callout');
     const observeCallout = new ResizeObserver(placeCallout);
     observeCallout.observe(callout);
     observeCallout.observe(callout.firstElementChild);
+    const bars = $('trend-month-bars');
+    if (bars && window.LedgerChartScrub) {
+      window.LedgerChartScrub.attach(bars, {
+        slotSelector: '[data-month-day]',
+        getCount: () => lastView?.daysInMonth || 0,
+        isValidIndex: idx => Boolean(lastView?.days[idx]?.selectable),
+        getActiveIndex: () => overviewReset ? -1 : (typeof trendDay === 'number' && trendDay > 0 ? trendDay - 1 : -1),
+        onScrub: idx => {
+          if (!lastView) return;
+          bars._scrubHandledAt = Date.now();
+          overviewReset = false;
+          const dayNum = idx + 1;
+          if (typeof trendDay !== 'undefined') trendDay = dayNum;
+          paintSelection(lastView, dayNum, true);
+          paintScrubMetrics(lastView, dayNum, lastLabel);
+        },
+        onCommit: idx => {
+          if (!lastView) return;
+          bars._scrubHandledAt = Date.now();
+          overviewReset = false;
+          selectTrendDay(idx + 1);
+        },
+        onReset: () => {
+          bars._scrubHandledAt = Date.now();
+          resetToOverview();
+        },
+      });
+    }
   }
 
   function moveFocus(event) {
@@ -80,6 +134,7 @@ const ThemeTwoTrend = (() => {
       const next = container.querySelector(`[data-month-day="${day}"]:not(:disabled)`);
       if (!next) continue;
       event.preventDefault();
+      overviewReset = false;
       selectTrendDay(day);
       next.focus();
       break;
@@ -139,24 +194,90 @@ const ThemeTwoTrend = (() => {
         `<span class="trend-month-bar" style="--bar-height:${height}%" aria-hidden="true"></span>`}</button>`;
   }
 
-  function paintMonth(view, label) {
+  function paintOverviewMetrics(view, label) {
     const elapsedDays = view.days.filter(row => row.day <= view.elapsed);
     const total = view.days.reduce((sum, row) => sum + (row.selectable ? row.amountCents : 0), 0);
-    const average = view.elapsed ? elapsedDays.reduce((sum, row) => sum + row.amountCents, 0) / view.elapsed : 0;
     const zero = elapsedDays.filter(row => !row.posted).length;
     const peak = view.peakCents && view.days.find(row => row.amountCents === view.peakCents);
     $('trend-month-metrics').innerHTML = `<div><dt>本月${label}</dt><dd>${currency(total)}</dd></div>
-      <div><dt>单日峰值${peak ? '（'+peak.day+'日）' : ''}</dt><dd>${peak ? currency(peak.amountCents) : '—'}</dd></div>
+      <div><dt>单日峰值${peak ? '（' + peak.day + '日）' : ''}</dt><dd>${peak ? currency(peak.amountCents) : '—'}</dd></div>
       <div><dt>零${label}天数</dt><dd>${zero}<small>天</small></dd></div>`;
+  }
+
+  function paintScrubMetrics(view, dayNum, label) {
+    const row = view.days[dayNum - 1];
+    if (!row) {
+      paintOverviewMetrics(view, label);
+      return;
+    }
+    let deltaText = '首日基线';
+    if (dayNum > 1) {
+      const prevRow = view.days[dayNum - 2];
+      const prev = prevRow ? Number(prevRow.amountCents || 0) : 0;
+      const cur = Number(row.amountCents || 0);
+      if (prev > 0) {
+        const pct = Math.round(((cur - prev) * 100) / prev);
+        deltaText = (pct > 0 ? '+' : '') + pct + '%';
+      } else if (cur > 0) {
+        deltaText = '新增' + label;
+      } else {
+        deltaText = '持平';
+      }
+    }
+    $('trend-month-metrics').innerHTML = `<div><dt>${dayText(view.month, dayNum)}${label}</dt><dd>${currency(row.amountCents)}</dd></div>
+      <div><dt>当日笔数</dt><dd>${row.count}<small>笔</small></dd></div>
+      <div><dt>较前一日</dt><dd>${deltaText}</dd></div>`;
+  }
+
+  function placeScrubLine(show) {
+    const line = $('trend-scrub-line');
+    if (!line) return;
+    const bars = $('trend-month-bars');
+    const selected = bars?.querySelector('[aria-pressed="true"]');
+    if (!show || !selected || !bars) {
+      line.hidden = true;
+      return;
+    }
+    const plotRect = bars.parentElement.getBoundingClientRect();
+    const barRect = selected.getBoundingClientRect();
+    if (!plotRect.width) {
+      line.hidden = true;
+      return;
+    }
+    const left = barRect.left + barRect.width / 2 - plotRect.left;
+    line.style.left = left.toFixed(1) + 'px';
+    line.hidden = false;
+  }
+
+  function resetToOverview() {
+    overviewReset = true;
+    for (const button of $('trend-month-bars')?.querySelectorAll('[data-month-day]') || []) {
+      button.setAttribute('aria-pressed', 'false');
+    }
+    const callout = $('trend-month-callout');
+    if (callout?.firstElementChild) callout.firstElementChild.textContent = '';
+    const line = $('trend-scrub-line');
+    if (line) line.hidden = true;
+    if (lastView) paintOverviewMetrics(lastView, lastLabel);
+  }
+
+  function paintMonth(view, label) {
+    const elapsedDays = view.days.filter(row => row.day <= view.elapsed);
+    const average = view.elapsed ? elapsedDays.reduce((sum, row) => sum + row.amountCents, 0) / view.elapsed : 0;
+    paintOverviewMetrics(view, label);
     $('trend-month-chart').style.setProperty('--trend-days', view.daysInMonth);
     $('trend-month-bars').innerHTML = Array.from({length:view.daysInMonth}, (_, i) => dayButton(view, i + 1, label, average, false)).join('');
     $('trend-month-axis').innerHTML = [1,5,10,15,20,25,view.daysInMonth].map(day =>
       `<span style="grid-column:${day}">${day}日</span>`).join('');
     const line = $('trend-month-average');
+    const avgPill = $('trend-month-avg-pill');
     line.hidden = !view.elapsed || !view.peakCents;
+    if (avgPill) {
+      avgPill.hidden = line.hidden;
+      if (!line.hidden) avgPill.textContent = '日均 ' + currency(Math.round(average));
+    }
     if (!line.hidden) {
       line.style.bottom = Math.min(1, average / view.peakCents) * 100 + '%';
-      line.firstElementChild.textContent = '日均 ' + currency(Math.round(average));
     }
     const [year, monthNumber] = view.month.split('-').map(Number);
     const start = new Date(year, monthNumber - 1, 1).getDay();
@@ -171,7 +292,7 @@ const ThemeTwoTrend = (() => {
     $('trend-zero-legend').textContent = '零' + label;
   }
 
-  function paintSelection(view, number) {
+  function paintSelection(view, number, showLine = !overviewReset) {
     for (const button of $('trend-month').querySelectorAll('[data-month-day]')) {
       const selected = Number(button.dataset.monthDay) === number;
       button.setAttribute('aria-pressed', String(selected));
@@ -180,6 +301,7 @@ const ThemeTwoTrend = (() => {
     const row = view.days[number - 1], callout = $('trend-month-callout');
     callout.firstElementChild.textContent = row ? `${dayText(view.month, number)} · ${currency(row.amountCents)} · ${row.count}笔` : '';
     placeCallout();
+    placeScrubLine(showLine && number > 0);
     $('trend-open-week').disabled = !number;
   }
 
@@ -247,14 +369,23 @@ const ThemeTwoTrend = (() => {
     const label = labelPeriod(view.month, view.direction);
     $('trend-month-error').hidden = true;
     $('trend-month-content').hidden = false;
+    lastView = view;
+    lastLabel = label;
     const context = {book:ledgerView.summary.plans.book, period:view.month, direction:view.direction.toUpperCase(),
       scope:expenseScope(), revision:dataRevision};
     const nextKey = JSON.stringify([context, view.elapsed]);
     if (nextKey !== chartKey) {
+      overviewReset = true;
       paintMonth(view, label);
       chartKey = nextKey;
     }
-    paintSelection(view, number);
+    if (overviewReset) {
+      paintOverviewMetrics(view, label);
+      paintSelection(view, number, false);
+    } else {
+      paintScrubMetrics(view, number, label);
+      paintSelection(view, number, true);
+    }
     renderDetails(view, number, context, nextKey + ':' + number);
   }
 

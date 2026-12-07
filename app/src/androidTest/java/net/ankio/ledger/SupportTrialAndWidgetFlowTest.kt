@@ -11,8 +11,8 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -179,17 +179,20 @@ class SupportTrialAndWidgetFlowTest {
                     val overspentView = addSection("4×2 桌面小组件 · 自定义账本 & 预算超支状态", overspentState)
                     val noBudgetView = addSection("4×2 桌面小组件 · 未设月预算引导状态", noBudgetState)
 
-                    assertEquals("本月剩余可花 ￥2,320.00", normalView.findViewById<TextView>(R.id.widget_headline_text).text.toString())
-                    assertEquals(View.VISIBLE, normalView.findViewById<View>(R.id.widget_progress_row).visibility)
-                    assertEquals(22, normalView.findViewById<ProgressBar>(R.id.widget_budget_progress).progress)
+                    assertTrue(normalView.findViewById<ImageView>(R.id.widget_budget_canvas).drawable != null)
+                    val normalDesc = normalView.findViewById<View>(R.id.widget_hit_budget_body).contentDescription.toString()
+                    assertTrue(normalDesc.contains("本月剩余可花 ￥2,320.00"))
+                    assertEquals("快速记一笔", normalView.findViewById<View>(R.id.widget_btn_manual).contentDescription.toString())
+                    assertEquals("导入截图记账", normalView.findViewById<View>(R.id.widget_btn_import).contentDescription.toString())
 
-                    assertEquals("京都旅行账本", overspentView.findViewById<TextView>(R.id.widget_book_name).text.toString())
-                    assertEquals("本月已超支 ￥280.00", overspentView.findViewById<TextView>(R.id.widget_headline_text).text.toString())
-                    assertEquals(View.VISIBLE, overspentView.findViewById<View>(R.id.widget_budget_progress_overspent).visibility)
+                    assertTrue(overspentView.findViewById<ImageView>(R.id.widget_budget_canvas).drawable != null)
+                    val overspentDesc = overspentView.findViewById<View>(R.id.widget_hit_budget_body).contentDescription.toString()
+                    assertTrue(overspentDesc.contains("京都旅行账本"))
+                    assertTrue(overspentDesc.contains("本月已超支 ￥280.00"))
 
-                    assertEquals(View.GONE, noBudgetView.findViewById<View>(R.id.widget_progress_row).visibility)
-                    assertEquals("+ 记一笔", normalView.findViewById<TextView>(R.id.widget_btn_manual).text.toString())
-                    assertEquals("导截图", normalView.findViewById<TextView>(R.id.widget_btn_import).text.toString())
+                    assertTrue(noBudgetView.findViewById<ImageView>(R.id.widget_budget_canvas).drawable != null)
+                    val noBudgetDesc = noBudgetView.findViewById<View>(R.id.widget_hit_budget_body).contentDescription.toString()
+                    assertTrue(noBudgetDesc.contains("点击设预算"))
 
                     val targetWidth = (392 * density).toInt().coerceAtLeast(960)
                     canvasRoot.measure(
@@ -414,25 +417,24 @@ class SupportTrialAndWidgetFlowTest {
                 web.await("page === 'vip-benefits'")
                 web.run("$('vip-perk-support').click()")
                 web.await(
-                    "document.querySelector('#sheet')?.open && " +
-                        "document.querySelector('#sheet').dataset.sheetVariant === 'support-list' && " +
-                        "document.querySelectorAll('[data-support-ticket]').length === 1",
+                    "page === 'help-feedback' && " +
+                        "document.querySelectorAll('#help-feedback [data-support-ticket]').length === 1",
                 )
                 screenshot("015_theme2_03_support_list")
 
-                // Verify theme-2 create form checkbox & submit button layout
+                // Verify theme-2 create form switch & submit button layout
                 web.run("$('support-new-btn').click()")
-                web.await("document.querySelector('#support-create-form') !== null")
+                web.await("document.querySelector('#sheet')?.open && document.querySelector('#support-create-form') !== null")
                 assertTrue(
-                    "Theme-2 checkbox must not stretch across container",
+                    "Theme-2 diagnostics switch must remain compact",
                     web.value("document.querySelector('#support-include-diag').getBoundingClientRect().width").toDouble() < 40.0,
                 )
                 screenshot("015_theme2_06_support_create")
-                web.run("$('support-create-back').click()")
-                web.await("document.querySelector('#sheet')?.dataset?.sheetVariant === 'support-list'")
+                web.run("closeSheet(false)")
+                web.await("page === 'help-feedback' && !document.querySelector('#sheet')?.open")
 
-                web.run("document.querySelector('[data-support-ticket]').click()")
-                web.await("document.querySelector('#sheet')?.dataset?.sheetVariant === 'support-detail' && document.querySelector('#support-reply-body') !== null")
+                web.run("document.querySelector('#help-feedback [data-support-ticket]').click()")
+                web.await("page === 'support-ticket-detail' && document.querySelector('#support-reply-body') !== null")
                 // Capture admin-replied state (if admin credentials were passed, status is '已回复' with .support-msg.is-admin)
                 screenshot("015_theme2_04_support_detail_replied")
 
@@ -448,8 +450,8 @@ class SupportTrialAndWidgetFlowTest {
                 )
 
                 web.run("$('support-close-btn').click()")
-                web.await("document.querySelector('.support-closed-tip') !== null")
-                web.run("closeSheet(false)")
+                web.await("document.querySelector('#support-ticket-detail .support-closed-tip') !== null")
+                web.run("window.LedgerUI.back(); window.LedgerUI.back();")
             }
 
             // 9. Launch MainActivity directly via widget/tile quick-manual intent and verify #manual-panel opens immediately

@@ -14,6 +14,7 @@ import net.ankio.ledger.data.*
 class LedgerApp : Application() {
     override fun onCreate() {
         super.onCreate()
+        net.ankio.ledger.security.SecurityGuard.enforceProcessIntegrity(this)
         getSharedPreferences("ledger_cloud", Context.MODE_PRIVATE).registerOnSharedPreferenceChangeListener(reminderBookChange)
         recognitionSession
         getSystemService(android.app.NotificationManager::class.java).apply {
@@ -51,7 +52,9 @@ class LedgerApp : Application() {
                 val cents=store.get(to)?.bill?.amountCents
                 tasks.reassignRecord(from,to,if(cents==null)"已记账" else "已记账 ¥${net.ankio.ledger.core.Money.format(cents)}")
             }
-            screenshots.cleanup();changed();captureQueue.resume()
+            screenshots.cleanup()
+            runCatching { DirectionFiveStore.reconcileRecurringPlans(store) }
+            changed();captureQueue.resume()
         }
     }
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -67,6 +70,8 @@ class LedgerApp : Application() {
     val store get()=storeForUser(activeUser)
     val tasks get()=taskStores.getOrPut(activeUser) { RecognitionTasks(this,if(activeUser.isEmpty())"recognition.db" else "recognition-cloud-$activeUser.db") }
     val cloud by lazy { net.ankio.ledger.cloud.CloudSync(this) }
+    val liveMarket by lazy { LiveMarketService(this) }
+    val cryptoPortfolio by lazy { CryptoPortfolioSyncService(this, liveMarket) }
     internal val savingsReminders by lazy { SavingsReminders(this) }
     private val reminderBookChange = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         if (key == "active_user") {
@@ -76,6 +81,8 @@ class LedgerApp : Application() {
     }
     val screenshots by lazy { ScreenshotStore.get(this) }
     internal val wishPhotos by lazy { WishPhotos(this) }
+    internal val coolingPhotos by lazy { CoolingPhotos(this) }
+    internal val reimburseInvoices by lazy { ReimbursementInvoices(this) }
     internal val categoryIcons by lazy { CategoryIcons(this) }
     val captureQueue by lazy { net.ankio.ledger.capture.PaymentRecognitionQueue(this) }
     val executionLog by lazy { ExecutionLog(this) }

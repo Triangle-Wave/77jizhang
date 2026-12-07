@@ -17,10 +17,13 @@ internal object WishBackup {
     const val MONTHLY_BUDGETS="monthly_budgets.json"
     const val INSTALLMENT_PLANS="installment_plans.json"
     const val CREDIT_CARD_CYCLES="credit_card_cycles.json"
+    const val USER_MILESTONES="user_milestones.json"
+    const val SUBCATEGORIES="subcategories.json"
     val requiredNames=setOf(WISHES,RECORDS,PAYMENTS)
     val names=setOf(
         WISHES,RECORDS,PAYMENTS,ACCOUNT_SNAPSHOTS,LEDGER_BOOKS,
         MERCHANT_RULES,MONTHLY_BUDGETS,INSTALLMENT_PLANS,CREDIT_CARD_CYCLES,
+        USER_MILESTONES,SUBCATEGORIES,
     )
 
     fun validPlanDocumentNames(present:Set<String>):Boolean =
@@ -40,7 +43,9 @@ internal object WishBackup {
             MERCHANT_RULES to array(CloudPlans.MERCHANT_RULE).toString(),
             MONTHLY_BUDGETS to array(CloudPlans.MONTHLY_BUDGET).toString(),
             INSTALLMENT_PLANS to array(CloudPlans.INSTALLMENT_PLAN).toString(),
-            CREDIT_CARD_CYCLES to array(CloudPlans.CREDIT_CARD_CYCLE).toString())
+            CREDIT_CARD_CYCLES to array(CloudPlans.CREDIT_CARD_CYCLE).toString(),
+            USER_MILESTONES to array(CloudPlans.USER_MILESTONE).toString(),
+            SUBCATEGORIES to array(CloudPlans.SUBCATEGORY).toString())
     }
 
     fun decode(documents:Map<String,String>):List<CloudItem> {
@@ -52,6 +57,8 @@ internal object WishBackup {
         val monthlyBudgets=documents[MONTHLY_BUDGETS]?.let(::JSONArray) ?: JSONArray()
         val installmentPlans=documents[INSTALLMENT_PLANS]?.let(::JSONArray) ?: JSONArray()
         val creditCycles=documents[CREDIT_CARD_CYCLES]?.let(::JSONArray) ?: JSONArray()
+        val userMilestones=documents[USER_MILESTONES]?.let(::JSONArray) ?: JSONArray()
+        val subcategories=documents[SUBCATEGORIES]?.let(::JSONArray) ?: JSONArray()
         require(books.length()<=LedgerBook.MAX_CUSTOM_BOOKS) { "自定义账本最多创建 ${LedgerBook.MAX_CUSTOM_BOOKS} 个" }
         val entries=buildList {
             for ((kind, array) in listOf(CloudPlans.GOAL to JSONArray(documents.getValue(WISHES)),
@@ -62,7 +69,9 @@ internal object WishBackup {
                 CloudPlans.MERCHANT_RULE to merchantRules,
                 CloudPlans.MONTHLY_BUDGET to monthlyBudgets,
                 CloudPlans.INSTALLMENT_PLAN to installmentPlans,
-                CloudPlans.CREDIT_CARD_CYCLE to creditCycles)) {
+                CloudPlans.CREDIT_CARD_CYCLE to creditCycles,
+                CloudPlans.USER_MILESTONE to userMilestones,
+                CloudPlans.SUBCATEGORY to subcategories)) {
                 for(i in 0 until array.length()) {
                     val row=array.getJSONObject(i);val key=row.getString("key")
                     val data=row.getJSONObject("data")
@@ -77,6 +86,8 @@ internal object WishBackup {
                         CloudPlans.MONTHLY_BUDGET -> CloudPlans.decodeMonthlyBudget(key, data)
                         CloudPlans.INSTALLMENT_PLAN -> { uid(key); CloudPlans.decodeInstallmentPlan(key, data) }
                         CloudPlans.CREDIT_CARD_CYCLE -> { uid(key); CloudPlans.decodeCreditCardCycle(key, data) }
+                        CloudPlans.USER_MILESTONE -> CloudPlans.decodeUserMilestone(key, data)
+                        CloudPlans.SUBCATEGORY -> CloudPlans.decodeSubcategory(key, data)
                         CloudPlans.ACCOUNT_SNAPSHOT -> { uid(key); CloudPlans.decodeAccountSnapshot(key, data) }
                         CloudPlans.LEDGER_BOOK -> { uid(key); CloudPlans.decodeLedgerBook(key, data) }
                         else -> uid(key)
@@ -118,7 +129,7 @@ internal object WishBackup {
 
     fun merge(db:SQLiteDatabase, entries:List<CloudItem>) {
         val existing=items(db).keys
-        val selected=entries.filter { it.id !in existing && CloudPlans.owner(it) !in existing }
+        val selected=entries.filter { (it.id !in existing || it.kind==CloudPlans.USER_MILESTONE) && CloudPlans.owner(it) !in existing }
         for(item in selected.sortedBy {
             when {
                 it.kind==CloudPlans.LEDGER_BOOK -> 0

@@ -32,6 +32,13 @@ class PublicSourceTest(unittest.TestCase):
             self.assertIn(kind, MODULE.secret_kinds(value.encode()))
         self.assertFalse(MODULE.secret_kinds(b'API_KEY=""\nNo credentials required.'))
 
+    def test_extra_stack_directories_are_scanned_and_env_files_excluded(self):
+        for name in ['backend/compose.yml', 'admin/package.json', 'website/index.html', 'README_EN.md']:
+            self.assertTrue(MODULE.scannable(name), name)
+        for name in ['backend/.env', 'backend/.env.production', 'backend/acceptance.private.json',
+                     'admin/node_modules/a/index.js', 'admin/apps/web-antd/dist/app.js']:
+            self.assertFalse(MODULE.scannable(name), name)
+
 
 if __name__ == '__main__':
     unittest.main()

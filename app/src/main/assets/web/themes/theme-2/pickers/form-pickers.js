@@ -15,16 +15,29 @@ window.ThemeTwoFieldPicker = (() => {
     'payment-remind-days': '选择提醒日期',
     'payment-remind-time': '选择提醒时间',
     'payment-account': '选择扣款资产',
+    'payment-auto-mode': '选择周期入账方式',
+    'payment-holiday-shift': '选择节假日顺延策略',
     'payment-confirm-account': '选择扣款资产',
-    'goal-installment-day': '选择每月几日',
-    'goal-date': '选择目标日期',
-    'account-fx-currency': '选择计价币种',
-    'balance-fx-currency': '选择计价币种',
-    'review-fx-currency': '选择计价币种',
+    'goal-installment-day': '选择定存日期',
+    'goal-earmark-account': '选择专款存放账户',
+    'goal-date': '选择期望达成日',
+    'account-fx-currency': '选择计价币种与标的',
+    'balance-fx-currency': '选择计价币种与标的',
+    'checkup-fx-currency': '选择计价币种与标的',
+    'review-fx-currency': '选择计价币种与标的',
+    'crypto-sync-exchange': '选择交易所平台',
     'shot-edit-dir': '选择收支方向',
     'shot-edit-class': '选择账单分类',
     'shot-edit-date': '选择交易时间',
-    'support-category': '选择问题分类'
+    'support-category': '选择问题分类',
+    'cc-bank-select': '选择发卡银行与平台',
+    'cc-statement-day': '选择每月账单日',
+    'cc-due-day': '选择还款日期',
+    'cc-repay-source': '选择付款储蓄账户',
+    'cc-annual-month': '选择年费考核月份',
+    'ia-card-select': '选择关联信用卡',
+    'gs-date': '选择购入日期',
+    'gs-retire-date': '选择退役日期'
   };
 
   const openMs = 210;
@@ -32,7 +45,7 @@ window.ThemeTwoFieldPicker = (() => {
   const openEase = 'cubic-bezier(0.22, 1, 0.36, 1)';
   const closeEase = 'cubic-bezier(0.32, 0, 0.67, 0)';
   const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const isThemeTwo = () => document.documentElement.dataset.ledgerTheme === 'theme-2';
+  const isThemeTwo = () => document.documentElement.dataset.extendedTheme === 'true';
 
   const enhanced = new WeakMap();
   let dialog = null;
@@ -331,18 +344,27 @@ window.ThemeTwoFieldPicker = (() => {
 
     if (select.id === 'payment-cycle') {
       subLabel = CYCLE_SUBTITLES[val] || '';
-    } else if ((select.id === 'account-add-bank' || select.id === 'asset-review-bank') && typeof accountSymbol === 'function') {
+    } else if ((select.id === 'account-add-bank' || select.id === 'asset-review-bank' || select.id === 'cc-bank-select') && typeof accountSymbol === 'function') {
       iconHtml = `<span class="t2-choice-icon" aria-hidden="true"><span class="circle account-symbol assets-row-icon" data-kind="${esc(val)}">${accountSymbol(val)}</span></span>`;
+      if (option.dataset.sub) subLabel = option.dataset.sub;
+    } else if (option.dataset.kind && val !== '__none__' && typeof accountSymbol === 'function') {
+      iconHtml = `<span class="t2-choice-icon" aria-hidden="true"><span class="circle account-symbol assets-row-icon" data-kind="${esc(option.dataset.kind)}">${accountSymbol(option.dataset.kind)}</span></span>`;
       if (option.dataset.sub) subLabel = option.dataset.sub;
     } else if (select.id.endsWith('-fx-currency') && option.dataset.sub) {
       subLabel = option.dataset.sub;
-      badgeText = option.dataset.rate ? `参考 ${option.dataset.rate}` : '';
+      if (option.dataset.rateLabel) {
+        badgeText = option.dataset.rateLabel;
+      } else {
+        badgeText = option.dataset.rate ? `¥${option.dataset.rate}` : '';
+      }
     } else if ((select.name === 'category' || select.id === 'shot-edit-class') && val && typeof categoryBadge === 'function') {
       iconHtml = `<span class="t2-choice-icon" aria-hidden="true">${categoryBadge(val)}</span>`;
     } else if (raw.includes(' · ')) {
       const parts = raw.split(' · ');
       mainLabel = parts[0].trim();
       badgeText = parts.slice(1).join(' · ').trim();
+    } else if (option.dataset.sub) {
+      subLabel = option.dataset.sub;
     }
 
     return { iconHtml, mainLabel, subLabel, badgeText };
@@ -441,8 +463,9 @@ window.ThemeTwoFieldPicker = (() => {
       </button>`;
     }).join('');
 
+    const headLabel = select.id === 'cc-statement-day' ? '每月出账日（1~28日）' : '每月固定日期';
     const html = `<div class="t2-day-grid-picker">
-      <div class="t2-grid-head"><span>每月固定日期</span><span class="t2-grid-current">每月 ${esc(current)} 日</span></div>
+      <div class="t2-grid-head"><span>${headLabel}</span><span class="t2-grid-current">每月 ${esc(current)} 日</span></div>
       <div class="t2-number-grid is-month-days">${cells}</div>
     </div>`;
 
@@ -581,6 +604,7 @@ window.ThemeTwoFieldPicker = (() => {
       }
       const ymBtn = event.target.closest('[data-ym-month]');
       if (ymBtn) {
+        window.LedgerHaptics?.tick?.();
         const parts = parseMonthParts(ymBtn.dataset.ymMonth);
         state.viewYear = parts.year;
         state.viewMonth = parts.month;
@@ -604,6 +628,7 @@ window.ThemeTwoFieldPicker = (() => {
       }
       const dateBtn = event.target.closest('[data-cal-date], [data-cal-today]');
       if (dateBtn && !dateBtn.disabled) {
+        window.LedgerHaptics?.tick?.();
         const picked = dateBtn.dataset.calDate || dateBtn.dataset.calToday;
         state.selected = picked;
         const parts = parseDateParts(picked);
@@ -635,40 +660,101 @@ window.ThemeTwoFieldPicker = (() => {
     });
   }
 
+  function shiftMonthIso(ym, delta) {
+    const [y, m] = String(ym || currentMonthIso()).split('-').map(Number);
+    const moved = Math.max(0, Math.min(1211, (y - 2000) * 12 + ((m || 1) - 1) + delta));
+    return `${2000 + Math.floor(moved / 12)}-${pad2((moved % 12) + 1)}`;
+  }
+
+  function detectInstallmentPeriods(input) {
+    const scope = input.form || input.closest('section, dialog, .sheet-content') || document;
+    const periodEl = scope.querySelector('#payment-periods, #goal-installment-periods, [name="periods"]');
+    const n = Number(periodEl?.value || 0);
+    return Number.isFinite(n) && n >= 2 && n <= 360 ? Math.round(n) : 0;
+  }
+
   function openMonthFieldPicker(input, trigger) {
     const currentMonth = currentMonthIso();
+    const minYm = (input.dataset.t2Min || '2000-01').slice(0, 7);
+    const maxYm = (input.dataset.t2Max || '2100-12').slice(0, 7);
     const initial = parseMonthParts(input.value, currentMonth);
+    const nextMonth = shiftMonthIso(currentMonth, 1);
+    const nextJan = `${Math.min(2100, Number(currentMonth.slice(0, 4)) + 1)}-01`;
+    const isStartField = /start|首期/i.test(`${input.id} ${input.name || ''} ${resolveFieldTitle(input)}`);
+    const periods = detectInstallmentPeriods(input);
     const state = { selected: initial.iso, viewYear: initial.year };
 
-    openDialog(resolveFieldTitle(input), 'date', '<div></div>', trigger, container => {
+    openDialog(resolveFieldTitle(input), 'month', '<div></div>', trigger, container => {
       const host = container.firstElementChild;
 
+      function inBounds(ym) {
+        return (!minYm || ym >= minYm) && (!maxYm || ym <= maxYm);
+      }
+
       function render() {
-        const atCurrent = state.selected === currentMonth && state.viewYear === Number(currentMonth.slice(0, 4));
-        host.innerHTML = `<div class="t2-calendar-picker">
-          <div class="t2-cal-bar">
-            <div class="t2-cal-stepper">
-              <button type="button" class="t2-cal-nav is-prev" data-m-year="-1" aria-label="上一年"${state.viewYear <= 2000 ? ' disabled' : ''}>${chevronSvg()}</button>
-              <span class="t2-cal-title-btn" role="status" aria-live="polite">${state.viewYear}年</span>
-              <button type="button" class="t2-cal-nav" data-m-year="1" aria-label="下一年"${state.viewYear >= 2100 ? ' disabled' : ''}>${chevronSvg()}</button>
+        const nextMonthNum = Number(nextMonth.slice(5, 7));
+        const presets = [
+          { ym: currentMonth, label: '本月' },
+          { ym: nextMonth, label: `下月 · ${nextMonthNum}月` },
+          { ym: nextJan, label: '明年1月' },
+        ].filter(p => inBounds(p.ym));
+
+        const cellsHtml = Array.from({ length: 12 }, (_, idx) => {
+          const m = idx + 1;
+          const iso = `${state.viewYear}-${pad2(m)}`;
+          const disabled = !inBounds(iso);
+          const isSelected = iso === state.selected;
+          const isCurrent = iso === currentMonth;
+          const subTag = isSelected
+            ? `<small>${isStartField ? '首期' : '已选'}</small>`
+            : (isCurrent ? '<small>当月</small>' : '');
+          return `<button type="button" class="t2-ym-cell${isSelected ? ' is-selected' : ''}${isCurrent ? ' is-current' : ''}" data-ym-month="${iso}" aria-pressed="${isSelected}"${disabled ? ' disabled' : ''}${isSelected ? ' data-autofocus' : ''}>
+            <b>${m}月</b>${subTag}
+          </button>`;
+        }).join('');
+
+        let footLeft = '';
+        if (periods >= 2 && state.selected) {
+          const endIso = shiftMonthIso(state.selected, periods - 1);
+          footLeft = `预计末期结清：<b>${endIso.slice(0, 4)}年${Number(endIso.slice(5, 7))}月</b>（共 ${periods} 期）`;
+        } else if (state.selected) {
+          footLeft = `当前已选：<b>${state.selected.slice(0, 4)}年${Number(state.selected.slice(5, 7))}月</b>`;
+        } else {
+          footLeft = '点按月份快速填入';
+        }
+
+        host.innerHTML = `<div class="t2-month-almanac">
+          <div class="t2-ma-subbar">
+            <div class="t2-ma-stepper">
+              <button type="button" class="t2-ma-step" data-m-year="-1" aria-label="上一年"${state.viewYear <= 2000 ? ' disabled' : ''}>‹</button>
+              <span class="t2-ma-year" role="status" aria-live="polite">${state.viewYear}年</span>
+              <button type="button" class="t2-ma-step" data-m-year="1" aria-label="下一年"${state.viewYear >= 2100 ? ' disabled' : ''}>›</button>
             </div>
-            <button type="button" class="t2-cal-jump" data-m-today="${currentMonth}"${atCurrent ? ' disabled' : ''}>${atCurrent ? '已在本月' : '回到本月'}</button>
+            <div class="t2-ma-presets" role="group" aria-label="快捷月份">
+              ${presets.map(p => `<button type="button" class="t2-ma-chip${state.selected === p.ym ? ' is-active' : ''}" data-ym-month="${p.ym}">${p.label}</button>`).join('')}
+            </div>
           </div>
-          <div class="t2-ym-cells">${buildMonthCells(state.viewYear, state.selected, currentMonth)}</div>
+          <div class="t2-ym-cells is-almanac-form">${cellsHtml}</div>
+          <div class="t2-ma-foot">
+            <span class="t2-ma-foot-meta">${footLeft}</span>
+            <span class="t2-ma-foot-hint">点按即选</span>
+          </div>
         </div>`;
       }
 
       render();
       host.onclick = event => {
         const step = event.target.closest('[data-m-year]');
-        if (step) {
+        if (step && !step.disabled) {
+          window.LedgerHaptics?.step?.();
           state.viewYear = Math.max(2000, Math.min(2100, state.viewYear + Number(step.dataset.mYear)));
           render();
           return;
         }
-        const pick = event.target.closest('[data-ym-month], [data-m-today]');
+        const pick = event.target.closest('[data-ym-month]');
         if (pick && !pick.disabled) {
-          const val = pick.dataset.ymMonth || pick.dataset.mToday;
+          window.LedgerHaptics?.confirm?.();
+          const val = pick.dataset.ymMonth;
           commitControlValue(input, val);
           closeDialog(true);
         }
@@ -778,11 +864,18 @@ window.ThemeTwoFieldPicker = (() => {
     function attachScroll(scroller, maxVal, applyIndex) {
       if (!scroller) return;
       let timer = 0;
+      let lastTickIdx = nearestWheelIndex(scroller, maxVal);
       scroller.addEventListener('scroll', () => {
         if (Date.now() < (scroller._programmaticUntil || 0)) return;
+        const curIdx = nearestWheelIndex(scroller, maxVal);
+        if (curIdx !== lastTickIdx) {
+          lastTickIdx = curIdx;
+          window.LedgerHaptics?.tick?.();
+        }
         clearTimeout(timer);
         timer = setTimeout(() => {
           const idx = nearestWheelIndex(scroller, maxVal);
+          lastTickIdx = idx;
           applyIndex(idx);
           syncReadout();
         }, 45);
@@ -795,6 +888,7 @@ window.ThemeTwoFieldPicker = (() => {
     root.addEventListener('click', event => {
       const preset = event.target.closest('[data-time-preset]');
       if (preset) {
+        window.LedgerHaptics?.tick?.();
         const parsed = parseTimeParts(preset.dataset.timePreset);
         state.hour = parsed.hour;
         state.minute = parsed.minute;
@@ -805,6 +899,7 @@ window.ThemeTwoFieldPicker = (() => {
       }
       const hBtn = event.target.closest('[data-wheel-hour]');
       if (hBtn) {
+        window.LedgerHaptics?.tick?.();
         state.hour = Number(hBtn.dataset.wheelHour);
         syncReadout();
         scrollWheelTo(hourScroller, state.hour, true);
@@ -812,6 +907,7 @@ window.ThemeTwoFieldPicker = (() => {
       }
       const mBtn = event.target.closest('[data-wheel-minute]');
       if (mBtn) {
+        window.LedgerHaptics?.tick?.();
         state.minute = Number(mBtn.dataset.wheelMinute);
         syncReadout();
         scrollWheelTo(minScroller, state.minute, true);
@@ -960,7 +1056,7 @@ window.ThemeTwoFieldPicker = (() => {
     if (control instanceof HTMLSelectElement) {
       if (control.id === 'payment-remind-days') {
         openLeadDaysPicker(control, trigger);
-      } else if (control.id === 'payment-day' || control.id === 'goal-installment-day') {
+      } else if (control.id === 'payment-day' || control.id === 'goal-installment-day' || control.id === 'cc-statement-day' || (control.id === 'cc-due-day' && control.dataset.dueMode !== 'DAYS_AFTER')) {
         openDayOfMonthPicker(control, trigger);
       } else {
         openSelectListPicker(control, trigger);
@@ -987,6 +1083,7 @@ window.ThemeTwoFieldPicker = (() => {
 
   function enhanceControl(control) {
     if (!isThemeTwo() || enhanced.has(control)) return;
+    if (control.closest('#backup-center')) return;
     if (control.id === 'month-picker' || control.id === 'stats-year-picker' || control.id === 'time-picker') return;
 
     let kind = 'select';

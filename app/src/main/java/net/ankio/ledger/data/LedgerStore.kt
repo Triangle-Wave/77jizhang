@@ -38,6 +38,14 @@ data class LedgerRecord(
     val reimbursedNote: String? = null,
     val authorName: String? = null,
     val splitMembers: List<String> = emptyList(),
+    val reimburseSubmittedAt: Long? = null,
+    val reimburseSubmitNote: String? = null,
+    val reimburseSettlementUid: String? = null,
+    val reimburseOffsetBatchUid: String? = null,
+    val reimburseInvoiceKey: String? = null,
+    val reimburseInvoiceName: String? = null,
+    val aaMeta: String = "",
+    val subCategory: String = "",
 ) {
     fun existing() = ExistingBill(id, capture.source, capture.origin, capture.text,
         bill.amountCents, bill.direction, bill.merchant, bill.occurredAt, bill.transactionId, bill.timeExplicit)
@@ -80,6 +88,7 @@ data class MerchantCategoryRule(
     val autoReimburse: Boolean = false,
     val minAmountCents: Long = 0L,
     val afterHour: Int = -1,
+    val subCategory: String = "",
 )
 
 data class BookAllTimeStats(
@@ -114,6 +123,19 @@ data class ReimbursementPoolItem(
     val bookUid: String?,
     val bookName: String,
     val excludeFromBudget: Boolean,
+    val reimbursedAt: Long? = null,
+    val reimbursedNote: String? = null,
+    val transactionId: String? = null,
+    val submittedAt: Long? = null,
+    val submitNote: String? = null,
+    val settlementUid: String? = null,
+    val invoiceKey: String? = null,
+    val invoiceName: String? = null,
+    val batchActualCents: Long? = null,
+    val batchShortfallCents: Long? = null,
+    val batchSplitExpenseId: Long? = null,
+    val batchOffsetIncomeId: Long? = null,
+    val batchReplenishAccountName: String? = null,
 )
 
 data class ReimbursementSummary(
@@ -122,6 +144,11 @@ data class ReimbursementSummary(
     val settledMonthCount: Int,
     val settledMonthAmountCents: Long,
     val items: List<ReimbursementPoolItem>,
+    val settledTotalCount: Int = 0,
+    val settledTotalAmountCents: Long = 0L,
+    val settledItems: List<ReimbursementPoolItem> = emptyList(),
+    val submittedCount: Int = 0,
+    val submittedAmountCents: Long = 0L,
 )
 
 data class SharedBookMeta(
@@ -133,6 +160,8 @@ data class SharedBookMeta(
     val membersJson: String,
     val lastRevision: Long,
     val syncedAt: Long,
+    val aaLocked: Boolean = false,
+    val aaPendingJson: String = "[]",
 )
 
 data class TagStat(
@@ -141,7 +170,7 @@ data class TagStat(
     val count: Int,
 )
 
-class LedgerStore(context: Context, private val name: String = "ledger.db", private val screenshots: ScreenshotStore = ScreenshotStore.get(context)) : SQLiteOpenHelper(context, name, null, 21) {
+class LedgerStore(context: Context, private val name: String = "ledger.db", private val screenshots: ScreenshotStore = ScreenshotStore.get(context)) : SQLiteOpenHelper(context, name, null, 23) {
     private val appContext = context.applicationContext
     internal fun widgetContext(): Context = appContext ?: throw IllegalStateException("Context unavailable")
     private fun bookPrefs() = appContext.getSharedPreferences("ledger_books", Context.MODE_PRIVATE)
@@ -152,7 +181,11 @@ class LedgerStore(context: Context, private val name: String = "ledger.db", priv
         super.onOpen(db)
         if(db.isReadOnly)return
         LedgerInstallments.ensureTables(db)
+        PersonalFinanceStore.ensureTables(db)
+        DirectionFiveStore.ensureTables(db)
         upgradeToVersionTwentyOne(db)
+        upgradeToVersionTwentyTwo(db)
+        upgradeToVersionTwentyThree(db)
         // Migrate one durable reference before clearing each legacy BLOB; safe to resume after a crash.
         var migratedBytes=0L
         db.rawQuery("SELECT i.record_id,length(i.image),r.received_at FROM capture_images i JOIN records r ON i.record_id=r.id WHERE i.image IS NOT NULL",null).use { c ->
@@ -196,7 +229,11 @@ class LedgerStore(context: Context, private val name: String = "ledger.db", priv
         upgradeToMultiBooks(db)
         upgradeToVersionTwenty(db)
         upgradeToVersionTwentyOne(db)
+        upgradeToVersionTwentyTwo(db)
+        upgradeToVersionTwentyThree(db)
         LedgerInstallments.ensureTables(db)
+        PersonalFinanceStore.ensureTables(db)
+        DirectionFiveStore.ensureTables(db)
     }
 
     private fun periodBounds(period: String, zone: java.time.ZoneId): Pair<Long, Long> {
@@ -244,6 +281,7 @@ class LedgerStore(context: Context, private val name: String = "ledger.db", priv
                  AND r.occurred_at>=? AND r.occurred_at<?
                  AND COALESCE(r.book_uid,'')=?
                  AND COALESCE(r.reimburse_status,'NONE')<>'REIMBURSED'
+                 AND ${AaModels.NOT_SETTLEMENT_SQL}
                  AND NOT EXISTS(SELECT 1 FROM record_deletions d WHERE d.record_id=r.id)""",
             arrayOf(startMs.toString(), endMs.toString(), cleanBook),
         ).use { cursor ->
@@ -268,56 +306,40 @@ class LedgerStore(context: Context, private val name: String = "ledger.db", priv
         val cleanSort = if (sortBy.trim().lowercase(java.util.Locale.ROOT) == "count") "count" else "amount"
         val capped = limit.coerceIn(1, 100)
         val cleanBookUid = normalizeBookUid(bookUid).orEmpty()
-        val displayNames = LinkedHashMap<String, String>()
-        val amountsByMerchant = LinkedHashMap<String, Long>()
-        val countsByMerchant = LinkedHashMap<String, Int>()
-        val catAmounts = LinkedHashMap<String, LinkedHashMap<String, Long>>()
+        val db = readableDatabase
+        val (overrides, aliases) = DirectionFiveStore.loadBrandContext(db)
+        val samples = ArrayList<MerchantBillSample>()
         var totalAmountCents = 0L
 
-        readableDatabase.rawQuery(
-            """SELECT r.merchant, r.category, r.amount FROM records r
+        val incomeOffsetSql = if (direction == Direction.INCOME) " AND COALESCE(r.reimburse_offset_batch_uid, '') = ''" else ""
+        db.rawQuery(
+            """SELECT r.id, r.merchant, r.category, r.amount, r.occurred_at FROM records r
                WHERE r.state='POSTED' AND r.direction=? AND r.amount>0
                  AND r.occurred_at>=? AND r.occurred_at<?
                  AND COALESCE(r.book_uid,'')=?
+                 $incomeOffsetSql
+                 AND ${AaModels.NOT_SETTLEMENT_SQL}
                  AND NOT (r.direction='EXPENSE' AND COALESCE(r.reimburse_status,'NONE')='REIMBURSED')
                  AND NOT EXISTS(SELECT 1 FROM record_deletions d WHERE d.record_id=r.id)""",
             arrayOf(direction.name, startMs.toString(), endMs.toString(), cleanBookUid),
         ).use { cursor ->
             while (cursor.moveToNext()) {
-                val rawMerchant = (if (cursor.isNull(0)) "" else cursor.getString(0)).trim().ifEmpty { "未命名商户" }
-                val key = rawMerchant.lowercase(java.util.Locale.ROOT)
-                val cat = (if (cursor.isNull(1)) "" else cursor.getString(1)).trim().ifEmpty { "其他" }
-                val amount = cursor.getLong(2)
+                val id = cursor.getLong(0)
+                val rawMerchant = (if (cursor.isNull(1)) "" else cursor.getString(1)).trim().ifEmpty { "未命名商户" }
+                val cat = (if (cursor.isNull(2)) "" else cursor.getString(2)).trim().ifEmpty { "其他" }
+                val amount = cursor.getLong(3)
+                val occurredAt = cursor.getLong(4)
                 totalAmountCents += amount
-                if (!displayNames.containsKey(key)) displayNames[key] = rawMerchant
-                amountsByMerchant[key] = (amountsByMerchant[key] ?: 0L) + amount
-                countsByMerchant[key] = (countsByMerchant[key] ?: 0) + 1
-                val byCat = catAmounts.getOrPut(key) { LinkedHashMap() }
-                byCat[cat] = (byCat[cat] ?: 0L) + amount
+                samples.add(MerchantBillSample(id, rawMerchant, cat, amount, occurredAt))
             }
         }
 
-        val ranked = displayNames.keys.map { key ->
-            val amt = amountsByMerchant[key] ?: 0L
-            val cnt = countsByMerchant[key] ?: 0
-            val avg = if (cnt > 0) amt / cnt else 0L
-            val topCat = catAmounts[key]?.entries?.maxByOrNull { it.value }?.key ?: "其他"
-            val share = if (totalAmountCents > 0L) kotlin.math.round((amt.toDouble() * 1000.0) / totalAmountCents.toDouble()) / 10.0 else 0.0
-            MerchantRankItem(
-                merchantName = displayNames.getValue(key),
-                category = topCat,
-                amountCents = amt,
-                count = cnt,
-                avgCents = avg,
-                sharePct = share,
-                isLatteFactor = direction == Direction.EXPENSE && cnt >= 5 && avg in 1L..5_000L,
-            )
-        }.sortedWith(
-            if (cleanSort == "count") {
-                compareByDescending<MerchantRankItem> { it.count }.thenByDescending { it.amountCents }.thenBy { it.merchantName }
-            } else {
-                compareByDescending<MerchantRankItem> { it.amountCents }.thenByDescending { it.count }.thenBy { it.merchantName }
-            },
+        val ranked = MerchantBrandNormalizer.aggregateMerchants(
+            bills = samples,
+            direction = direction,
+            sortBy = cleanSort,
+            overrides = overrides,
+            payeeAliases = aliases,
         )
 
         val (zeroSpendDays, elapsedDays) = if (Regex("\\d{4}-\\d{2}").matches(period.trim())) {
@@ -326,15 +348,30 @@ class LedgerStore(context: Context, private val name: String = "ledger.db", priv
 
         val itemsArray = JSONArray()
         for (item in ranked.take(capped)) {
+            val variantsArr = JSONArray()
+            for (v in item.variants) {
+                variantsArr.put(
+                    JSONObject()
+                        .put("rawMerchant", v.rawMerchant)
+                        .put("sourceKey", v.sourceKey)
+                        .put("count", v.count)
+                        .put("amountCents", v.amountCents)
+                        .put("isOverridden", v.isOverridden)
+                        .put("overrideMode", v.overrideMode ?: JSONObject.NULL),
+                )
+            }
             itemsArray.put(
                 JSONObject()
-                    .put("merchantName", item.merchantName)
+                    .put("brandKey", item.brandKey)
+                    .put("merchantName", item.brandName)
                     .put("category", item.category)
                     .put("amountCents", item.amountCents)
                     .put("count", item.count)
                     .put("avgCents", item.avgCents)
                     .put("sharePct", item.sharePct)
-                    .put("isLatteFactor", item.isLatteFactor),
+                    .put("isLatteFactor", item.isLatteFactor)
+                    .put("variantCount", item.variantCount)
+                    .put("variants", variantsArr),
             )
         }
         return JSONObject()
@@ -349,6 +386,85 @@ class LedgerStore(context: Context, private val name: String = "ledger.db", priv
             .put("latteCount", ranked.count { it.isLatteFactor })
             .put("items", itemsArray)
     }
+
+    fun merchantProfile(
+        merchant: String,
+        brandKey: String? = null,
+        scope: String = "current",
+        direction: Direction = Direction.EXPENSE,
+        offset: Int = 0,
+        limit: Int = 30,
+        asOfMonth: java.time.YearMonth = java.time.YearMonth.now(),
+        zone: java.time.ZoneId = java.time.ZoneId.systemDefault(),
+    ): JSONObject = SpendingInsightsStore.merchantProfile(
+        store = this,
+        merchant = merchant,
+        brandKey = brandKey,
+        scope = scope,
+        direction = direction,
+        offset = offset,
+        limit = limit,
+        asOfMonth = asOfMonth,
+        zone = zone,
+    )
+
+    @Synchronized
+    fun recategorizeMerchantBills(
+        merchant: String,
+        brandKey: String? = null,
+        scope: String = "current",
+        direction: Direction = Direction.EXPENSE,
+        targetCategory: String,
+        rememberRule: Boolean = false,
+        nowMs: Long = System.currentTimeMillis(),
+        targetSubCategory: String = "",
+    ): JSONObject = SpendingInsightsStore.recategorizeMerchantBills(
+        store = this,
+        merchant = merchant,
+        brandKey = brandKey,
+        scope = scope,
+        direction = direction,
+        targetCategory = targetCategory,
+        rememberRule = rememberRule,
+        nowMs = nowMs,
+        targetSubCategory = targetSubCategory,
+    )
+
+    fun statsInsights(
+        period: String,
+        denoiseMode: DenoiseFilterMode = DenoiseFilterMode.OFF,
+        bookUid: String? = activeBookUid(),
+        zone: java.time.ZoneId = java.time.ZoneId.systemDefault(),
+    ): JSONObject = SpendingInsightsStore.statsInsights(
+        store = this,
+        period = period,
+        denoiseMode = denoiseMode,
+        bookUid = bookUid,
+        zone = zone,
+    )
+
+    fun statsDimensionRecords(
+        period: String,
+        direction: Direction? = null,
+        dimension: String,
+        key: String,
+        denoiseMode: DenoiseFilterMode = DenoiseFilterMode.OFF,
+        offset: Int = 0,
+        limit: Int = 40,
+        bookUid: String? = activeBookUid(),
+        zone: java.time.ZoneId = java.time.ZoneId.systemDefault(),
+    ): JSONObject = SpendingInsightsStore.statsDimensionRecords(
+        store = this,
+        period = period,
+        direction = direction,
+        dimension = dimension,
+        key = key,
+        denoiseMode = denoiseMode,
+        offset = offset,
+        limit = limit,
+        bookUid = bookUid,
+        zone = zone,
+    )
 
     fun tagRanking(
         period: String,
@@ -432,7 +548,7 @@ class LedgerStore(context: Context, private val name: String = "ledger.db", priv
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        check(oldVersion in 1..20 && newVersion == 21) { "Unsupported database migration $oldVersion → $newVersion" }
+        check(oldVersion in 1..22 && newVersion == 23) { "Unsupported database migration $oldVersion → $newVersion" }
         if (oldVersion < 13) {
             LedgerWishes.addBillProvenance(db)
             if (oldVersion < 8) upgradeToVersionEight(db, oldVersion)
@@ -471,6 +587,45 @@ class LedgerStore(context: Context, private val name: String = "ledger.db", priv
         if (oldVersion < 21) {
             upgradeToVersionTwentyOne(db)
         }
+        if (oldVersion < 22) {
+            upgradeToVersionTwentyTwo(db)
+        }
+        if (oldVersion < 23) {
+            upgradeToVersionTwentyThree(db)
+        }
+    }
+
+    private fun hasColumn(db: SQLiteDatabase, table: String, column: String): Boolean =
+        db.rawQuery("PRAGMA table_info($table)", null).use { c ->
+            while (c.moveToNext()) {
+                if (c.getString(1) == column) return@use true
+            }
+            false
+        }
+
+    private fun upgradeToVersionTwentyThree(db: SQLiteDatabase) {
+        if (!hasColumn(db, "records", "sub_category")) {
+            db.execSQL("ALTER TABLE records ADD COLUMN sub_category TEXT NOT NULL DEFAULT ''")
+        }
+        db.execSQL("CREATE INDEX IF NOT EXISTS records_cat_sub ON records(category, sub_category)")
+        if (!hasColumn(db, "wechat_merchant_categories", "sub_category")) {
+            db.execSQL("ALTER TABLE wechat_merchant_categories ADD COLUMN sub_category TEXT NOT NULL DEFAULT ''")
+        }
+        db.execSQL(
+            """CREATE TABLE IF NOT EXISTS custom_subcategories (
+                direction TEXT NOT NULL CHECK(direction IN ('EXPENSE', 'INCOME')),
+                parent_category TEXT NOT NULL,
+                name TEXT NOT NULL,
+                sort_order INTEGER NOT NULL DEFAULT 0,
+                is_hidden INTEGER NOT NULL DEFAULT 0 CHECK(is_hidden IN (0, 1)),
+                updated_at INTEGER NOT NULL DEFAULT 0,
+                PRIMARY KEY(direction, parent_category, name)
+            )""",
+        )
+    }
+
+    private fun upgradeToVersionTwentyTwo(db: SQLiteDatabase) {
+        MilestoneVaultStore.ensureTables(db)
     }
 
     private fun upgradeToVersionTwentyOne(db: SQLiteDatabase) {
@@ -501,6 +656,66 @@ class LedgerStore(context: Context, private val name: String = "ledger.db", priv
         if ("after_hour" !in ruleCols) {
             db.execSQL("ALTER TABLE wechat_merchant_categories ADD COLUMN after_hour INTEGER NOT NULL DEFAULT -1")
         }
+        ensureReimbursementClosureSchema(db)
+        AaModels.ensureTables(db)
+        val sharedMetaCols = db.rawQuery("PRAGMA table_info(shared_book_meta)", null).use { c ->
+            buildSet { while (c.moveToNext()) add(c.getString(1)) }
+        }
+        if ("aa_locked" !in sharedMetaCols) {
+            db.execSQL("ALTER TABLE shared_book_meta ADD COLUMN aa_locked INTEGER NOT NULL DEFAULT 0")
+        }
+        if ("aa_pending_json" !in sharedMetaCols) {
+            db.execSQL("ALTER TABLE shared_book_meta ADD COLUMN aa_pending_json TEXT NOT NULL DEFAULT '[]'")
+        }
+    }
+
+    private fun ensureReimbursementClosureSchema(db: SQLiteDatabase) {
+        val recCols = db.rawQuery("PRAGMA table_info(records)", null).use { c ->
+            buildSet { while (c.moveToNext()) add(c.getString(1)) }
+        }
+        if ("reimburse_submitted_at" !in recCols) {
+            db.execSQL("ALTER TABLE records ADD COLUMN reimburse_submitted_at INTEGER")
+        }
+        if ("reimburse_submit_note" !in recCols) {
+            db.execSQL("ALTER TABLE records ADD COLUMN reimburse_submit_note TEXT")
+        }
+        if ("reimburse_settlement_uid" !in recCols) {
+            db.execSQL("ALTER TABLE records ADD COLUMN reimburse_settlement_uid TEXT")
+        }
+        if ("reimburse_offset_batch_uid" !in recCols) {
+            db.execSQL("ALTER TABLE records ADD COLUMN reimburse_offset_batch_uid TEXT")
+        }
+        if ("reimburse_invoice_key" !in recCols) {
+            db.execSQL("ALTER TABLE records ADD COLUMN reimburse_invoice_key TEXT")
+        }
+        if ("reimburse_invoice_name" !in recCols) {
+            db.execSQL("ALTER TABLE records ADD COLUMN reimburse_invoice_name TEXT")
+        }
+        db.execSQL(
+            """CREATE TABLE IF NOT EXISTS reimbursement_settlements (
+                settlement_uid TEXT PRIMARY KEY NOT NULL,
+                settled_at INTEGER NOT NULL,
+                note TEXT NOT NULL DEFAULT '',
+                original_total_cents INTEGER NOT NULL,
+                actual_received_cents INTEGER NOT NULL,
+                split_expense_record_id INTEGER,
+                offset_income_record_id INTEGER,
+                replenished_account_uid TEXT,
+                replenished_amount_cents INTEGER NOT NULL DEFAULT 0
+            )""",
+        )
+        db.execSQL(
+            """CREATE TABLE IF NOT EXISTS reimbursement_settlement_items (
+                settlement_uid TEXT NOT NULL,
+                record_id INTEGER NOT NULL,
+                original_amount_cents INTEGER NOT NULL,
+                settled_amount_cents INTEGER NOT NULL,
+                was_submitted_at INTEGER,
+                was_submit_note TEXT,
+                PRIMARY KEY (settlement_uid, record_id)
+            )""",
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS reimbursement_settlement_items_rec ON reimbursement_settlement_items(record_id)")
     }
 
     private fun upgradeToVersionTwenty(db: SQLiteDatabase) {
@@ -549,7 +764,9 @@ class LedgerStore(context: Context, private val name: String = "ledger.db", priv
                 member_count INTEGER NOT NULL DEFAULT 1,
                 members_json TEXT NOT NULL DEFAULT '[]',
                 last_revision INTEGER NOT NULL DEFAULT 0,
-                synced_at INTEGER NOT NULL DEFAULT 0
+                synced_at INTEGER NOT NULL DEFAULT 0,
+                aa_locked INTEGER NOT NULL DEFAULT 0,
+                aa_pending_json TEXT NOT NULL DEFAULT '[]'
             )""",
         )
         db.execSQL(
@@ -775,7 +992,10 @@ class LedgerStore(context: Context, private val name: String = "ledger.db", priv
             .use { c->buildList { while(c.moveToNext())add(c.getLong(0)) } } }.distinct()
         if(ids.size!=1)return null
         val old=get(ids.single())?:return null
-        if(old.state!=RecordState.POSTED || old.bill.direction!=bill.direction || (old.bill.refund?.originalAmountCents ?: old.bill.amountCents)!=bill.amountCents)return null
+        val effectiveOriginalAmount = old.bill.refund?.originalAmountCents
+            ?: PersonalFinanceStore.originalSplitAmountForPrimaryUid(db, old.uid, old.bill.direction)
+            ?: old.bill.amountCents
+        if(old.state!=RecordState.POSTED || old.bill.direction!=bill.direction || effectiveOriginalAmount!=bill.amountCents)return null
         val combined=(old.identities+incoming).distinct()
         if(combined.groupBy { it.scope }.any { (_,items)->items.size>1 })return null
         return old.copy(identities=combined)
@@ -1165,6 +1385,9 @@ class LedgerStore(context: Context, private val name: String = "ledger.db", priv
                 bill.direction == Direction.EXPENSE -> matchedRule?.category ?: bill.category
                 else -> bill.category
             }
+            val subCategory = if (bill.direction == Direction.EXPENSE && matchedRule != null && category == matchedRule.category) {
+                SubcategoryCatalog.sanitizeOptional(matchedRule.subCategory)
+            } else ""
             val effectiveBook = matchedRule?.targetBookUid?.takeIf { targetUid ->
                 db.rawQuery("SELECT 1 FROM ledger_books WHERE uid=? AND deleted_at IS NULL", arrayOf(targetUid)).use { it.moveToFirst() }
             } ?: cleanBook
@@ -1181,7 +1404,8 @@ class LedgerStore(context: Context, private val name: String = "ledger.db", priv
                 note = effectiveNote,
                 bookUid = effectiveBook,
                 reimburseStatus = effectiveReimburse,
-                excludeFromBudget = effectiveExcludeBudget)
+                excludeFromBudget = effectiveExcludeBudget,
+                subCategory = subCategory)
             val id = db.insertOrThrow("records", null, values(record))
             persistIdentities(db,id,identities(record))
             if (screenshot != null) {
@@ -1314,6 +1538,25 @@ class LedgerStore(context: Context, private val name: String = "ledger.db", priv
     internal fun wechatExpenseCategories(): List<String> = (LedgerPlans.builtInExpenseCategories +
         customCategories().filter { it.direction == Direction.EXPENSE }.map { it.name }).toList()
 
+    internal fun categoriesForDirection(direction: Direction): List<String> = when (direction) {
+        Direction.EXPENSE -> wechatExpenseCategories()
+        Direction.INCOME -> (listOf("工资", "奖金", "礼物", "退款", "其他收入") +
+            customCategories().filter { it.direction == Direction.INCOME }.map { it.name }).distinct()
+    }
+
+    internal fun recentCategoriesForDirection(direction: Direction, limit: Int = 8): List<String> {
+        val safeLimit = limit.coerceIn(1, 24)
+        return readableDatabase.rawQuery(
+            """SELECT category FROM records
+               WHERE state = 'POSTED' AND direction = ?
+                 AND NOT EXISTS(SELECT 1 FROM record_deletions d WHERE d.record_id = records.id)
+               GROUP BY category
+               ORDER BY COUNT(*) DESC, MAX(occurred_at) DESC
+               LIMIT $safeLimit""",
+            arrayOf(direction.name),
+        ).use { c -> buildList { while (c.moveToNext()) add(c.getString(0)) } }
+    }
+
     fun isRememberableMerchant(merchant: String): Boolean {
         val clean = merchant.trim()
         if (clean.isEmpty() || MerchantNames.key(clean) == null) return false
@@ -1354,6 +1597,9 @@ class LedgerStore(context: Context, private val name: String = "ledger.db", priv
         val name = cursor.getString(2).trim().ifEmpty { key.take(12) }
         val mode = cursor.getString(4).takeIf { it in setOf("EXACT", "CONTAINS") } ?: "EXACT"
         val rawBook = if (cursor.isNull(5)) null else normalizeBookUid(cursor.getString(5))
+        val subCat = if (cursor.columnCount > 10 && !cursor.isNull(10)) {
+            SubcategoryCatalog.sanitizeOptional(cursor.getString(10))
+        } else ""
         return MerchantCategoryRule(
             merchantKey = key,
             merchantName = name,
@@ -1366,6 +1612,7 @@ class LedgerStore(context: Context, private val name: String = "ledger.db", priv
             autoReimburse = cursor.getInt(7) == 1,
             minAmountCents = cursor.getLong(8).coerceAtLeast(0L),
             afterHour = cursor.getInt(9).coerceIn(-1, 23),
+            subCategory = subCat,
         )
     }
 
@@ -1373,7 +1620,8 @@ class LedgerStore(context: Context, private val name: String = "ledger.db", priv
         db.rawQuery(
             """SELECT merchant_key, category, merchant_name, updated_at,
                       COALESCE(match_mode,'EXACT'), target_book_uid, COALESCE(auto_tag,''),
-                      COALESCE(auto_reimburse,0), COALESCE(min_amount_cents,0), COALESCE(after_hour,-1)
+                      COALESCE(auto_reimburse,0), COALESCE(min_amount_cents,0), COALESCE(after_hour,-1),
+                      COALESCE(sub_category,'')
                FROM wechat_merchant_categories
                ORDER BY updated_at DESC, merchant_key ASC""",
             null,
@@ -1449,18 +1697,26 @@ class LedgerStore(context: Context, private val name: String = "ledger.db", priv
         }
     }
 
-    fun countSameMerchantExpenseBills(merchant: String, excludeId: Long, targetCategory: String): Int {
+    fun countSameMerchantExpenseBills(
+        merchant: String,
+        excludeId: Long,
+        targetCategory: String,
+        targetSubCategory: String = "",
+    ): Int {
         if (!isRememberableMerchant(merchant)) return 0
         val key = MerchantNames.key(merchant) ?: return 0
+        val cleanSub = SubcategoryCatalog.sanitizeOptional(targetSubCategory)
         return readableDatabase.rawQuery(
-            """SELECT r.merchant, r.category FROM records r
+            """SELECT r.merchant, r.category, COALESCE(r.sub_category,'') FROM records r
                WHERE r.direction = 'EXPENSE' AND r.id <> ?
                  AND NOT EXISTS(SELECT 1 FROM record_deletions d WHERE d.record_id = r.id)""",
             arrayOf(excludeId.toString()),
         ).use { cursor ->
             var count = 0
             while (cursor.moveToNext()) {
-                if (MerchantNames.key(cursor.getString(0)) == key && cursor.getString(1) != targetCategory) {
+                if (MerchantNames.key(cursor.getString(0)) == key &&
+                    (cursor.getString(1) != targetCategory || SubcategoryCatalog.sanitizeOptional(cursor.getString(2)) != cleanSub)
+                ) {
                     count++
                 }
             }
@@ -1480,12 +1736,23 @@ class LedgerStore(context: Context, private val name: String = "ledger.db", priv
         autoReimburse: Boolean = false,
         minAmountCents: Long = 0L,
         afterHour: Int = -1,
+        subCategory: String = "",
     ): Pair<MerchantCategoryRule, Int> {
         val cleanMode = matchMode.trim().uppercase(java.util.Locale.ROOT)
         require(cleanMode in setOf("EXACT", "CONTAINS")) { "规则匹配模式无效" }
         val cleanName = merchantName.trim()
         val categories = wechatExpenseCategories()
         require(category in categories) { "请选择现有的支出分类" }
+        val rawCleanSub = SubcategoryCatalog.sanitizeOptional(subCategory)
+        val expSubMap = subcategoriesMap(Direction.EXPENSE)
+        val cleanSub = if (rawCleanSub.isNotEmpty() &&
+            rawCleanSub !in expSubMap[category].orEmpty() &&
+            expSubMap.any { (parent, subs) -> parent != category && rawCleanSub in subs }
+        ) {
+            ""
+        } else {
+            rawCleanSub
+        }
         val key = if (cleanMode == "CONTAINS") {
             require(cleanName.length in 2..40) { "关键词匹配需输入 2 至 40 个字符" }
             require(cleanName !in categories && !cleanName.contains('#')) { "关键词不能与分类名重复或包含 #" }
@@ -1522,6 +1789,7 @@ class LedgerStore(context: Context, private val name: String = "ledger.db", priv
             autoReimburse = autoReimburse,
             minAmountCents = minAmountCents,
             afterHour = afterHour,
+            subCategory = cleanSub,
         )
 
         val db = writableDatabase
@@ -1537,6 +1805,7 @@ class LedgerStore(context: Context, private val name: String = "ledger.db", priv
                     ContentValues().apply {
                         put("merchant_key", rule.merchantKey)
                         put("category", rule.category)
+                        put("sub_category", rule.subCategory)
                         put("merchant_name", rule.merchantName)
                         put("updated_at", rule.updatedAt)
                         put("match_mode", rule.matchMode)
@@ -1551,7 +1820,8 @@ class LedgerStore(context: Context, private val name: String = "ledger.db", priv
             ) { "商户分类规则保存失败" }
 
             db.rawQuery(
-                """SELECT r.id, r.merchant, r.category, r.book_uid, r.amount, r.occurred_at, r.note, COALESCE(r.reimburse_status,'NONE')
+                """SELECT r.id, r.merchant, r.category, r.book_uid, r.amount, r.occurred_at, r.note,
+                          COALESCE(r.reimburse_status,'NONE'), COALESCE(r.sub_category,'')
                    FROM records r
                    WHERE r.direction = 'EXPENSE'
                      AND NOT EXISTS(SELECT 1 FROM record_deletions d WHERE d.record_id = r.id)""",
@@ -1566,6 +1836,7 @@ class LedgerStore(context: Context, private val name: String = "ledger.db", priv
                     val recOccurredAt = cursor.getLong(5)
                     val oldNote = if (cursor.isNull(6)) "" else cursor.getString(6)
                     val oldReimburse = cursor.getString(7)
+                    val oldSub = SubcategoryCatalog.sanitizeOptional(cursor.getString(8))
 
                     if (!ruleConditionsMatch(rule, recMerchant, recAmount, recOccurredAt)) continue
                     totalMatching++
@@ -1573,8 +1844,9 @@ class LedgerStore(context: Context, private val name: String = "ledger.db", priv
 
                     val nextValues = ContentValues()
                     var changedRow = false
-                    if (oldCategory != rule.category) {
+                    if (oldCategory != rule.category || oldSub != rule.subCategory) {
                         nextValues.put("category", rule.category)
+                        nextValues.put("sub_category", rule.subCategory)
                         changedRow = true
                     }
                     if (rule.autoTag.isNotEmpty()) {
@@ -1639,12 +1911,27 @@ class LedgerStore(context: Context, private val name: String = "ledger.db", priv
     }
 
     @Synchronized
-    internal fun confirmWechatPayment(id: Long, cents: Long, category: String, note: String, remember: Boolean): LedgerRecord {
+    internal fun confirmWechatPayment(
+        id: Long,
+        cents: Long,
+        category: String,
+        note: String,
+        remember: Boolean,
+        subCategory: String = "",
+    ): LedgerRecord {
         val draft = wechatPaymentDraft(id)
         require(category in wechatExpenseCategories()) { "请选择现有的支出分类" }
         require(note.length <= 500) { "备注不能超过 500 个字" }
+        val cleanSub = SubcategoryCatalog.sanitizeOptional(subCategory)
         val key = if (remember) requireNotNull(MerchantNames.key(draft.bill.merchant)) { "无法记住此商户" } else null
-        return saveEdited(draft.copy(bill = draft.bill.copy(amountCents = cents, category = category), note = note.trim()), key)
+        return saveEdited(
+            draft.copy(
+                bill = draft.bill.copy(amountCents = cents, category = category),
+                note = note.trim(),
+                subCategory = cleanSub,
+            ),
+            key,
+        )
     }
 
     @Synchronized
@@ -1658,6 +1945,60 @@ class LedgerStore(context: Context, private val name: String = "ledger.db", priv
 
     @Synchronized
     fun saveEdited(record: LedgerRecord): LedgerRecord = saveEdited(record, null)
+
+    @Synchronized
+    internal fun quickUpdateCategory(
+        id: Long,
+        targetCategory: String,
+        targetSubCategory: String = "",
+        rememberMerchant: Boolean = false,
+    ): LedgerRecord? {
+        val current = get(id) ?: return null
+        if (current.state != RecordState.POSTED) return null
+        val direction = current.bill.direction ?: return null
+        val allowedCategories = categoriesForDirection(direction)
+        require(targetCategory in allowedCategories) { "请选择现有的收支分类" }
+        val cleanSub = SubcategoryCatalog.sanitizeOptional(targetSubCategory)
+        val rememberKey = if (rememberMerchant && direction == Direction.EXPENSE && isRememberableMerchant(current.bill.merchant)) {
+            MerchantNames.key(current.bill.merchant)
+        } else null
+        if (current.bill.category == targetCategory && current.subCategory == cleanSub && rememberKey == null) return current
+        val updated = saveEdited(
+            current.copy(
+                bill = current.bill.copy(category = targetCategory),
+                subCategory = cleanSub,
+            ),
+            rememberWechatMerchant = rememberKey,
+        )
+        check(updated.bill.amountCents == current.bill.amountCents)
+        return updated
+    }
+
+    @Synchronized
+    internal fun quickSwitchBook(id: Long, targetBookUid: String?): LedgerRecord? {
+        val current = get(id) ?: return null
+        if (current.state != RecordState.POSTED) return null
+        moveRecordsToBook(listOf(id), targetBookUid)
+        return get(id)
+    }
+
+    @Synchronized
+    internal fun quickToggleReimburse(id: Long): LedgerRecord? {
+        val current = get(id) ?: return null
+        if (current.state != RecordState.POSTED) return null
+        val (nextStatus, nextExclude, nextNote) = net.ankio.ledger.capture.InteractiveCapsuleModel
+            .computeReimburseToggle(current.bill.direction, current.reimburseStatus, current.note)
+            ?: return current
+        val updated = saveEdited(
+            current.copy(
+                reimburseStatus = nextStatus,
+                excludeFromBudget = nextExclude,
+                note = nextNote,
+            ),
+        )
+        check(updated.bill.amountCents == current.bill.amountCents)
+        return updated
+    }
 
     private fun saveEdited(record: LedgerRecord, rememberWechatMerchant: String?): LedgerRecord {
         val amount = record.bill.amountCents
@@ -1683,6 +2024,12 @@ class LedgerStore(context: Context, private val name: String = "ledger.db", priv
         val cleanExcludeFromBudget = record.bill.direction == Direction.EXPENSE && record.excludeFromBudget
         val cleanReimbursedAt = if (cleanReimburse == "REIMBURSED") (record.reimbursedAt ?: previous?.reimbursedAt ?: System.currentTimeMillis()) else null
         val cleanReimbursedNote = if (cleanReimburse != "NONE") record.reimbursedNote?.trim()?.take(120)?.takeIf(String::isNotEmpty) else null
+        val cleanSubmittedAt = if (cleanReimburse == "NONE") null else (record.reimburseSubmittedAt ?: previous?.reimburseSubmittedAt)
+        val cleanSubmitNote = if (cleanReimburse == "NONE") null else (record.reimburseSubmitNote ?: previous?.reimburseSubmitNote)?.trim()?.take(120)?.takeIf(String::isNotEmpty)
+        val cleanSettlementUid = if (cleanReimburse == "REIMBURSED") (record.reimburseSettlementUid ?: previous?.reimburseSettlementUid) else null
+        val cleanOffsetBatchUid = if (record.bill.direction == Direction.INCOME) (record.reimburseOffsetBatchUid ?: previous?.reimburseOffsetBatchUid)?.trim()?.takeIf(String::isNotEmpty) else null
+        val cleanInvoiceKey = (record.reimburseInvoiceKey ?: previous?.reimburseInvoiceKey)?.trim()?.takeIf { ReimbursementInvoices.keyPattern.matches(it) }
+        val cleanInvoiceName = if (cleanInvoiceKey == null) null else (record.reimburseInvoiceName ?: previous?.reimburseInvoiceName)?.trim()?.take(60)?.takeIf(String::isNotEmpty)
         val posted = record.copy(identities=previous?.identities ?: record.identities,bill = record.bill.copy(reliable = true, reason = provenance),
             sourceType=previous?.sourceType ?: record.sourceType, sourceRefId=previous?.sourceRefId ?: record.sourceRefId,
             idempotencyKey=previous?.idempotencyKey ?: record.idempotencyKey,
@@ -1691,8 +2038,16 @@ class LedgerStore(context: Context, private val name: String = "ledger.db", priv
             excludeFromBudget=cleanExcludeFromBudget,
             reimbursedAt=cleanReimbursedAt,
             reimbursedNote=cleanReimbursedNote,
+            reimburseSubmittedAt=cleanSubmittedAt,
+            reimburseSubmitNote=cleanSubmitNote,
+            reimburseSettlementUid=cleanSettlementUid,
+            reimburseOffsetBatchUid=cleanOffsetBatchUid,
+            reimburseInvoiceKey=cleanInvoiceKey,
+            reimburseInvoiceName=cleanInvoiceName,
             authorName=record.authorName ?: previous?.authorName,
             splitMembers=normalizeSplitMembers(record.splitMembers),
+            aaMeta=AaModels.canonicalize(record.aaMeta),
+            subCategory=SubcategoryCatalog.sanitizeOptional(record.subCategory),
             state = RecordState.POSTED, reason = provenance, duplicateId = null)
         val db = writableDatabase
         db.beginTransaction()
@@ -1719,12 +2074,33 @@ class LedgerStore(context: Context, private val name: String = "ledger.db", priv
             linkMerchantIcon(db, id, posted.bill.merchant, null)
             pruneIcon(db, previousKey)
             if (rememberWechatMerchant != null) {
-                check(db.insertWithOnConflict("wechat_merchant_categories", null, ContentValues().apply {
-                    put("merchant_key", rememberWechatMerchant)
-                    put("category", posted.bill.category)
-                    put("merchant_name", posted.bill.merchant.trim())
-                    put("updated_at", System.currentTimeMillis())
-                }, SQLiteDatabase.CONFLICT_REPLACE) != -1L) { "商户分类保存失败" }
+                val updatedRuleRows = db.update(
+                    "wechat_merchant_categories",
+                    ContentValues().apply {
+                        put("category", posted.bill.category)
+                        put("sub_category", posted.subCategory)
+                        put("merchant_name", posted.bill.merchant.trim())
+                        put("updated_at", System.currentTimeMillis())
+                    },
+                    "merchant_key = ?",
+                    arrayOf(rememberWechatMerchant),
+                )
+                if (updatedRuleRows == 0) {
+                    check(
+                        db.insertWithOnConflict(
+                            "wechat_merchant_categories",
+                            null,
+                            ContentValues().apply {
+                                put("merchant_key", rememberWechatMerchant)
+                                put("category", posted.bill.category)
+                                put("sub_category", posted.subCategory)
+                                put("merchant_name", posted.bill.merchant.trim())
+                                put("updated_at", System.currentTimeMillis())
+                            },
+                            SQLiteDatabase.CONFLICT_REPLACE,
+                        ) != -1L,
+                    ) { "商户分类保存失败" }
+                }
             }
             db.setTransactionSuccessful()
             requireNotNull(get(id))
@@ -2209,6 +2585,125 @@ class LedgerStore(context: Context, private val name: String = "ledger.db", priv
         writableDatabase.insertWithOnConflict("capture_images",null,ContentValues().apply { put("record_id",id) },SQLiteDatabase.CONFLICT_REPLACE)
     }
 
+    @Synchronized
+    internal fun supplementRecordScreenshot(
+        id: Long,
+        image: ByteArray,
+        nowMs: Long = System.currentTimeMillis(),
+    ) {
+        require(image.isNotEmpty() && image.size <= 5 * 1024 * 1024) { "截图大小无效" }
+        val record = requireNotNull(get(id)) { "账单已不存在" }
+        val db = writableDatabase
+        val history = captureHistory(id)
+        if (history.isEmpty()) {
+            attachScreenshot(id, image)
+            val refund = record.bill.refund
+            val kind = if (refund == null) "payment" else if (record.bill.amountCents == 0L) "full_refund" else "partial_refund"
+            insertHistory(
+                db,
+                id,
+                RecordCaptureHistory(
+                    sequence = 1,
+                    at = record.capture.receivedAt,
+                    kind = kind,
+                    amountCents = record.bill.amountCents,
+                    refundedCents = refund?.refundedCents ?: 0L,
+                    rawText = record.capture.text,
+                    hasScreenshot = true,
+                    refundMode = refund?.mode ?: "cumulative",
+                    refundId = refund?.refundId,
+                    refundAmountCents = null,
+                ),
+            )
+            return
+        }
+        if (!screenshots.contains(imageOwner(id))) {
+            attachScreenshot(id, image)
+            return
+        }
+        val nextSeq = (history.maxOfOrNull { it.sequence } ?: 1) + 1
+        screenshots.put(historyOwner(id, nextSeq), image, nowMs, "HISTORY")
+        insertHistory(
+            db,
+            id,
+            RecordCaptureHistory(
+                sequence = nextSeq,
+                at = nowMs,
+                kind = "payment_supplement",
+                amountCents = record.bill.amountCents,
+                refundedCents = record.bill.refund?.refundedCents ?: 0L,
+                rawText = "",
+                hasScreenshot = true,
+            ),
+        )
+        attachScreenshot(id, image)
+    }
+
+    @Synchronized
+    internal fun attachReimbursementInvoice(id: Long, invoiceKey: String, invoiceName: String): String? {
+        require(ReimbursementInvoices.keyPattern.matches(invoiceKey)) { "电子发票标识无效" }
+        val cleanName = invoiceName.trim().take(60).ifEmpty {
+            if (ReimbursementInvoices.isPdfKey(invoiceKey)) "电子发票.pdf" else "电子发票.jpg"
+        }
+        val record = requireNotNull(get(id)) { "账单已不存在" }
+        val oldKey = record.reimburseInvoiceKey?.takeIf { it != invoiceKey }
+        val db = writableDatabase
+        db.update(
+            "records",
+            ContentValues().apply {
+                put("reimburse_invoice_key", invoiceKey)
+                put("reimburse_invoice_name", cleanName)
+            },
+            "id = ? AND NOT EXISTS(SELECT 1 FROM record_deletions d WHERE d.record_id = records.id)",
+            arrayOf(id.toString()),
+        )
+        if (oldKey != null) {
+            val stillUsed = db.rawQuery(
+                "SELECT 1 FROM records WHERE reimburse_invoice_key = ? LIMIT 1",
+                arrayOf(oldKey),
+            ).use { it.moveToFirst() }
+            if (!stillUsed) return oldKey
+        }
+        return null
+    }
+
+    @Synchronized
+    internal fun clearReimbursementInvoice(id: Long): String? {
+        val record = requireNotNull(get(id)) { "账单已不存在" }
+        val oldKey = record.reimburseInvoiceKey ?: return null
+        val db = writableDatabase
+        db.update(
+            "records",
+            ContentValues().apply {
+                putNull("reimburse_invoice_key")
+                putNull("reimburse_invoice_name")
+            },
+            "id = ? AND NOT EXISTS(SELECT 1 FROM record_deletions d WHERE d.record_id = records.id)",
+            arrayOf(id.toString()),
+        )
+        val stillUsed = db.rawQuery(
+            "SELECT 1 FROM records WHERE reimburse_invoice_key = ? LIMIT 1",
+            arrayOf(oldKey),
+        ).use { it.moveToFirst() }
+        return if (!stillUsed) oldKey else null
+    }
+
+    @Synchronized internal fun attachScreenshotWithHistory(
+        id: Long,
+        image: ByteArray,
+        receivedAt: Long,
+        amountCents: Long,
+        rawText: String,
+    ) {
+        attachScreenshot(id, image)
+        val db = writableDatabase
+        val hasSeqOne = db.rawQuery("SELECT 1 FROM capture_history WHERE record_id=? AND sequence=1", arrayOf(id.toString()))
+            .use { it.moveToFirst() }
+        if (!hasSeqOne) {
+            insertHistory(db, id, RecordCaptureHistory(1, receivedAt, "payment", amountCents, 0L, rawText, true))
+        }
+    }
+
     fun screenshot(id: Long): ByteArray? {
         readableDatabase // Finish a legacy migration before consulting the shared store.
         return screenshots.image(imageOwner(id))
@@ -2216,26 +2711,62 @@ class LedgerStore(context: Context, private val name: String = "ledger.db", priv
 
     @Synchronized fun delete(id: Long) {
         val db = writableDatabase
+        var orphanInvoiceKey: String? = null
         db.beginTransaction()
         try {
-            val previousKey = iconKey(db, id)
-            val deletedUid = db.query("records", arrayOf("uid"), "id = ?", arrayOf(id.toString()), null, null, null)
-                .use { if (it.moveToFirst()) it.getString(0) else null }
-            if (!deletedUid.isNullOrBlank()) {
-                LedgerInstallments.ensureTables(db)
-                db.delete("installment_plans", "record_uid = ?", arrayOf(deletedUid))
-            }
-            db.delete("record_deletions","record_id=?",arrayOf(id.toString()))
-            db.delete("record_identities","record_id=?",arrayOf(id.toString()))
-            db.delete("merchant_icons", "record_id = ?", arrayOf(id.toString()))
-            db.delete("capture_images", "record_id = ?", arrayOf(id.toString()))
-            captureHistory(id).forEach { screenshots.release(historyOwner(id,it.sequence)) }
-            db.delete("capture_history", "record_id = ?", arrayOf(id.toString()))
-            db.delete("records", "id = ?", arrayOf(id.toString()))
-            screenshots.release(imageOwner(id))
-            pruneIcon(db, previousKey)
+            orphanInvoiceKey = deleteRecordInTransaction(db, id)
             db.setTransactionSuccessful()
         } finally { db.endTransaction() }
+        if (!orphanInvoiceKey.isNullOrBlank()) {
+            appContext?.let { ctx -> runCatching { ReimbursementInvoices(ctx).deleteIfPresent(name, orphanInvoiceKey) } }
+        }
+    }
+
+    private fun deleteRecordInTransaction(db: SQLiteDatabase, id: Long): String? {
+        val previousKey = iconKey(db, id)
+        var deletedUid: String? = null
+        var deletedInvoiceKey: String? = null
+        db.query("records", arrayOf("uid", "reimburse_invoice_key"), "id = ?", arrayOf(id.toString()), null, null, null).use { c ->
+            if (c.moveToFirst()) {
+                deletedUid = c.getString(0)
+                deletedInvoiceKey = if (c.isNull(1)) null else c.getString(1)
+            }
+        }
+        if (!deletedUid.isNullOrBlank()) {
+            LedgerInstallments.ensureTables(db)
+            db.delete("installment_plans", "record_uid = ?", arrayOf(deletedUid))
+            PersonalFinanceStore.onRecordDeleted(db, deletedUid)
+        }
+        db.delete("reimbursement_settlement_items", "record_id = ?", arrayOf(id.toString()))
+        db.update(
+            "reimbursement_settlements",
+            ContentValues().apply { putNull("split_expense_record_id") },
+            "split_expense_record_id = ?",
+            arrayOf(id.toString()),
+        )
+        db.update(
+            "reimbursement_settlements",
+            ContentValues().apply { putNull("offset_income_record_id") },
+            "offset_income_record_id = ?",
+            arrayOf(id.toString()),
+        )
+        db.delete("record_deletions","record_id=?",arrayOf(id.toString()))
+        db.delete("record_identities","record_id=?",arrayOf(id.toString()))
+        db.delete("merchant_icons", "record_id = ?", arrayOf(id.toString()))
+        db.delete("capture_images", "record_id = ?", arrayOf(id.toString()))
+        captureHistory(id).forEach { screenshots.release(historyOwner(id,it.sequence)) }
+        db.delete("capture_history", "record_id = ?", arrayOf(id.toString()))
+        db.delete("records", "id = ?", arrayOf(id.toString()))
+        screenshots.release(imageOwner(id))
+        pruneIcon(db, previousKey)
+        if (!deletedInvoiceKey.isNullOrBlank()) {
+            val stillUsed = db.rawQuery(
+                "SELECT 1 FROM records WHERE reimburse_invoice_key = ? LIMIT 1",
+                arrayOf(deletedInvoiceKey),
+            ).use { it.moveToFirst() }
+            if (!stillUsed) return deletedInvoiceKey
+        }
+        return null
     }
 
     /** The deletion deadline is durable: process death cannot resurrect a removed bill. */
@@ -2393,9 +2924,169 @@ class LedgerStore(context: Context, private val name: String = "ledger.db", priv
             updated.validate()
             check(db.update("accounts", accountValues(updated), "id = ? AND uid = ?",
                 arrayOf(id.toString(), uid)) == 1) { "账户已不存在" }
+            if (old.type == AccountType.LIABILITY) {
+                LedgerInstallments.adjustStatementDueInTransaction(
+                    db = db,
+                    accountUid = old.uid,
+                    previousDebtCents = old.amountCents,
+                    nextDebtCents = amountCents,
+                    explicitStatementDueCents = null,
+                    clearStatementSplit = false,
+                    nowMs = recordedAt,
+                )
+            }
             insertSnapshot(db, AccountSnapshot.updated(old, updated, recordedAt))
             db.setTransactionSuccessful()
             return true
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    internal data class CreditRepaymentOutcome(
+        val changed: Boolean,
+        val liabilityCents: Long,
+        val assetCents: Long?,
+    )
+
+    @Synchronized
+    internal fun repayCreditAccount(
+        liabilityId: Long,
+        liabilityUid: String,
+        expectedLiabilityCents: Long,
+        nextLiabilityCents: Long,
+        sourceAssetId: Long? = null,
+        sourceAssetUid: String? = null,
+        expectedAssetCents: Long? = null,
+        explicitStatementDueCents: Long? = null,
+        clearStatementSplit: Boolean = false,
+        note: String? = null,
+        recordedAt: Long = System.currentTimeMillis(),
+    ): CreditRepaymentOutcome {
+        require(nextLiabilityCents in 0..Money.MAX_CENTS) { "账户待还金额无效" }
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val oldLiability = db.query(
+                "accounts", null, "id = ? AND uid = ?",
+                arrayOf(liabilityId.toString(), liabilityUid), null, null, null,
+            ).use { if (it.moveToFirst()) readAccount(it) else null }
+                ?: throw IllegalArgumentException("信用账户已不存在，请重新打开")
+            require(oldLiability.type == AccountType.LIABILITY) { "仅信用或负债账户支持登记还款" }
+            if (oldLiability.amountCents != expectedLiabilityCents) {
+                throw AccountBalanceConflictException(
+                    oldLiability.id,
+                    oldLiability.name,
+                    oldLiability.amountCents,
+                    "账户待还金额已变化，请核对后再确认",
+                )
+            }
+
+            val repaidDelta = (oldLiability.amountCents - nextLiabilityCents).coerceAtLeast(0L)
+            val useSourceAsset = sourceAssetId != null && !sourceAssetUid.isNullOrBlank()
+            var nextAssetCents: Long? = null
+            val batchUid = if (useSourceAsset) UUID.randomUUID().toString() else null
+
+            var sourceAssetOld: LedgerAccount? = null
+            if (useSourceAsset) {
+                require(repaidDelta > 0L) { "联动扣减付款账户时，本次还款金额须大于 0" }
+                sourceAssetOld = db.query(
+                    "accounts", null, "id = ? AND uid = ?",
+                    arrayOf(sourceAssetId.toString(), sourceAssetUid), null, null, null,
+                ).use { if (it.moveToFirst()) readAccount(it) else null }
+                    ?: throw IllegalArgumentException("所选付款账户已不存在，请重新选择")
+                require(sourceAssetOld.type == AccountType.ASSET) { "付款账户须为储蓄或资金资产账户" }
+                if (expectedAssetCents != null && sourceAssetOld.amountCents != expectedAssetCents) {
+                    throw AccountBalanceConflictException(
+                        sourceAssetOld.id,
+                        sourceAssetOld.name,
+                        sourceAssetOld.amountCents,
+                        "付款账户「${sourceAssetOld.name}」余额已变化，请重新确认",
+                    )
+                }
+                require(sourceAssetOld.amountCents >= repaidDelta) {
+                    "付款账户「${sourceAssetOld.name}」余额不足（当前 ¥${Money.format(sourceAssetOld.amountCents)}）"
+                }
+                nextAssetCents = sourceAssetOld.amountCents - repaidDelta
+            }
+
+            var anyChanged = false
+            if (nextLiabilityCents != oldLiability.amountCents) {
+                if (!hasAccountSnapshot(db, oldLiability.uid)) {
+                    insertSnapshot(db, AccountSnapshot.created(oldLiability, maxOf(1L, recordedAt - 1L)))
+                }
+                val updatedLiability = oldLiability.copy(amountCents = nextLiabilityCents)
+                updatedLiability.validate()
+                check(
+                    db.update(
+                        "accounts",
+                        accountValues(updatedLiability),
+                        "id = ? AND uid = ?",
+                        arrayOf(liabilityId.toString(), liabilityUid),
+                    ) == 1,
+                ) { "信用账户已不存在" }
+                val snapNote = when {
+                    !note.isNullOrBlank() -> note.trim()
+                    sourceAssetOld != null -> "从「${sourceAssetOld.name}」还款"
+                    repaidDelta > 0L && nextLiabilityCents == 0L -> "全额还清"
+                    repaidDelta > 0L -> "登记还款"
+                    else -> "更新待还总额"
+                }
+                insertSnapshot(
+                    db,
+                    AccountSnapshot.updated(
+                        previous = oldLiability,
+                        current = updatedLiability,
+                        recordedAt = recordedAt,
+                        batchUid = batchUid,
+                        noteOverride = snapNote,
+                    ),
+                )
+                anyChanged = true
+            }
+
+            if (sourceAssetOld != null && nextAssetCents != null && nextAssetCents != sourceAssetOld.amountCents) {
+                if (!hasAccountSnapshot(db, sourceAssetOld.uid)) {
+                    insertSnapshot(db, AccountSnapshot.created(sourceAssetOld, maxOf(1L, recordedAt - 1L)))
+                }
+                val updatedAsset = sourceAssetOld.copy(amountCents = nextAssetCents)
+                updatedAsset.validate()
+                check(
+                    db.update(
+                        "accounts",
+                        accountValues(updatedAsset),
+                        "id = ? AND uid = ?",
+                        arrayOf(sourceAssetOld.id.toString(), sourceAssetOld.uid),
+                    ) == 1,
+                ) { "付款账户已不存在" }
+                insertSnapshot(
+                    db,
+                    AccountSnapshot.updated(
+                        previous = sourceAssetOld,
+                        current = updatedAsset,
+                        recordedAt = recordedAt,
+                        batchUid = batchUid,
+                        noteOverride = "归还「${oldLiability.name}」",
+                    ),
+                )
+                anyChanged = true
+            }
+
+            LedgerInstallments.adjustStatementDueInTransaction(
+                db = db,
+                accountUid = oldLiability.uid,
+                previousDebtCents = oldLiability.amountCents,
+                nextDebtCents = nextLiabilityCents,
+                explicitStatementDueCents = explicitStatementDueCents,
+                clearStatementSplit = clearStatementSplit,
+                nowMs = recordedAt,
+            )
+            if (explicitStatementDueCents != null || clearStatementSplit) {
+                anyChanged = true
+            }
+
+            db.setTransactionSuccessful()
+            return CreditRepaymentOutcome(anyChanged, nextLiabilityCents, nextAssetCents)
         } finally {
             db.endTransaction()
         }
@@ -2463,6 +3154,8 @@ class LedgerStore(context: Context, private val name: String = "ledger.db", priv
             if (old != null) {
                 LedgerInstallments.ensureTables(db)
                 db.delete("credit_card_cycles", "account_uid = ?", arrayOf(old.uid))
+                db.delete("credit_card_profiles", "account_uid = ?", arrayOf(old.uid))
+                db.delete("installment_card_links", "account_uid = ?", arrayOf(old.uid))
                 if (!hasAccountSnapshot(db, old.uid)) {
                     insertSnapshot(db, AccountSnapshot.created(old, maxOf(1L, recordedAt - 1L)))
                 }
@@ -2549,6 +3242,51 @@ class LedgerStore(context: Context, private val name: String = "ledger.db", priv
 
     fun assetPulse(): AssetPulse = AssetHistoryCalculator.computePulse(accountSnapshots())
 
+    fun reconcileCheckupWithLedger(
+        beforeNetCents: Long,
+        afterNetCents: Long,
+        currentBatchAtMs: Long,
+    ): CheckupReconciliation? {
+        val db = readableDatabase
+        val prevAtMs = db.rawQuery(
+            "SELECT MAX(recorded_at) FROM account_snapshots WHERE recorded_at < ?",
+            arrayOf((currentBatchAtMs - 1000L).toString()),
+        ).use { cursor ->
+            if (cursor.moveToFirst() && !cursor.isNull(0)) cursor.getLong(0) else null
+        } ?: return null
+
+        val incomeCents = db.rawQuery(
+            """SELECT COALESCE(SUM(amount), 0) FROM records r
+               WHERE r.state = 'POSTED' AND r.direction = 'INCOME' AND r.amount > 0
+                 AND COALESCE(r.reimburse_offset_batch_uid, '') = ''
+                 AND r.occurred_at > ? AND r.occurred_at <= ?
+                 AND NOT EXISTS(SELECT 1 FROM record_deletions d WHERE d.record_id = r.id)""",
+            arrayOf(prevAtMs.toString(), currentBatchAtMs.toString()),
+        ).use { cursor ->
+            if (cursor.moveToFirst()) cursor.getLong(0) else 0L
+        }
+
+        val expenseCents = db.rawQuery(
+            """SELECT COALESCE(SUM(amount), 0) FROM records r
+               WHERE r.state = 'POSTED' AND r.direction = 'EXPENSE' AND r.amount > 0
+                 AND COALESCE(r.reimburse_status, 'NONE') <> 'REIMBURSED'
+                 AND r.occurred_at > ? AND r.occurred_at <= ?
+                 AND NOT EXISTS(SELECT 1 FROM record_deletions d WHERE d.record_id = r.id)""",
+            arrayOf(prevAtMs.toString(), currentBatchAtMs.toString()),
+        ).use { cursor ->
+            if (cursor.moveToFirst()) cursor.getLong(0) else 0L
+        }
+
+        return AssetHistoryCalculator.computeReconciliation(
+            prevAtMs = prevAtMs,
+            currentAtMs = currentBatchAtMs,
+            beforeNetCents = beforeNetCents,
+            afterNetCents = afterNetCents,
+            incomeCents = incomeCents,
+            expenseCents = expenseCents,
+        )
+    }
+
     fun assetHistory(range: String, nowMs: Long = System.currentTimeMillis()): AssetHistorySeries =
         AssetHistoryCalculator.buildSeries(accountSnapshots(), range, nowMs)
 
@@ -2565,6 +3303,7 @@ class LedgerStore(context: Context, private val name: String = "ledger.db", priv
     ): Pair<Long, Int> {
         val cleanBook = normalizeBookUid(bookUid)
         val bookSql = if (filterBook) " AND COALESCE(r.book_uid, '') = ?" else ""
+        val offsetSql = if (direction == Direction.INCOME) " AND COALESCE(r.reimburse_offset_batch_uid, '') = ''" else ""
         val args = buildList {
             add(direction.name)
             add(startMs.toString())
@@ -2574,7 +3313,8 @@ class LedgerStore(context: Context, private val name: String = "ledger.db", priv
         return db.rawQuery(
             """SELECT COALESCE(SUM(amount), 0), COUNT(*) FROM records r
                WHERE r.state = 'POSTED' AND r.direction = ? AND r.amount > 0
-                 AND r.occurred_at >= ? AND r.occurred_at < ?$bookSql
+                 AND r.occurred_at >= ? AND r.occurred_at < ?$bookSql$offsetSql
+                 AND ${AaModels.NOT_SETTLEMENT_SQL}
                  AND NOT EXISTS(SELECT 1 FROM record_deletions d WHERE d.record_id = r.id)""",
             args,
         ).use { cursor ->
@@ -2637,6 +3377,7 @@ class LedgerStore(context: Context, private val name: String = "ledger.db", priv
                WHERE r.state = 'POSTED' AND r.direction = 'EXPENSE' AND r.amount > 0
                  AND r.occurred_at >= ? AND r.occurred_at < ?
                  AND COALESCE(r.book_uid, '') = ?
+                 AND ${AaModels.NOT_SETTLEMENT_SQL}
                  AND NOT EXISTS(SELECT 1 FROM record_deletions d WHERE d.record_id = r.id)
                GROUP BY r.category
                ORDER BY total DESC, cnt DESC, r.category ASC""",
@@ -2706,7 +3447,7 @@ class LedgerStore(context: Context, private val name: String = "ledger.db", priv
         var expenseCount = 0
 
         db.rawQuery(
-            """SELECT r.direction, r.amount, r.occurred_at FROM records r
+            """SELECT r.direction, r.amount, r.occurred_at, COALESCE(r.reimburse_offset_batch_uid, '') FROM records r
                WHERE r.state = 'POSTED' AND r.amount > 0
                  AND r.occurred_at >= ? AND r.occurred_at < ?
                  AND COALESCE(r.book_uid, '') = ?
@@ -2717,8 +3458,9 @@ class LedgerStore(context: Context, private val name: String = "ledger.db", priv
                 val dir = cursor.getString(0)
                 val amt = cursor.getLong(1)
                 val occurredAt = cursor.getLong(2)
+                val offsetBatch = cursor.getString(3)
                 val monthIdx = java.time.Instant.ofEpochMilli(occurredAt).atZone(zone).monthValue - 1
-                if (dir == Direction.INCOME.name) {
+                if (dir == Direction.INCOME.name && offsetBatch.isEmpty()) {
                     incomeCents = Math.addExact(incomeCents, amt)
                     incomeCount++
                     monthIncomes[monthIdx] = Math.addExact(monthIncomes[monthIdx], amt)
@@ -2736,6 +3478,7 @@ class LedgerStore(context: Context, private val name: String = "ledger.db", priv
                WHERE r.state = 'POSTED' AND r.direction = 'EXPENSE' AND r.amount > 0
                  AND r.occurred_at >= ? AND r.occurred_at < ?
                  AND COALESCE(r.book_uid, '') = ?
+                 AND ${AaModels.NOT_SETTLEMENT_SQL}
                  AND NOT EXISTS(SELECT 1 FROM record_deletions d WHERE d.record_id = r.id)
                GROUP BY r.category
                ORDER BY total DESC, cnt DESC, r.category ASC""",
@@ -2891,6 +3634,7 @@ class LedgerStore(context: Context, private val name: String = "ledger.db", priv
             db.delete("book_monthly_budgets", "book_uid = ?", arrayOf(clean))
             db.delete("shared_book_meta", "book_uid = ?", arrayOf(clean))
             db.delete("shared_sync_bases", "book_uid = ?", arrayOf(clean))
+            AaModels.deleteProfile(db, clean)
             db.delete("ledger_books", "uid = ?", arrayOf(clean))
             if (normalizeBookUid(bookPrefs().getString(activeBookPrefKey(), null)) == clean) {
                 bookPrefs().edit().remove(activeBookPrefKey()).apply()
@@ -2909,22 +3653,50 @@ class LedgerStore(context: Context, private val name: String = "ledger.db", priv
             "NONE"
         }
 
+    internal data class ReimbursementSettleOutcome(
+        val settledCount: Int,
+        val settlementUid: String?,
+        val originalTotalCents: Long,
+        val actualReceivedCents: Long,
+        val shortfallCents: Long,
+        val splitExpenseRecordId: Long?,
+        val offsetIncomeRecordId: Long?,
+        val replenishedAccountUid: String?,
+    )
+
+    internal data class IncomeOffsetCandidate(
+        val id: Long,
+        val uid: String,
+        val merchant: String,
+        val category: String,
+        val amountCents: Long,
+        val occurredAt: Long,
+        val note: String,
+        val bookName: String,
+    )
+
     fun reimbursementSummary(
         bookUid: String? = null,
         filterByBook: Boolean = false,
         nowMs: Long = System.currentTimeMillis(),
         zone: java.time.ZoneId = java.time.ZoneId.systemDefault(),
+        includeSettledItems: Boolean = false,
     ): ReimbursementSummary {
         val db = readableDatabase
         val cleanBook = normalizeBookUid(bookUid).orEmpty()
         val bookSql = if (filterByBook) " AND COALESCE(r.book_uid, '') = ?" else ""
         val bookNames = books(includeDeleted = true).associate { it.uid to it.name }
+        val assetAccounts = accounts().associateBy { it.uid }
 
         val pendingArgs = if (filterByBook) arrayOf(cleanBook) else null
         var pendingAmount = 0L
+        var submittedCount = 0
+        var submittedAmount = 0L
         val items = db.rawQuery(
             """SELECT r.id, r.uid, r.merchant, r.category, r.amount, r.occurred_at, r.note,
-                      r.book_uid, COALESCE(r.exclude_from_budget, 0)
+                      r.book_uid, COALESCE(r.exclude_from_budget, 0), r.transaction_id,
+                      r.reimburse_submitted_at, r.reimburse_submit_note,
+                      r.reimburse_invoice_key, r.reimburse_invoice_name
                FROM records r
                WHERE r.state = 'POSTED' AND r.direction = 'EXPENSE' AND r.amount > 0
                  AND COALESCE(r.reimburse_status, 'NONE') = 'PENDING'
@@ -2937,6 +3709,11 @@ class LedgerStore(context: Context, private val name: String = "ledger.db", priv
                 while (cursor.moveToNext()) {
                     val amt = cursor.getLong(4)
                     pendingAmount = Math.addExact(pendingAmount, amt)
+                    val submittedAt = if (cursor.isNull(10)) null else cursor.getLong(10)
+                    if (submittedAt != null) {
+                        submittedCount++
+                        submittedAmount = Math.addExact(submittedAmount, amt)
+                    }
                     val bUid = if (cursor.isNull(7)) null else normalizeBookUid(cursor.getString(7))
                     val bName = bUid?.let { bookNames[it] } ?: LedgerBook.DEFAULT_NAME
                     add(
@@ -2951,6 +3728,11 @@ class LedgerStore(context: Context, private val name: String = "ledger.db", priv
                             bookUid = bUid,
                             bookName = bName,
                             excludeFromBudget = cursor.getInt(8) == 1,
+                            transactionId = if (cursor.isNull(9)) null else cursor.getString(9),
+                            submittedAt = submittedAt,
+                            submitNote = if (cursor.isNull(11)) null else cursor.getString(11),
+                            invoiceKey = if (cursor.isNull(12)) null else cursor.getString(12),
+                            invoiceName = if (cursor.isNull(13)) null else cursor.getString(13),
                         ),
                     )
                 }
@@ -2984,13 +3766,137 @@ class LedgerStore(context: Context, private val name: String = "ledger.db", priv
             }
         }
 
+        var settledTotalCount = 0
+        var settledTotalAmount = 0L
+        val settledItems = if (!includeSettledItems) {
+            emptyList()
+        } else {
+            val totalArgs = if (filterByBook) arrayOf(cleanBook) else null
+            db.rawQuery(
+                """SELECT COUNT(*), COALESCE(SUM(r.amount), 0)
+                   FROM records r
+                   WHERE r.state = 'POSTED' AND r.direction = 'EXPENSE' AND r.amount > 0
+                     AND COALESCE(r.reimburse_status, 'NONE') = 'REIMBURSED'
+                     $bookSql
+                     AND NOT EXISTS(SELECT 1 FROM record_deletions d WHERE d.record_id = r.id)""",
+                totalArgs,
+            ).use { cursor ->
+                if (cursor.moveToFirst()) {
+                    settledTotalCount = cursor.getInt(0)
+                    settledTotalAmount = cursor.getLong(1)
+                }
+            }
+            db.rawQuery(
+                """SELECT r.id, r.uid, r.merchant, r.category, r.amount, r.occurred_at, r.note,
+                          r.book_uid, COALESCE(r.exclude_from_budget, 0),
+                          r.reimbursed_at, r.reimbursed_note, r.transaction_id,
+                          r.reimburse_settlement_uid, r.reimburse_invoice_key, r.reimburse_invoice_name,
+                          s.actual_received_cents, s.original_total_cents,
+                          CASE WHEN s.split_expense_record_id IS NOT NULL
+                               AND EXISTS(SELECT 1 FROM records sr WHERE sr.id = s.split_expense_record_id AND NOT EXISTS(SELECT 1 FROM record_deletions sd WHERE sd.record_id = sr.id))
+                               THEN s.split_expense_record_id ELSE NULL END,
+                          CASE WHEN s.offset_income_record_id IS NOT NULL
+                               AND EXISTS(SELECT 1 FROM records ir WHERE ir.id = s.offset_income_record_id AND NOT EXISTS(SELECT 1 FROM record_deletions idel WHERE idel.record_id = ir.id))
+                               THEN s.offset_income_record_id ELSE NULL END,
+                          s.replenished_account_uid
+                   FROM records r
+                   LEFT JOIN reimbursement_settlements s ON s.settlement_uid = r.reimburse_settlement_uid
+                   WHERE r.state = 'POSTED' AND r.direction = 'EXPENSE' AND r.amount > 0
+                     AND COALESCE(r.reimburse_status, 'NONE') = 'REIMBURSED'
+                     $bookSql
+                     AND NOT EXISTS(SELECT 1 FROM record_deletions d WHERE d.record_id = r.id)
+                   ORDER BY COALESCE(r.reimbursed_at, r.occurred_at) DESC, r.id DESC
+                   LIMIT 120""",
+                totalArgs,
+            ).use { cursor ->
+                buildList {
+                    while (cursor.moveToNext()) {
+                        val bUid = if (cursor.isNull(7)) null else normalizeBookUid(cursor.getString(7))
+                        val bName = bUid?.let { bookNames[it] } ?: LedgerBook.DEFAULT_NAME
+                        val actual = if (cursor.isNull(15)) null else cursor.getLong(15)
+                        val origTotal = if (cursor.isNull(16)) null else cursor.getLong(16)
+                        val shortfall = if (actual != null && origTotal != null && origTotal > actual) origTotal - actual else null
+                        val repUid = if (cursor.isNull(19)) null else cursor.getString(19)
+                        add(
+                            ReimbursementPoolItem(
+                                id = cursor.getLong(0),
+                                uid = cursor.getString(1),
+                                merchant = cursor.getString(2),
+                                category = cursor.getString(3),
+                                amountCents = cursor.getLong(4),
+                                occurredAt = cursor.getLong(5),
+                                note = cursor.getString(6),
+                                bookUid = bUid,
+                                bookName = bName,
+                                excludeFromBudget = cursor.getInt(8) == 1,
+                                reimbursedAt = if (cursor.isNull(9)) null else cursor.getLong(9),
+                                reimbursedNote = if (cursor.isNull(10)) null else cursor.getString(10),
+                                transactionId = if (cursor.isNull(11)) null else cursor.getString(11),
+                                settlementUid = if (cursor.isNull(12)) null else cursor.getString(12),
+                                invoiceKey = if (cursor.isNull(13)) null else cursor.getString(13),
+                                invoiceName = if (cursor.isNull(14)) null else cursor.getString(14),
+                                batchActualCents = actual,
+                                batchShortfallCents = shortfall,
+                                batchSplitExpenseId = if (cursor.isNull(17)) null else cursor.getLong(17),
+                                batchOffsetIncomeId = if (cursor.isNull(18)) null else cursor.getLong(18),
+                                batchReplenishAccountName = repUid?.let { assetAccounts[it]?.name },
+                            ),
+                        )
+                    }
+                }
+            }
+        }
+
         return ReimbursementSummary(
             pendingCount = items.size,
             pendingAmountCents = pendingAmount,
             settledMonthCount = settledCount,
             settledMonthAmountCents = settledAmount,
             items = items,
+            settledTotalCount = settledTotalCount,
+            settledTotalAmountCents = settledTotalAmount,
+            settledItems = settledItems,
+            submittedCount = submittedCount,
+            submittedAmountCents = submittedAmount,
         )
+    }
+
+    internal fun reimbursementIncomeCandidates(
+        nowMs: Long = System.currentTimeMillis(),
+        lookbackDays: Long = 90L,
+    ): List<IncomeOffsetCandidate> {
+        val db = readableDatabase
+        val cutoff = (nowMs - lookbackDays * 86_400_000L).coerceAtLeast(1L)
+        val bookNames = books(includeDeleted = true).associate { it.uid to it.name }
+        return db.rawQuery(
+            """SELECT r.id, r.uid, r.merchant, r.category, r.amount, r.occurred_at, r.note, r.book_uid
+               FROM records r
+               WHERE r.state = 'POSTED' AND r.direction = 'INCOME' AND r.amount > 0
+                 AND COALESCE(r.reimburse_offset_batch_uid, '') = ''
+                 AND r.occurred_at >= ?
+                 AND NOT EXISTS(SELECT 1 FROM record_deletions d WHERE d.record_id = r.id)
+               ORDER BY r.occurred_at DESC, r.id DESC
+               LIMIT 40""",
+            arrayOf(cutoff.toString()),
+        ).use { c ->
+            buildList {
+                while (c.moveToNext()) {
+                    val bUid = if (c.isNull(7)) null else normalizeBookUid(c.getString(7))
+                    add(
+                        IncomeOffsetCandidate(
+                            id = c.getLong(0),
+                            uid = c.getString(1),
+                            merchant = c.getString(2),
+                            category = c.getString(3),
+                            amountCents = c.getLong(4),
+                            occurredAt = c.getLong(5),
+                            note = c.getString(6),
+                            bookName = bUid?.let { bookNames[it] } ?: LedgerBook.DEFAULT_NAME,
+                        ),
+                    )
+                }
+            }
+        }
     }
 
     @Synchronized
@@ -2998,46 +3904,259 @@ class LedgerStore(context: Context, private val name: String = "ledger.db", priv
         ids: List<Long>,
         reimbursedNote: String = "",
         nowMs: Long = System.currentTimeMillis(),
-    ): Int {
+    ): Int = settleReimbursementsDetailed(
+        ids = ids,
+        reimbursedNote = reimbursedNote,
+        nowMs = nowMs,
+    ).settledCount
+
+    @Synchronized
+    internal fun settleReimbursementsDetailed(
+        ids: List<Long>,
+        reimbursedNote: String = "",
+        actualReceivedCents: Long? = null,
+        recordDiffAsPersonalExpense: Boolean = false,
+        diffCategory: String? = null,
+        offsetIncomeRecordId: Long? = null,
+        replenishAccountUid: String? = null,
+        nowMs: Long = System.currentTimeMillis(),
+    ): ReimbursementSettleOutcome {
         val cleanIds = ids.filter { it > 0L }.distinct()
         require(cleanIds.isNotEmpty()) { "请至少选择一笔待报销账单" }
         require(cleanIds.size <= MAX_BATCH_MOVE_RECORDS) { "单次最多核销 $MAX_BATCH_MOVE_RECORDS 笔报销单" }
         val cleanNote = reimbursedNote.trim()
         require(cleanNote.length <= 120) { "核销备注最多 120 个字符" }
+
+        data class PendingRow(
+            val id: Long,
+            val uid: String,
+            val merchant: String,
+            val category: String,
+            val amountCents: Long,
+            val occurredAt: Long,
+            val note: String,
+            val bookUid: String?,
+            val hasRefund: Boolean,
+            val submittedAt: Long?,
+            val submitNote: String?,
+        )
+
         val db = writableDatabase
         val affectedBooks = linkedSetOf<String?>()
-        var updatedCount = 0
+        val settlementUid = UUID.randomUUID().toString()
+        var targetRows: List<PendingRow> = emptyList()
+        var originalTotalCents = 0L
+        var effectiveActual = 0L
+        var shortfallCents = 0L
+        var splitExpenseId: Long? = null
+        var linkedOffsetIncomeId: Long? = null
+        var appliedReplenishUid: String? = null
+
         db.beginTransaction()
         try {
             val placeholders = cleanIds.joinToString(",") { "?" }
-            db.rawQuery(
-                """SELECT r.id, r.book_uid FROM records r
+            targetRows = db.rawQuery(
+                """SELECT r.id, r.uid, r.merchant, r.category, r.amount, r.occurred_at, r.note,
+                          r.book_uid, r.refund_provider IS NOT NULL, r.reimburse_submitted_at, r.reimburse_submit_note
+                   FROM records r
                    WHERE r.id IN ($placeholders)
-                     AND r.state = 'POSTED' AND r.direction = 'EXPENSE'
+                     AND r.state = 'POSTED' AND r.direction = 'EXPENSE' AND r.amount > 0
                      AND COALESCE(r.reimburse_status, 'NONE') = 'PENDING'
                      AND NOT EXISTS(SELECT 1 FROM record_deletions d WHERE d.record_id = r.id)""",
                 cleanIds.map(Long::toString).toTypedArray(),
             ).use { c ->
-                while (c.moveToNext()) {
-                    affectedBooks.add(if (c.isNull(1)) null else normalizeBookUid(c.getString(1)))
+                buildList {
+                    while (c.moveToNext()) {
+                        val bUid = if (c.isNull(7)) null else normalizeBookUid(c.getString(7))
+                        affectedBooks.add(bUid)
+                        add(
+                            PendingRow(
+                                id = c.getLong(0),
+                                uid = c.getString(1),
+                                merchant = c.getString(2),
+                                category = c.getString(3),
+                                amountCents = c.getLong(4),
+                                occurredAt = c.getLong(5),
+                                note = c.getString(6),
+                                bookUid = bUid,
+                                hasRefund = c.getInt(8) == 1,
+                                submittedAt = if (c.isNull(9)) null else c.getLong(9),
+                                submitNote = if (c.isNull(10)) null else c.getString(10),
+                            ),
+                        )
+                    }
                 }
             }
-            val values = ContentValues().apply {
-                put("reimburse_status", "REIMBURSED")
-                put("reimbursed_at", nowMs)
-                if (cleanNote.isEmpty()) putNull("reimbursed_note") else put("reimbursed_note", cleanNote)
+
+            if (targetRows.isEmpty()) {
+                db.setTransactionSuccessful()
+                return ReimbursementSettleOutcome(0, null, 0L, 0L, 0L, null, null, null)
             }
-            updatedCount = db.update(
-                "records",
-                values,
-                "id IN ($placeholders) AND state='POSTED' AND direction='EXPENSE' AND COALESCE(reimburse_status,'NONE')='PENDING' AND NOT EXISTS(SELECT 1 FROM record_deletions d WHERE d.record_id=records.id)",
-                cleanIds.map(Long::toString).toTypedArray(),
+
+            originalTotalCents = targetRows.fold(0L) { sum, row -> Math.addExact(sum, row.amountCents) }
+            effectiveActual = actualReceivedCents ?: originalTotalCents
+            require(effectiveActual in 1L..Money.MAX_CENTS) { "实际到账金额须在 ¥0.01 至支持范围内" }
+            shortfallCents = (originalTotalCents - effectiveActual).coerceAtLeast(0L)
+
+            if (offsetIncomeRecordId != null) {
+                val incomeRow = db.rawQuery(
+                    """SELECT r.id, COALESCE(r.reimburse_offset_batch_uid, '')
+                       FROM records r
+                       WHERE r.id = ?
+                         AND r.state = 'POSTED' AND r.direction = 'INCOME' AND r.amount > 0
+                         AND NOT EXISTS(SELECT 1 FROM record_deletions d WHERE d.record_id = r.id)""",
+                    arrayOf(offsetIncomeRecordId.toString()),
+                ).use { c ->
+                    if (c.moveToFirst()) c.getLong(0) to c.getString(1) else null
+                } ?: throw IllegalArgumentException("所选到账收入流水不存在或已删除")
+                require(incomeRow.second.isEmpty()) { "该笔收入流水已关联过其他报销核销" }
+                linkedOffsetIncomeId = incomeRow.first
+            }
+
+            val cleanReplenishUid = if (linkedOffsetIncomeId != null) null else replenishAccountUid?.trim()?.takeIf(String::isNotEmpty)
+            if (cleanReplenishUid != null) {
+                val account = db.query(
+                    "accounts",
+                    null,
+                    "uid = ?",
+                    arrayOf(cleanReplenishUid),
+                    null,
+                    null,
+                    null,
+                ).use { c -> if (c.moveToFirst()) readAccount(c) else null }
+                    ?: throw IllegalArgumentException("所选回款资产账户不存在")
+                require(account.type == AccountType.ASSET) { "回款入账仅支持资产账户" }
+                val nextBalance = Math.addExact(account.amountCents, effectiveActual)
+                require(nextBalance <= Money.MAX_CENTS) { "账户回补后余额超出支持上限" }
+                if (!hasAccountSnapshot(db, account.uid)) {
+                    insertSnapshot(db, AccountSnapshot.created(account, maxOf(1L, nowMs - 1L)))
+                }
+                val updatedAccount = account.copy(amountCents = nextBalance)
+                updatedAccount.validate()
+                check(db.update("accounts", accountValues(updatedAccount), "id = ? AND uid = ?", arrayOf(account.id.toString(), account.uid)) == 1) {
+                    "回款账户更新失败"
+                }
+                insertSnapshot(
+                    db,
+                    AccountSnapshot.updated(
+                        previous = account,
+                        current = updatedAccount,
+                        recordedAt = nowMs,
+                        noteOverride = cleanNote.ifEmpty { "报销回款入账" },
+                    ),
+                )
+                appliedReplenishUid = account.uid
+            }
+
+            val settledAmounts = targetRows.associate { it.id to it.amountCents }.toMutableMap()
+            if (shortfallCents > 0L && recordDiffAsPersonalExpense) {
+                var remainingToDeduct = shortfallCents
+                for (row in targetRows.filter { !it.hasRefund }.sortedByDescending { it.amountCents }) {
+                    if (remainingToDeduct <= 0L) break
+                    val maxDeduct = (row.amountCents - 1L).coerceAtLeast(0L)
+                    val deduct = minOf(remainingToDeduct, maxDeduct)
+                    if (deduct > 0L) {
+                        val nextAmt = row.amountCents - deduct
+                        settledAmounts[row.id] = nextAmt
+                        remainingToDeduct -= deduct
+                        db.update(
+                            "records",
+                            ContentValues().apply { put("amount", nextAmt) },
+                            "id = ?",
+                            arrayOf(row.id.toString()),
+                        )
+                    }
+                }
+                val anchor = targetRows.maxBy { it.amountCents }
+                val splitMerchant = "${anchor.merchant.trim().ifEmpty { "报销差额" }}（差额自费）".take(60)
+                val splitCategory = diffCategory?.trim()?.takeIf { it.isNotEmpty() } ?: anchor.category
+                val splitTags = BillTags.extract(anchor.note)
+                val splitNote = BillTags.appendImportedTags(
+                    "报销差额自费 ¥${Money.format(shortfallCents)}",
+                    splitTags,
+                    maxLength = 500,
+                )
+                val splitRecord = LedgerRecord(
+                    capture = Capture(Source.MANUAL, "reimburse_diff", "", nowMs),
+                    bill = ParsedBill(
+                        amountCents = shortfallCents,
+                        direction = Direction.EXPENSE,
+                        merchant = splitMerchant,
+                        category = splitCategory,
+                        occurredAt = anchor.occurredAt,
+                        transactionId = null,
+                        reliable = true,
+                        reason = "",
+                        timeExplicit = true,
+                    ),
+                    state = RecordState.POSTED,
+                    note = splitNote,
+                    bookUid = anchor.bookUid,
+                    reimburseStatus = "NONE",
+                    excludeFromBudget = false,
+                )
+                val newId = db.insertOrThrow("records", null, values(splitRecord))
+                persistIdentities(db, newId, identities(splitRecord))
+                insertHistory(db, newId, RecordCaptureHistory(1, nowMs, "payment", shortfallCents, 0L, "", false))
+                linkMerchantIcon(db, newId, splitMerchant, null)
+                splitExpenseId = newId
+                affectedBooks.add(anchor.bookUid)
+            }
+
+            for (row in targetRows) {
+                val values = ContentValues().apply {
+                    put("reimburse_status", "REIMBURSED")
+                    put("exclude_from_budget", 1)
+                    put("reimbursed_at", nowMs)
+                    if (cleanNote.isEmpty()) putNull("reimbursed_note") else put("reimbursed_note", cleanNote)
+                    put("reimburse_settlement_uid", settlementUid)
+                }
+                db.update("records", values, "id = ?", arrayOf(row.id.toString()))
+                db.insertOrThrow(
+                    "reimbursement_settlement_items",
+                    null,
+                    ContentValues().apply {
+                        put("settlement_uid", settlementUid)
+                        put("record_id", row.id)
+                        put("original_amount_cents", row.amountCents)
+                        put("settled_amount_cents", settledAmounts.getValue(row.id))
+                        if (row.submittedAt == null) putNull("was_submitted_at") else put("was_submitted_at", row.submittedAt)
+                        if (row.submitNote.isNullOrBlank()) putNull("was_submit_note") else put("was_submit_note", row.submitNote)
+                    },
+                )
+            }
+
+            if (linkedOffsetIncomeId != null) {
+                db.update(
+                    "records",
+                    ContentValues().apply { put("reimburse_offset_batch_uid", settlementUid) },
+                    "id = ?",
+                    arrayOf(linkedOffsetIncomeId.toString()),
+                )
+            }
+
+            db.insertOrThrow(
+                "reimbursement_settlements",
+                null,
+                ContentValues().apply {
+                    put("settlement_uid", settlementUid)
+                    put("settled_at", nowMs)
+                    put("note", cleanNote)
+                    put("original_total_cents", originalTotalCents)
+                    put("actual_received_cents", effectiveActual)
+                    if (splitExpenseId == null) putNull("split_expense_record_id") else put("split_expense_record_id", splitExpenseId)
+                    if (linkedOffsetIncomeId == null) putNull("offset_income_record_id") else put("offset_income_record_id", linkedOffsetIncomeId)
+                    if (appliedReplenishUid == null) putNull("replenished_account_uid") else put("replenished_account_uid", appliedReplenishUid)
+                    put("replenished_amount_cents", if (appliedReplenishUid != null) effectiveActual else 0L)
+                },
             )
+
             db.setTransactionSuccessful()
         } finally {
             db.endTransaction()
         }
-        if (updatedCount > 0) {
+
+        if (targetRows.isNotEmpty()) {
             appContext?.let { ctx ->
                 runCatching { net.ankio.ledger.ui.widget.BudgetAppWidgetProvider.notifyChanged(ctx) }
                 runCatching {
@@ -3047,7 +4166,325 @@ class LedgerStore(context: Context, private val name: String = "ledger.db", priv
                 }
             }
         }
-        return updatedCount
+        return ReimbursementSettleOutcome(
+            settledCount = targetRows.size,
+            settlementUid = settlementUid,
+            originalTotalCents = originalTotalCents,
+            actualReceivedCents = effectiveActual,
+            shortfallCents = shortfallCents,
+            splitExpenseRecordId = splitExpenseId,
+            offsetIncomeRecordId = linkedOffsetIncomeId,
+            replenishedAccountUid = appliedReplenishUid,
+        )
+    }
+
+    @Synchronized
+    internal fun revertReimbursements(
+        ids: List<Long> = emptyList(),
+        settlementUid: String? = null,
+        restoreSubmitted: Boolean = false,
+        nowMs: Long = System.currentTimeMillis(),
+    ): Int {
+        val cleanIds = ids.filter { it > 0L }.distinct()
+        val cleanUid = settlementUid?.trim()?.takeIf(String::isNotEmpty)
+        require(cleanIds.isNotEmpty() || cleanUid != null) { "请选择要退回待报销的账单" }
+        require(cleanIds.size <= MAX_BATCH_MOVE_RECORDS) { "单次最多退回 $MAX_BATCH_MOVE_RECORDS 笔报销单" }
+
+        data class ReimbursedRow(
+            val id: Long,
+            val amountCents: Long,
+            val bookUid: String?,
+            val settlementUid: String?,
+        )
+
+        val db = writableDatabase
+        val affectedBooks = linkedSetOf<String?>()
+        val orphanInvoices = mutableListOf<String>()
+        var revertedCount = 0
+
+        db.beginTransaction()
+        try {
+            val (sql, args) = if (cleanIds.isNotEmpty()) {
+                val placeholders = cleanIds.joinToString(",") { "?" }
+                """SELECT r.id, r.amount, r.book_uid, r.reimburse_settlement_uid
+                   FROM records r
+                   WHERE r.id IN ($placeholders)
+                     AND r.state = 'POSTED' AND r.direction = 'EXPENSE'
+                     AND COALESCE(r.reimburse_status, 'NONE') = 'REIMBURSED'
+                     AND NOT EXISTS(SELECT 1 FROM record_deletions d WHERE d.record_id = r.id)""" to
+                    cleanIds.map(Long::toString).toTypedArray()
+            } else {
+                """SELECT r.id, r.amount, r.book_uid, r.reimburse_settlement_uid
+                   FROM records r
+                   WHERE r.reimburse_settlement_uid = ?
+                     AND r.state = 'POSTED' AND r.direction = 'EXPENSE'
+                     AND COALESCE(r.reimburse_status, 'NONE') = 'REIMBURSED'
+                     AND NOT EXISTS(SELECT 1 FROM record_deletions d WHERE d.record_id = r.id)""" to
+                    arrayOf(cleanUid!!)
+            }
+
+            val rows = db.rawQuery(sql, args).use { c ->
+                buildList {
+                    while (c.moveToNext()) {
+                        val bUid = if (c.isNull(2)) null else normalizeBookUid(c.getString(2))
+                        affectedBooks.add(bUid)
+                        add(
+                            ReimbursedRow(
+                                id = c.getLong(0),
+                                amountCents = c.getLong(1),
+                                bookUid = bUid,
+                                settlementUid = if (c.isNull(3)) null else c.getString(3),
+                            ),
+                        )
+                    }
+                }
+            }
+
+            if (rows.isEmpty()) {
+                db.setTransactionSuccessful()
+                return 0
+            }
+
+            val revertedByBatch = linkedMapOf<String, Pair<Long, Long>>() // sUid -> (revertedOrigSum, revertedShrinkSum)
+            for (row in rows) {
+                val sUid = row.settlementUid
+                var origAmount = row.amountCents
+                var settledAmount = row.amountCents
+                var wasSubmittedAt: Long? = null
+                var wasSubmitNote: String? = null
+
+                if (sUid != null) {
+                    db.rawQuery(
+                        """SELECT original_amount_cents, settled_amount_cents, was_submitted_at, was_submit_note
+                           FROM reimbursement_settlement_items
+                           WHERE settlement_uid = ? AND record_id = ?""",
+                        arrayOf(sUid, row.id.toString()),
+                    ).use { c ->
+                        if (c.moveToFirst()) {
+                            origAmount = c.getLong(0)
+                            settledAmount = c.getLong(1)
+                            wasSubmittedAt = if (c.isNull(2)) null else c.getLong(2)
+                            wasSubmitNote = if (c.isNull(3)) null else c.getString(3)
+                        }
+                    }
+                    db.delete(
+                        "reimbursement_settlement_items",
+                        "settlement_uid = ? AND record_id = ?",
+                        arrayOf(sUid, row.id.toString()),
+                    )
+                    val shrink = (origAmount - settledAmount).coerceAtLeast(0L)
+                    val prev = revertedByBatch[sUid] ?: (0L to 0L)
+                    revertedByBatch[sUid] = (prev.first + origAmount) to (prev.second + shrink)
+                }
+
+                val values = ContentValues().apply {
+                    if (origAmount > 0L && origAmount != row.amountCents) {
+                        put("amount", origAmount)
+                    }
+                    put("reimburse_status", "PENDING")
+                    // Always preserve budget isolation when reverting to PENDING.
+                    put("exclude_from_budget", 1)
+                    putNull("reimbursed_at")
+                    putNull("reimbursed_note")
+                    putNull("reimburse_settlement_uid")
+                    if (restoreSubmitted && sUid != null) {
+                        if (wasSubmittedAt == null) putNull("reimburse_submitted_at") else put("reimburse_submitted_at", wasSubmittedAt)
+                        if (wasSubmitNote.isNullOrBlank()) putNull("reimburse_submit_note") else put("reimburse_submit_note", wasSubmitNote)
+                    } else {
+                        putNull("reimburse_submitted_at")
+                        putNull("reimburse_submit_note")
+                    }
+                }
+                revertedCount += db.update("records", values, "id = ?", arrayOf(row.id.toString()))
+            }
+
+            for ((sUid, sums) in revertedByBatch) {
+                val remaining = db.rawQuery(
+                    """SELECT COUNT(*) FROM records r
+                       WHERE r.reimburse_settlement_uid = ?
+                         AND COALESCE(r.reimburse_status, 'NONE') = 'REIMBURSED'
+                         AND NOT EXISTS(SELECT 1 FROM record_deletions d WHERE d.record_id = r.id)""",
+                    arrayOf(sUid),
+                ).use { c -> if (c.moveToFirst()) c.getInt(0) else 0 }
+
+                val meta = db.rawQuery(
+                    """SELECT original_total_cents, split_expense_record_id, offset_income_record_id,
+                              replenished_account_uid, replenished_amount_cents
+                       FROM reimbursement_settlements WHERE settlement_uid = ?""",
+                    arrayOf(sUid),
+                ).use { c ->
+                    if (!c.moveToFirst()) null
+                    else Triple(
+                        c.getLong(0),
+                        (if (c.isNull(1)) null else c.getLong(1)) to (if (c.isNull(2)) null else c.getLong(2)),
+                        (if (c.isNull(3)) null else c.getString(3)) to c.getLong(4),
+                    )
+                } ?: continue
+
+                val splitId = meta.second.first
+                val offsetId = meta.second.second
+                val replenishUid = meta.third.first
+                val replenishAmt = meta.third.second
+
+                if (remaining == 0) {
+                    if (splitId != null) {
+                        val splitBook = db.query("records", arrayOf("book_uid"), "id = ?", arrayOf(splitId.toString()), null, null, null)
+                            .use { if (it.moveToFirst() && !it.isNull(0)) normalizeBookUid(it.getString(0)) else null }
+                        affectedBooks.add(splitBook)
+                        deleteRecordInTransaction(db, splitId)?.let(orphanInvoices::add)
+                    }
+                    if (offsetId != null) {
+                        db.update(
+                            "records",
+                            ContentValues().apply { putNull("reimburse_offset_batch_uid") },
+                            "id = ? AND reimburse_offset_batch_uid = ?",
+                            arrayOf(offsetId.toString(), sUid),
+                        )
+                    }
+                    if (replenishUid != null && replenishAmt > 0L) {
+                        val account = db.query("accounts", null, "uid = ?", arrayOf(replenishUid), null, null, null)
+                            .use { c -> if (c.moveToFirst()) readAccount(c) else null }
+                        if (account != null && account.type == AccountType.ASSET) {
+                            if (!hasAccountSnapshot(db, account.uid)) {
+                                insertSnapshot(db, AccountSnapshot.created(account, maxOf(1L, nowMs - 1L)))
+                            }
+                            val rolledBackCents = (account.amountCents - replenishAmt).coerceAtLeast(0L)
+                            val updatedAcc = account.copy(amountCents = rolledBackCents)
+                            updatedAcc.validate()
+                            db.update("accounts", accountValues(updatedAcc), "id = ? AND uid = ?", arrayOf(account.id.toString(), account.uid))
+                            insertSnapshot(
+                                db,
+                                AccountSnapshot.updated(
+                                    previous = account,
+                                    current = updatedAcc,
+                                    recordedAt = nowMs,
+                                    noteOverride = "退回待报销回滚入账",
+                                ),
+                            )
+                        }
+                    }
+                    db.delete("reimbursement_settlements", "settlement_uid = ?", arrayOf(sUid))
+                } else {
+                    if (splitId != null && sums.second > 0L) {
+                        val splitRow = db.query("records", arrayOf("amount", "book_uid"), "id = ?", arrayOf(splitId.toString()), null, null, null)
+                            .use { if (it.moveToFirst()) it.getLong(0) to (if (it.isNull(1)) null else normalizeBookUid(it.getString(1))) else null }
+                        if (splitRow != null) {
+                            affectedBooks.add(splitRow.second)
+                            val nextSplitAmt = splitRow.first - sums.second
+                            if (nextSplitAmt > 0L) {
+                                db.update(
+                                    "records",
+                                    ContentValues().apply {
+                                        put("amount", nextSplitAmt)
+                                        put("note", "报销差额自费 ¥${Money.format(nextSplitAmt)}")
+                                    },
+                                    "id = ?",
+                                    arrayOf(splitId.toString()),
+                                )
+                            } else {
+                                deleteRecordInTransaction(db, splitId)?.let(orphanInvoices::add)
+                                db.update(
+                                    "reimbursement_settlements",
+                                    ContentValues().apply { putNull("split_expense_record_id") },
+                                    "settlement_uid = ?",
+                                    arrayOf(sUid),
+                                )
+                            }
+                        }
+                    }
+                    val nextOrigTotal = (meta.first - sums.first).coerceAtLeast(0L)
+                    db.update(
+                        "reimbursement_settlements",
+                        ContentValues().apply { put("original_total_cents", nextOrigTotal) },
+                        "settlement_uid = ?",
+                        arrayOf(sUid),
+                    )
+                }
+            }
+
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+
+        if (orphanInvoices.isNotEmpty()) {
+            appContext?.let { ctx ->
+                val storeInv = ReimbursementInvoices(ctx)
+                orphanInvoices.forEach { key -> runCatching { storeInv.deleteIfPresent(name, key) } }
+            }
+        }
+        if (revertedCount > 0) {
+            appContext?.let { ctx ->
+                runCatching { net.ankio.ledger.ui.widget.BudgetAppWidgetProvider.notifyChanged(ctx) }
+                runCatching {
+                    for (b in affectedBooks) {
+                        BudgetAlertNotifier.reconcileBook(ctx, this, b)
+                    }
+                }
+            }
+        }
+        return revertedCount
+    }
+
+    @Synchronized
+    internal fun updateReimbursedBatchNote(
+        ids: List<Long> = emptyList(),
+        settlementUid: String? = null,
+        nextNote: String,
+    ): Int {
+        val cleanIds = ids.filter { it > 0L }.distinct()
+        val cleanUid = settlementUid?.trim()?.takeIf(String::isNotEmpty)
+        require(cleanIds.isNotEmpty() || cleanUid != null) { "请选择要修改备注的核销批次" }
+        val cleanNote = nextNote.trim()
+        require(cleanNote.length <= 120) { "核销备注最多 120 个字符" }
+
+        val db = writableDatabase
+        var updated = 0
+        db.beginTransaction()
+        try {
+            val values = ContentValues().apply {
+                if (cleanNote.isEmpty()) putNull("reimbursed_note") else put("reimbursed_note", cleanNote)
+            }
+            if (cleanUid != null) {
+                updated = db.update(
+                    "records",
+                    values,
+                    "reimburse_settlement_uid = ? AND COALESCE(reimburse_status,'NONE')='REIMBURSED' AND NOT EXISTS(SELECT 1 FROM record_deletions d WHERE d.record_id=records.id)",
+                    arrayOf(cleanUid),
+                )
+                db.update(
+                    "reimbursement_settlements",
+                    ContentValues().apply { put("note", cleanNote) },
+                    "settlement_uid = ?",
+                    arrayOf(cleanUid),
+                )
+            } else {
+                val placeholders = cleanIds.joinToString(",") { "?" }
+                val args = cleanIds.map(Long::toString).toTypedArray()
+                updated = db.update(
+                    "records",
+                    values,
+                    "id IN ($placeholders) AND COALESCE(reimburse_status,'NONE')='REIMBURSED' AND NOT EXISTS(SELECT 1 FROM record_deletions d WHERE d.record_id=records.id)",
+                    args,
+                )
+                val sUids = db.rawQuery(
+                    "SELECT DISTINCT reimburse_settlement_uid FROM records WHERE id IN ($placeholders) AND reimburse_settlement_uid IS NOT NULL",
+                    args,
+                ).use { c -> buildList { while (c.moveToNext()) add(c.getString(0)) } }
+                for (sUid in sUids) {
+                    db.update(
+                        "reimbursement_settlements",
+                        ContentValues().apply { put("note", cleanNote) },
+                        "settlement_uid = ?",
+                        arrayOf(sUid),
+                    )
+                }
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+        return updated
     }
 
     fun isSharedBook(uid: String?): Boolean {
@@ -3095,6 +4532,8 @@ class LedgerStore(context: Context, private val name: String = "ledger.db", priv
                 put("members_json", meta.membersJson)
                 put("last_revision", meta.lastRevision)
                 put("synced_at", meta.syncedAt)
+                put("aa_locked", if (meta.aaLocked) 1 else 0)
+                put("aa_pending_json", meta.aaPendingJson)
             },
             SQLiteDatabase.CONFLICT_REPLACE,
         )
@@ -3255,10 +4694,13 @@ class LedgerStore(context: Context, private val name: String = "ledger.db", priv
                 val memberCount = b.optInt("memberCount", 1).coerceIn(1, 5)
                 val membersJson = (b.optJSONArray("members") ?: JSONArray()).toString()
                 val remoteRev = b.optLong("revision", 0L)
+                val aaLocked = b.optBoolean("aaLocked", false)
+                val aaPendingJson = (b.optJSONArray("aaPendingSettlements") ?: JSONArray()).toString()
                 val prevMeta = prevMetas[bookUid]
                 if (prevMeta == null || prevMeta.inviteCode != inviteCode || prevMeta.isOwner != isOwner ||
                     prevMeta.memberCount != memberCount || prevMeta.membersJson != membersJson ||
-                    prevMeta.lastRevision != remoteRev
+                    prevMeta.lastRevision != remoteRev || prevMeta.aaLocked != aaLocked ||
+                    prevMeta.aaPendingJson != aaPendingJson
                 ) {
                     db.insertWithOnConflict(
                         "shared_book_meta",
@@ -3272,6 +4714,8 @@ class LedgerStore(context: Context, private val name: String = "ledger.db", priv
                             put("members_json", membersJson)
                             put("last_revision", remoteRev)
                             put("synced_at", now)
+                            put("aa_locked", if (aaLocked) 1 else 0)
+                            put("aa_pending_json", aaPendingJson)
                         },
                         SQLiteDatabase.CONFLICT_REPLACE,
                     )
@@ -3389,6 +4833,8 @@ class LedgerStore(context: Context, private val name: String = "ledger.db", priv
 
     private fun readSharedBookMeta(c: Cursor): SharedBookMeta {
         val inviteIdx = c.getColumnIndexOrThrow("invite_code")
+        val aaLockedIdx = c.getColumnIndex("aa_locked")
+        val aaPendingIdx = c.getColumnIndex("aa_pending_json")
         return SharedBookMeta(
             bookUid = c.getString(c.getColumnIndexOrThrow("book_uid")),
             inviteCode = if (c.isNull(inviteIdx)) null else c.getString(inviteIdx),
@@ -3398,6 +4844,8 @@ class LedgerStore(context: Context, private val name: String = "ledger.db", priv
             membersJson = c.getString(c.getColumnIndexOrThrow("members_json")),
             lastRevision = c.getLong(c.getColumnIndexOrThrow("last_revision")),
             syncedAt = c.getLong(c.getColumnIndexOrThrow("synced_at")),
+            aaLocked = aaLockedIdx >= 0 && c.getInt(aaLockedIdx) == 1,
+            aaPendingJson = if (aaPendingIdx >= 0 && !c.isNull(aaPendingIdx)) c.getString(aaPendingIdx) else "[]",
         )
     }
 
@@ -3408,6 +4856,7 @@ class LedgerStore(context: Context, private val name: String = "ledger.db", priv
                       COUNT(*)
                FROM records r
                WHERE r.state = 'POSTED' AND r.occurred_at >= ? AND r.occurred_at < ?
+                 AND ${AaModels.NOT_SETTLEMENT_SQL}
                  AND NOT EXISTS(SELECT 1 FROM record_deletions d WHERE d.record_id = r.id)
                GROUP BY COALESCE(r.book_uid, '')""",
             arrayOf(startMs.toString(), endExclusiveMs.toString()),
@@ -3423,12 +4872,13 @@ class LedgerStore(context: Context, private val name: String = "ledger.db", priv
         readableDatabase.rawQuery(
             """SELECT COALESCE(r.book_uid, ''),
                       COALESCE(SUM(CASE WHEN r.direction = 'EXPENSE' AND r.amount > 0 THEN r.amount ELSE 0 END), 0),
-                      COALESCE(SUM(CASE WHEN r.direction = 'INCOME' AND r.amount > 0 THEN r.amount ELSE 0 END), 0),
+                      COALESCE(SUM(CASE WHEN r.direction = 'INCOME' AND r.amount > 0 AND COALESCE(r.reimburse_offset_batch_uid, '') = '' THEN r.amount ELSE 0 END), 0),
                       COUNT(*),
                       MIN(r.occurred_at),
                       MAX(r.occurred_at)
                FROM records r
                WHERE r.state = 'POSTED'
+                 AND ${AaModels.NOT_SETTLEMENT_SQL}
                  AND NOT EXISTS(SELECT 1 FROM record_deletions d WHERE d.record_id = r.id)
                GROUP BY COALESCE(r.book_uid, '')""",
             null,
@@ -3466,14 +4916,15 @@ class LedgerStore(context: Context, private val name: String = "ledger.db", priv
         db.rawQuery(
             """SELECT
                   COALESCE(SUM(CASE WHEN r.direction = 'EXPENSE' AND r.amount > 0 THEN r.amount ELSE 0 END), 0),
-                  COALESCE(SUM(CASE WHEN r.direction = 'INCOME' AND r.amount > 0 THEN r.amount ELSE 0 END), 0),
+                  COALESCE(SUM(CASE WHEN r.direction = 'INCOME' AND r.amount > 0 AND COALESCE(r.reimburse_offset_batch_uid, '') = '' THEN r.amount ELSE 0 END), 0),
                   COALESCE(SUM(CASE WHEN r.direction = 'EXPENSE' AND r.amount > 0 THEN 1 ELSE 0 END), 0),
-                  COALESCE(SUM(CASE WHEN r.direction = 'INCOME' AND r.amount > 0 THEN 1 ELSE 0 END), 0),
+                  COALESCE(SUM(CASE WHEN r.direction = 'INCOME' AND r.amount > 0 AND COALESCE(r.reimburse_offset_batch_uid, '') = '' THEN 1 ELSE 0 END), 0),
                   MIN(r.occurred_at),
                   MAX(r.occurred_at)
                FROM records r
                WHERE r.state = 'POSTED'
                  AND COALESCE(r.book_uid, '') = ?
+                 AND ${AaModels.NOT_SETTLEMENT_SQL}
                  AND NOT EXISTS(SELECT 1 FROM record_deletions d WHERE d.record_id = r.id)""",
             arrayOf(cleanUid),
         ).use { cursor ->
@@ -3492,6 +4943,7 @@ class LedgerStore(context: Context, private val name: String = "ledger.db", priv
                FROM records r
                WHERE r.state = 'POSTED' AND r.direction = 'EXPENSE' AND r.amount > 0
                  AND COALESCE(r.book_uid, '') = ?
+                 AND ${AaModels.NOT_SETTLEMENT_SQL}
                  AND NOT EXISTS(SELECT 1 FROM record_deletions d WHERE d.record_id = r.id)
                GROUP BY r.category
                ORDER BY total DESC, cnt DESC, r.category ASC""",
@@ -3638,20 +5090,25 @@ class LedgerStore(context: Context, private val name: String = "ledger.db", priv
         category: String? = null,
         addTag: String? = null,
         reimburseAction: String? = null,
+        submitNote: String? = null,
+        nowMs: Long = System.currentTimeMillis(),
+        subCategory: String? = null,
     ): Int {
         val cleanIds = ids.filter { it > 0L }.distinct()
         require(cleanIds.isNotEmpty()) { "请至少选择一笔账单" }
         require(cleanIds.size <= MAX_BATCH_MOVE_RECORDS) { "单次最多批量处理 $MAX_BATCH_MOVE_RECORDS 笔账单" }
 
         val cleanCategory = category?.trim()?.takeIf(String::isNotEmpty)
+        val cleanSubCategory = subCategory?.let(SubcategoryCatalog::sanitizeOptional)
         val cleanTag = if (addTag.isNullOrBlank()) null else {
             BillTags.normalizeTagName(addTag)
                 ?: throw IllegalArgumentException("标签格式无效（最多 20 字，不含空格或符号）")
         }
         val cleanReimburseAction = reimburseAction?.trim()?.uppercase(java.util.Locale.ROOT)?.takeIf(String::isNotEmpty)
-        require(cleanReimburseAction == null || cleanReimburseAction in setOf("MARK_PENDING", "CLEAR")) {
+        require(cleanReimburseAction == null || cleanReimburseAction in setOf("MARK_PENDING", "CLEAR", "MARK_SUBMITTED", "UNMARK_SUBMITTED")) {
             "批量报销操作无效"
         }
+        val cleanSubmitNote = submitNote?.trim()?.take(120)
         require(cleanCategory != null || cleanTag != null || cleanReimburseAction != null) {
             "请指定要批量更新的内容"
         }
@@ -3670,7 +5127,8 @@ class LedgerStore(context: Context, private val name: String = "ledger.db", priv
         try {
             val placeholders = cleanIds.joinToString(",") { "?" }
             db.rawQuery(
-                """SELECT r.id, r.direction, r.category, r.note, r.state, COALESCE(r.reimburse_status,'NONE'), r.book_uid
+                """SELECT r.id, r.direction, r.category, r.note, r.state, COALESCE(r.reimburse_status,'NONE'), r.book_uid,
+                          r.reimburse_submitted_at, COALESCE(r.sub_category,'')
                    FROM records r
                    WHERE r.id IN ($placeholders)
                      AND NOT EXISTS(SELECT 1 FROM record_deletions d WHERE d.record_id = r.id)""",
@@ -3683,7 +5141,9 @@ class LedgerStore(context: Context, private val name: String = "ledger.db", priv
                     val oldNote = if (c.isNull(3)) "" else c.getString(3)
                     val recState = c.getString(4)
                     val oldReimburse = c.getString(5)
-                    val recBook = if (c.isNull(6)) null else normalizeBookUid(c.getString(6))
+                    val recBook = if (cursorIsNullOrText(c, 6)) null else normalizeBookUid(c.getString(6))
+                    val oldSubmittedAt = if (c.isNull(7)) null else c.getLong(7)
+                    val oldSubCat = SubcategoryCatalog.sanitizeOptional(c.getString(8))
 
                     val values = ContentValues()
                     var rowChanged = false
@@ -3691,8 +5151,10 @@ class LedgerStore(context: Context, private val name: String = "ledger.db", priv
                     if (cleanCategory != null) {
                         val validForDir = (dir == Direction.EXPENSE.name && cleanCategory in expenseCategories) ||
                             (dir == Direction.INCOME.name && cleanCategory in incomeCategories)
-                        if (validForDir && oldCat != cleanCategory) {
+                        val targetSub = cleanSubCategory ?: ""
+                        if (validForDir && (oldCat != cleanCategory || oldSubCat != targetSub)) {
                             values.put("category", cleanCategory)
+                            values.put("sub_category", targetSub)
                             rowChanged = true
                         }
                     }
@@ -3709,12 +5171,31 @@ class LedgerStore(context: Context, private val name: String = "ledger.db", priv
                             values.put("exclude_from_budget", 1)
                             values.putNull("reimbursed_at")
                             values.putNull("reimbursed_note")
+                            values.putNull("reimburse_settlement_uid")
+                            values.putNull("reimburse_submitted_at")
+                            values.putNull("reimburse_submit_note")
                             rowChanged = true
                         } else if (cleanReimburseAction == "CLEAR" && oldReimburse != "NONE") {
                             values.put("reimburse_status", "NONE")
                             values.put("exclude_from_budget", 0)
                             values.putNull("reimbursed_at")
                             values.putNull("reimbursed_note")
+                            values.putNull("reimburse_settlement_uid")
+                            values.putNull("reimburse_submitted_at")
+                            values.putNull("reimburse_submit_note")
+                            rowChanged = true
+                        } else if (cleanReimburseAction == "MARK_SUBMITTED" && recState == RecordState.POSTED.name && oldReimburse == "PENDING") {
+                            values.put("exclude_from_budget", 1)
+                            if (oldSubmittedAt == null) values.put("reimburse_submitted_at", nowMs)
+                            if (cleanSubmitNote != null) {
+                                if (cleanSubmitNote.isEmpty()) values.putNull("reimburse_submit_note")
+                                else values.put("reimburse_submit_note", cleanSubmitNote)
+                            }
+                            rowChanged = true
+                        } else if (cleanReimburseAction == "UNMARK_SUBMITTED" && oldReimburse == "PENDING" && oldSubmittedAt != null) {
+                            values.put("exclude_from_budget", 1)
+                            values.putNull("reimburse_submitted_at")
+                            values.putNull("reimburse_submit_note")
                             rowChanged = true
                         }
                     }
@@ -3741,18 +5222,314 @@ class LedgerStore(context: Context, private val name: String = "ledger.db", priv
         return updatedCount
     }
 
+    fun aaBookProfile(uid: String?): AaBookProfile? =
+        normalizeBookUid(uid)?.let { AaModels.readProfile(readableDatabase, it) }
+
+    fun aaBookProfiles(): Map<String, AaBookProfile> =
+        AaModels.readAllProfiles(readableDatabase)
+
+    fun isLocalAaBook(uid: String?): Boolean =
+        aaBookProfile(uid)?.localEnabled == true
+
+    fun isAaCapableBook(uid: String?): Boolean =
+        isSharedBook(uid) || isLocalAaBook(uid)
+
+    @Synchronized
+    fun saveAaBookConfig(
+        bookUid: String?,
+        action: String,
+        selfAlias: String? = null,
+        memberName: String? = null,
+        targetMember: String? = null,
+        virtualMembers: List<String>? = null,
+    ): AaBookProfile {
+        val cleanUid = normalizeBookUid(bookUid) ?: throw IllegalArgumentException("请选择专项账本")
+        requireNotNull(getBook(cleanUid)) { "账本不存在" }
+        val db = writableDatabase
+        val now = System.currentTimeMillis()
+        val existing = AaModels.readProfile(db, cleanUid) ?: AaBookProfile(bookUid = cleanUid)
+        val cloudMeta = sharedBookMeta(cleanUid)
+        val cloudNames = buildSet {
+            if (cloudMeta != null) {
+                val arr = runCatching { JSONArray(cloudMeta.membersJson) }.getOrElse { JSONArray() }
+                for (i in 0 until arr.length()) {
+                    arr.optJSONObject(i)?.optString("username")?.let(AaModels::normalizeMemberName)?.let(::add)
+                }
+            }
+        }
+        when (action.trim()) {
+            "enableLocal" -> {
+                val nextAlias = selfAlias?.let(AaModels::normalizeMemberName) ?: existing.selfAlias
+                val nextVirtual = virtualMembers?.let {
+                    AaModels.normalizeMemberList(it, AaModels.MAX_VIRTUAL_MEMBERS)
+                } ?: existing.virtualMembers
+                AaModels.writeProfile(
+                    db,
+                    existing.copy(
+                        localEnabled = true,
+                        selfAlias = nextAlias,
+                        virtualMembers = nextVirtual.filter { it !in cloudNames && it != nextAlias },
+                        updatedAt = now,
+                    ),
+                )
+            }
+            "disableLocal" -> {
+                require(cloudMeta == null) { "云共享账本请在协作管理中退出或关闭共享" }
+                AaModels.writeProfile(db, existing.copy(localEnabled = false, updatedAt = now))
+            }
+            "setSelfAlias" -> {
+                val nextAlias = AaModels.normalizeMemberName(selfAlias)
+                    ?: throw IllegalArgumentException("我的称呼需为 1 至 20 个有效字符")
+                val oldAlias = existing.selfAlias
+                db.beginTransaction()
+                try {
+                    if (oldAlias != nextAlias && cloudMeta == null) {
+                        rewriteRecordMember(db, cleanUid, oldAlias, nextAlias)
+                    }
+                    AaModels.writeProfile(
+                        db,
+                        existing.copy(
+                            selfAlias = nextAlias,
+                            virtualMembers = existing.virtualMembers.filter { it != nextAlias },
+                            updatedAt = now,
+                        ),
+                    )
+                    db.setTransactionSuccessful()
+                } finally {
+                    db.endTransaction()
+                }
+            }
+            "addVirtualMember" -> {
+                val cleanName = AaModels.normalizeMemberName(memberName)
+                    ?: throw IllegalArgumentException("成员名称需为 1 至 20 个有效字符（不含逗号与引号）")
+                require(cleanName !in cloudNames) { "该成员已在云端协作列表中" }
+                require(cloudMeta != null || cleanName != existing.selfAlias) { "不能与当前称呼重复" }
+                require(cleanName !in existing.virtualMembers) { "该虚拟成员已存在" }
+                require(existing.virtualMembers.size < AaModels.MAX_VIRTUAL_MEMBERS) {
+                    "最多添加 ${AaModels.MAX_VIRTUAL_MEMBERS} 位虚拟成员"
+                }
+                AaModels.writeProfile(
+                    db,
+                    existing.copy(virtualMembers = existing.virtualMembers + cleanName, updatedAt = now),
+                )
+            }
+            "removeVirtualMember" -> {
+                val cleanName = AaModels.normalizeMemberName(memberName)
+                    ?: throw IllegalArgumentException("请选择要移除的虚拟成员")
+                AaModels.writeProfile(
+                    db,
+                    existing.copy(virtualMembers = existing.virtualMembers.filter { it != cleanName }, updatedAt = now),
+                )
+            }
+            "claimVirtualMember" -> {
+                val oldName = AaModels.normalizeMemberName(memberName)
+                    ?: throw IllegalArgumentException("请选择待合并的虚拟成员")
+                val newName = AaModels.normalizeMemberName(targetMember)
+                    ?: throw IllegalArgumentException("请选择目标实名成员")
+                require(oldName != newName) { "目标成员与原名称相同" }
+                db.beginTransaction()
+                try {
+                    rewriteRecordMember(db, cleanUid, oldName, newName)
+                    AaModels.writeProfile(
+                        db,
+                        existing.copy(
+                            virtualMembers = existing.virtualMembers.filter { it != oldName },
+                            updatedAt = now,
+                        ),
+                    )
+                    db.setTransactionSuccessful()
+                } finally {
+                    db.endTransaction()
+                }
+            }
+            else -> throw IllegalArgumentException("未知 AA 配置操作")
+        }
+        return requireNotNull(AaModels.readProfile(db, cleanUid))
+    }
+
+    private fun rewriteRecordMember(db: SQLiteDatabase, bookUid: String, oldName: String, newName: String) {
+        db.rawQuery(
+            """SELECT r.id, r.author_name, COALESCE(r.split_members,''), COALESCE(r.aa_meta,'')
+               FROM records r
+               WHERE COALESCE(r.book_uid,'') = ?
+                 AND NOT EXISTS(SELECT 1 FROM record_deletions d WHERE d.record_id = r.id)""",
+            arrayOf(bookUid),
+        ).use { c ->
+            while (c.moveToNext()) {
+                val recId = c.getLong(0)
+                val oldAuthor = if (c.isNull(1)) "" else c.getString(1)
+                val oldSplits = normalizeSplitMembers(c.getString(2).split(','))
+                val oldMetaRaw = c.getString(3)
+                val parsedMeta = AaModels.parseOrDefault(oldMetaRaw)
+                val metaChanged = AaModels.replaceMemberInMeta(oldMetaRaw, oldName, newName)
+                val nextSplits = normalizeSplitMembers(oldSplits.map { if (it == oldName) newName else it })
+                val nextAuthor = if (oldAuthor == oldName && SPLIT_MEMBER_PATTERN.matches(newName)) newName else oldAuthor
+                val finalMeta = if (oldAuthor == oldName && parsedMeta.payer == null && !SPLIT_MEMBER_PATTERN.matches(newName)) {
+                    AaModels.encode(AaModels.parseOrDefault(metaChanged).copy(payer = newName))
+                } else {
+                    metaChanged
+                }
+                val values = ContentValues().apply {
+                    put("aa_meta", finalMeta)
+                    put("split_members", nextSplits.joinToString(","))
+                    if (oldAuthor != nextAuthor) put("author_name", nextAuthor)
+                }
+                db.update("records", values, "id = ?", arrayOf(recId.toString()))
+            }
+        }
+    }
+
     @Synchronized
     fun saveRecordSplitMembers(id: Long, splitMembers: List<String>): LedgerRecord {
         val clean = normalizeSplitMembers(splitMembers)
         val record = requireNotNull(get(id)) { "账单不存在" }
+        val existingMeta = AaModels.parseOrDefault(record.aaMeta)
+        val updatedMeta = AaModels.encode(existingMeta.copy(mode = AaRecordMeta.MODE_EQUAL, members = clean))
         val db = writableDatabase
         db.update(
             "records",
-            ContentValues().apply { put("split_members", clean.joinToString(",")) },
+            ContentValues().apply {
+                put("split_members", clean.joinToString(","))
+                put("aa_meta", updatedMeta)
+            },
             "id = ? AND NOT EXISTS(SELECT 1 FROM record_deletions d WHERE d.record_id = records.id)",
             arrayOf(record.id.toString()),
         )
         return requireNotNull(get(record.id))
+    }
+
+    @Synchronized
+    fun saveRecordAaConfig(id: Long, meta: AaRecordMeta): LedgerRecord {
+        val record = requireNotNull(get(id)) { "账单不存在" }
+        val clean = AaModels.normalize(meta)
+        require(clean.kind != AaRecordMeta.KIND_SETTLEMENT) { "平账记录请在平账入口操作" }
+        val encoded = AaModels.encode(clean)
+        val splitCsv = normalizeSplitMembers(clean.members).joinToString(",")
+        writableDatabase.update(
+            "records",
+            ContentValues().apply {
+                put("aa_meta", encoded)
+                put("split_members", splitCsv)
+            },
+            "id = ? AND NOT EXISTS(SELECT 1 FROM record_deletions d WHERE d.record_id = records.id)",
+            arrayOf(record.id.toString()),
+        )
+        return requireNotNull(get(record.id))
+    }
+
+    @Synchronized
+    fun recordAaSettlement(
+        bookUid: String?,
+        fromMember: String,
+        toMember: String,
+        amountCents: Long,
+        note: String = "",
+        nowMs: Long = System.currentTimeMillis(),
+    ): LedgerRecord {
+        val cleanBook = normalizeBookUid(bookUid) ?: throw IllegalArgumentException("请选择多人 AA 账本")
+        require(isAaCapableBook(cleanBook)) { "仅开启多人 AA 的账本支持结清平账" }
+        val cleanFrom = AaModels.normalizeMemberName(fromMember) ?: throw IllegalArgumentException("付款成员名称无效")
+        val cleanTo = AaModels.normalizeMemberName(toMember) ?: throw IllegalArgumentException("收款成员名称无效")
+        require(cleanFrom != cleanTo) { "付款人与收款人不能相同" }
+        require(amountCents in 1L..Money.MAX_CENTS) { "结清金额需大于 0" }
+        val aaMeta = AaModels.encode(
+            AaRecordMeta(
+                kind = AaRecordMeta.KIND_SETTLEMENT,
+                payer = cleanFrom,
+                settleTo = cleanTo,
+            ),
+        )
+        val cleanNote = note.trim().take(120).ifEmpty { "AA 结清转账" }
+        return saveEdited(
+            LedgerRecord(
+                capture = Capture(Source.MANUAL, "aa-settlement", "", nowMs),
+                bill = ParsedBill(
+                    amountCents = amountCents,
+                    direction = Direction.EXPENSE,
+                    merchant = "AA平账：@$cleanFrom → @$cleanTo",
+                    category = "转账",
+                    occurredAt = nowMs,
+                    transactionId = null,
+                    reliable = true,
+                    reason = "",
+                    timeExplicit = true,
+                ),
+                state = RecordState.POSTED,
+                note = cleanNote,
+                bookUid = cleanBook,
+                excludeFromBudget = true,
+                authorName = cleanFrom.takeIf { SPLIT_MEMBER_PATTERN.matches(it) },
+                aaMeta = aaMeta,
+            ),
+        )
+    }
+
+    @Synchronized
+    fun undoAaSettlement(id: Long) {
+        val record = requireNotNull(get(id)) { "平账记录不存在或已撤销" }
+        val meta = AaModels.parseOrDefault(record.aaMeta)
+        require(meta.kind == AaRecordMeta.KIND_SETTLEMENT) { "仅可撤销 AA 平账记录" }
+        delete(record.id)
+    }
+
+    fun aaImportCandidates(limit: Int = 80): List<LedgerRecord> {
+        val capped = limit.coerceIn(1, 150)
+        return readableDatabase.query(
+            "records r",
+            null,
+            "COALESCE(r.book_uid,'')='' AND r.state=? AND r.amount>0 AND COALESCE(r.reimburse_status,'NONE')<>'REIMBURSED' AND ${AaModels.NOT_SETTLEMENT_SQL} AND NOT EXISTS(SELECT 1 FROM record_deletions d WHERE d.record_id=r.id)",
+            arrayOf(RecordState.POSTED.name),
+            null,
+            null,
+            "r.occurred_at DESC, r.id DESC",
+            capped.toString(),
+        ).use { cursor ->
+            buildList { while (cursor.moveToNext()) add(read(cursor)) }
+        }
+    }
+
+    @Synchronized
+    fun importRecordsToAaBook(
+        ids: List<Long>,
+        targetBookUid: String?,
+        payer: String? = null,
+    ): Int {
+        val cleanBook = normalizeBookUid(targetBookUid) ?: throw IllegalArgumentException("请选择目标 AA 账本")
+        require(isAaCapableBook(cleanBook)) { "目标账本未开启多人 AA" }
+        val cleanIds = ids.filter { it > 0L }.distinct()
+        val moved = moveRecordsToBook(cleanIds, cleanBook)
+        val cleanPayer = payer?.let(AaModels::normalizeMemberName)
+        if (cleanPayer != null && cleanIds.isNotEmpty()) {
+            val db = writableDatabase
+            val placeholders = cleanIds.joinToString(",") { "?" }
+            db.beginTransaction()
+            try {
+                db.rawQuery(
+                    """SELECT r.id, r.author_name, COALESCE(r.aa_meta,'') FROM records r
+                       WHERE r.id IN ($placeholders)
+                         AND NOT EXISTS(SELECT 1 FROM record_deletions d WHERE d.record_id = r.id)""",
+                    cleanIds.map(Long::toString).toTypedArray(),
+                ).use { c ->
+                    while (c.moveToNext()) {
+                        val recId = c.getLong(0)
+                        val oldAuthor = if (c.isNull(1)) "" else c.getString(1).trim()
+                        val meta = AaModels.parseOrDefault(c.getString(2))
+                        val nextMeta = AaModels.encode(meta.copy(payer = cleanPayer))
+                        val values = ContentValues().apply {
+                            put("aa_meta", nextMeta)
+                            if (oldAuthor.isEmpty() && SPLIT_MEMBER_PATTERN.matches(cleanPayer)) {
+                                put("author_name", cleanPayer)
+                            }
+                        }
+                        db.update("records", values, "id = ?", arrayOf(recId.toString()))
+                    }
+                }
+                db.setTransactionSuccessful()
+            } finally {
+                db.endTransaction()
+            }
+        }
+        return moved
     }
 
     fun sharedBookSettlement(
@@ -3760,19 +5537,39 @@ class LedgerStore(context: Context, private val name: String = "ledger.db", priv
         month: String? = null,
         fallbackSelfName: String? = null,
         zone: java.time.ZoneId = java.time.ZoneId.systemDefault(),
+        limit: Int = 120,
+        offset: Int = 0,
     ): JSONObject {
-        val cleanBook = normalizeBookUid(bookUid) ?: throw IllegalArgumentException("请选择共享账本")
+        val cleanBook = normalizeBookUid(bookUid) ?: throw IllegalArgumentException("请选择共享或 AA 账本")
         val book = requireNotNull(getBook(cleanBook)) { "账本不存在" }
-        val meta = requireNotNull(sharedBookMeta(cleanBook)) { "仅共享账本支持多人 AA 分摊结算" }
-        val membersArray = runCatching { JSONArray(meta.membersJson) }.getOrElse { JSONArray() }
-        val members = buildList {
-            for (i in 0 until membersArray.length()) {
-                val m = membersArray.optJSONObject(i)?.optString("username")?.trim().orEmpty()
-                if (m.isNotEmpty() && m !in this) add(m)
-            }
-            val fallback = fallbackSelfName?.trim().orEmpty()
-            if (isEmpty() && fallback.isNotEmpty()) add(fallback)
+        val meta = sharedBookMeta(cleanBook)
+        val profile = aaBookProfile(cleanBook)
+        require(meta != null || profile?.localEnabled == true) { "该账本未开启多人 AA 分摊结算" }
+        val safeLimit = limit.coerceIn(1, 200)
+        val safeOffset = offset.coerceAtLeast(0)
+
+        val selfAlias = if (meta != null) {
+            fallbackSelfName?.trim()?.takeIf(String::isNotEmpty) ?: "我"
+        } else {
+            profile?.selfAlias ?: fallbackSelfName?.trim()?.takeIf(String::isNotEmpty) ?: "我"
         }
+        val virtualMembers = profile?.virtualMembers.orEmpty()
+        val members = buildList {
+            if (meta != null) {
+                val membersArray = runCatching { JSONArray(meta.membersJson) }.getOrElse { JSONArray() }
+                for (i in 0 until membersArray.length()) {
+                    val m = membersArray.optJSONObject(i)?.optString("username")?.trim().orEmpty()
+                    if (m.isNotEmpty() && m !in this) add(m)
+                }
+                if (isEmpty() && selfAlias.isNotEmpty()) add(selfAlias)
+            } else {
+                add(selfAlias)
+            }
+            for (vm in virtualMembers) {
+                if (vm.isNotEmpty() && vm !in this) add(vm)
+            }
+        }
+
         val cleanMonth = month?.trim()?.takeIf(String::isNotEmpty)
         val bounds = if (cleanMonth != null) {
             require(Regex("\\d{4}-\\d{2}").matches(cleanMonth)) { "月份格式须为 yyyy-MM" }
@@ -3781,9 +5578,11 @@ class LedgerStore(context: Context, private val name: String = "ledger.db", priv
 
         val sql = buildString {
             append(
-                """SELECT r.uid, r.amount, r.author_name, COALESCE(r.split_members,'')
+                """SELECT r.uid, r.amount, r.author_name, COALESCE(r.split_members,''),
+                          r.id, r.merchant, r.category, r.note, r.occurred_at,
+                          r.direction, COALESCE(r.aa_meta,'')
                    FROM records r
-                   WHERE r.state='POSTED' AND r.direction='EXPENSE' AND r.amount>0
+                   WHERE r.state='POSTED' AND r.direction IN ('EXPENSE','INCOME') AND r.amount>0
                      AND COALESCE(r.book_uid,'')=?
                      AND COALESCE(r.reimburse_status,'NONE')<>'REIMBURSED'
                      AND NOT EXISTS(SELECT 1 FROM record_deletions d WHERE d.record_id=r.id)""",
@@ -3798,24 +5597,102 @@ class LedgerStore(context: Context, private val name: String = "ledger.db", priv
         }
         val defaultPayer = fallbackSelfName?.trim()?.takeIf(String::isNotEmpty) ?: members.firstOrNull() ?: "我"
         val entries = mutableListOf<SharedBookSettlement.ExpenseEntry>()
+        val rawItems = mutableListOf<JSONObject>()
         readableDatabase.rawQuery(sql, args).use { cursor ->
             while (cursor.moveToNext()) {
                 val uid = cursor.getString(0)
                 val amt = cursor.getLong(1)
-                val payer = (if (cursor.isNull(2)) "" else cursor.getString(2)).trim().ifEmpty { defaultPayer }
-                val splits = normalizeSplitMembers(cursor.getString(3).split(','))
-                entries.add(SharedBookSettlement.ExpenseEntry(uid = uid, amountCents = amt, payer = payer, splitMembers = splits))
+                val rowAuthor = (if (cursor.isNull(2)) "" else cursor.getString(2)).trim()
+                val rowSplits = normalizeSplitMembers(cursor.getString(3).split(','))
+                val id = cursor.getLong(4)
+                val merchant = if (cursor.isNull(5)) "" else cursor.getString(5)
+                val category = if (cursor.isNull(6)) "" else cursor.getString(6)
+                val note = if (cursor.isNull(7)) "" else cursor.getString(7)
+                val occurredAt = cursor.getLong(8)
+                val direction = if (cursor.isNull(9)) "EXPENSE" else cursor.getString(9)
+                val aa = AaModels.parseOrDefault(cursor.getString(10))
+
+                val payer = aa.payer ?: rowAuthor.ifEmpty { defaultPayer }
+                val entryKind = when {
+                    aa.kind == AaRecordMeta.KIND_SETTLEMENT && !aa.settleTo.isNullOrBlank() ->
+                        SharedBookSettlement.EntryKind.SETTLEMENT
+                    aa.kind == AaRecordMeta.KIND_EXCLUDED -> SharedBookSettlement.EntryKind.EXCLUDED
+                    direction == Direction.INCOME.name -> SharedBookSettlement.EntryKind.REFUND
+                    else -> SharedBookSettlement.EntryKind.EXPENSE
+                }
+                val splitMode = when (aa.mode) {
+                    AaRecordMeta.MODE_SHARES -> SharedBookSettlement.SplitMode.SHARES
+                    AaRecordMeta.MODE_AMOUNTS -> SharedBookSettlement.SplitMode.AMOUNTS
+                    else -> SharedBookSettlement.SplitMode.EQUAL
+                }
+                val effectiveSplits = when (splitMode) {
+                    SharedBookSettlement.SplitMode.SHARES -> aa.shares.keys.toList()
+                    SharedBookSettlement.SplitMode.AMOUNTS -> aa.amounts.keys.toList()
+                    SharedBookSettlement.SplitMode.EQUAL -> aa.members.ifEmpty { rowSplits }
+                }
+
+                entries.add(
+                    SharedBookSettlement.ExpenseEntry(
+                        uid = uid,
+                        amountCents = amt,
+                        payer = payer,
+                        splitMembers = effectiveSplits,
+                        kind = entryKind,
+                        splitMode = splitMode,
+                        shareWeights = aa.shares,
+                        exactAmounts = aa.amounts,
+                        settleTo = aa.settleTo,
+                    ),
+                )
+                rawItems.add(
+                    JSONObject()
+                        .put("id", id)
+                        .put("uid", uid)
+                        .put("merchant", merchant)
+                        .put("category", category)
+                        .put("note", note)
+                        .put("direction", direction)
+                        .put("entryKind", entryKind.name)
+                        .put("splitMode", splitMode.name)
+                        .put("amountCents", amt)
+                        .put("occurredAt", occurredAt)
+                        .put("payer", payer)
+                        .put("settleTo", aa.settleTo ?: JSONObject.NULL)
+                        .put("splitMembers", JSONArray(effectiveSplits))
+                        .put("shareWeights", JSONObject(aa.shares.mapValues { it.value }))
+                        .put("exactAmounts", JSONObject(aa.amounts.mapValues { it.value })),
+                )
             }
         }
         val plan = SharedBookSettlement.calculate(members, entries)
+        val recentItems = JSONArray()
+        val endDesc = rawItems.size - 1 - safeOffset
+        val startDesc = maxOf(0, endDesc - safeLimit + 1)
+        if (endDesc >= 0) {
+            for (idx in endDesc downTo startDesc) {
+                recentItems.put(rawItems[idx])
+            }
+        }
         return JSONObject()
             .put("ok", true)
             .put("bookUid", cleanBook)
             .put("bookName", book.name)
             .put("month", cleanMonth ?: JSONObject.NULL)
+            .put("isCloud", meta != null)
+            .put("aaLocked", meta?.aaLocked == true)
+            .put("aaPendingSettlements", runCatching { JSONArray(meta?.aaPendingJson ?: "[]") }.getOrElse { JSONArray() })
+            .put("localEnabled", profile?.localEnabled == true)
+            .put("selfAlias", selfAlias)
+            .put("virtualMembers", JSONArray(virtualMembers))
             .put("members", JSONArray(plan.members))
             .put("totalExpenseCents", plan.totalExpenseCents)
+            .put("refundTotalCents", plan.refundTotalCents)
+            .put("settledTotalCents", plan.settledTotalCents)
+            .put("settlementCount", plan.settlementCount)
             .put("billCount", plan.billCount)
+            .put("totalItemCount", rawItems.size)
+            .put("hasMore", safeOffset + recentItems.length() < rawItems.size)
+            .put("items", recentItems)
             .put("balances", JSONArray().apply {
                 plan.balances.forEach { b ->
                     put(
@@ -3966,11 +5843,240 @@ class LedgerStore(context: Context, private val name: String = "ledger.db", priv
         // Past bills keep their original category text after removal from the picker.
         writableDatabase.delete("custom_categories", "direction = ? AND name = ?",
             arrayOf(category.direction.name, category.name))
+        writableDatabase.delete(
+            "custom_subcategories",
+            "direction = ? AND parent_category = ?",
+            arrayOf(category.direction.name, category.name),
+        )
+    }
+
+    private fun cursorIsNullOrText(c: Cursor, idx: Int): Boolean = c.isNull(idx)
+
+    fun customSubcategoryRows(): List<CustomSubcategoryRow> = readableDatabase.query(
+        "custom_subcategories",
+        null,
+        null,
+        null,
+        null,
+        null,
+        "direction ASC, parent_category ASC, sort_order ASC, rowid ASC",
+    ).use { cursor ->
+        buildList {
+            while (cursor.moveToNext()) {
+                add(
+                    CustomSubcategoryRow(
+                        direction = Direction.valueOf(cursor.getString(cursor.getColumnIndexOrThrow("direction"))),
+                        parentCategory = cursor.getString(cursor.getColumnIndexOrThrow("parent_category")),
+                        name = cursor.getString(cursor.getColumnIndexOrThrow("name")),
+                        sortOrder = cursor.getInt(cursor.getColumnIndexOrThrow("sort_order")),
+                        isHidden = cursor.getInt(cursor.getColumnIndexOrThrow("is_hidden")) == 1,
+                        updatedAt = cursor.getLong(cursor.getColumnIndexOrThrow("updated_at")),
+                    ),
+                )
+            }
+        }
+    }
+
+    fun subcategoriesMap(direction: Direction): Map<String, List<String>> =
+        SubcategoryCatalog.resolveAllForDirection(
+            direction = direction,
+            parentCategories = categoriesForDirection(direction),
+            customRows = customSubcategoryRows(),
+        )
+
+    fun subcategoriesFor(direction: Direction, parentCategory: String): List<String> =
+        SubcategoryCatalog.resolveForParent(direction, parentCategory, customSubcategoryRows())
+
+    @Synchronized
+    fun addSubcategory(
+        direction: Direction,
+        parentCategory: String,
+        name: String,
+        nowMs: Long = System.currentTimeMillis(),
+    ): Boolean {
+        val cleanParent = parentCategory.trim()
+        val cleanName = name.trim()
+        require(cleanParent in categoriesForDirection(direction)) { "请选择现有的一级分类" }
+        require(SubcategoryCatalog.isValidName(cleanName)) { "二级分类名称需为 1 至 40 个字符，且不能包含斜杠或换行" }
+        val active = subcategoriesFor(direction, cleanParent)
+        if (cleanName in active) return false
+        val nextSort = (active.size + 1) * 10
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            // Materialize current order so newly added items always append at the end deterministically.
+            active.forEachIndexed { idx, existing ->
+                upsertSubcategoryRow(db, CustomSubcategoryRow(direction, cleanParent, existing, (idx + 1) * 10, false, nowMs))
+            }
+            upsertSubcategoryRow(db, CustomSubcategoryRow(direction, cleanParent, cleanName, nextSort, false, nowMs))
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+        return true
     }
 
     @Synchronized
-    fun merge(records: List<LedgerRecord>, accounts: List<LedgerAccount> = emptyList(),
-              categories: List<CustomCategory> = emptyList(), createAccountBaselines: Boolean = true): Int {
+    fun renameSubcategory(
+        direction: Direction,
+        parentCategory: String,
+        oldName: String,
+        newName: String,
+        syncHistory: Boolean = true,
+        nowMs: Long = System.currentTimeMillis(),
+    ): Boolean {
+        val cleanParent = parentCategory.trim()
+        val cleanOld = oldName.trim()
+        val cleanNew = newName.trim()
+        require(cleanParent in categoriesForDirection(direction)) { "请选择现有的一级分类" }
+        require(SubcategoryCatalog.isValidName(cleanNew)) { "二级分类名称需为 1 至 40 个字符，且不能包含斜杠或换行" }
+        val active = subcategoriesFor(direction, cleanParent)
+        require(cleanOld in active) { "原二级分类不存在" }
+        if (cleanOld == cleanNew) return false
+        require(cleanNew !in active) { "该二级分类已存在" }
+
+        val updatedOrder = active.map { if (it == cleanOld) cleanNew else it }
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            if (SubcategoryCatalog.isBuiltInPreset(direction, cleanParent, cleanOld)) {
+                upsertSubcategoryRow(db, CustomSubcategoryRow(direction, cleanParent, cleanOld, 0, true, nowMs))
+            } else {
+                db.delete(
+                    "custom_subcategories",
+                    "direction = ? AND parent_category = ? AND name = ?",
+                    arrayOf(direction.name, cleanParent, cleanOld),
+                )
+            }
+            updatedOrder.forEachIndexed { idx, item ->
+                upsertSubcategoryRow(db, CustomSubcategoryRow(direction, cleanParent, item, (idx + 1) * 10, false, nowMs))
+            }
+            if (syncHistory) {
+                db.update(
+                    "records",
+                    ContentValues().apply { put("sub_category", cleanNew) },
+                    "direction = ? AND category = ? AND sub_category = ?",
+                    arrayOf(direction.name, cleanParent, cleanOld),
+                )
+                if (direction == Direction.EXPENSE) {
+                    db.update(
+                        "wechat_merchant_categories",
+                        ContentValues().apply {
+                            put("sub_category", cleanNew)
+                            put("updated_at", nowMs)
+                        },
+                        "category = ? AND sub_category = ?",
+                        arrayOf(cleanParent, cleanOld),
+                    )
+                }
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+        return true
+    }
+
+    @Synchronized
+    fun deleteSubcategory(
+        direction: Direction,
+        parentCategory: String,
+        name: String,
+        nowMs: Long = System.currentTimeMillis(),
+    ): Boolean {
+        val cleanParent = parentCategory.trim()
+        val cleanName = name.trim()
+        if (cleanParent.isEmpty() || cleanName.isEmpty()) return false
+        val active = subcategoriesFor(direction, cleanParent)
+        if (cleanName !in active) return false
+        upsertSubcategoryRow(
+            writableDatabase,
+            CustomSubcategoryRow(
+                direction = direction,
+                parentCategory = cleanParent,
+                name = cleanName,
+                sortOrder = 0,
+                isHidden = true,
+                updatedAt = nowMs,
+            ),
+        )
+        return true
+    }
+
+    @Synchronized
+    fun reorderSubcategories(
+        direction: Direction,
+        parentCategory: String,
+        orderedNames: List<String>,
+        nowMs: Long = System.currentTimeMillis(),
+    ) {
+        val cleanParent = parentCategory.trim()
+        require(cleanParent in categoriesForDirection(direction)) { "请选择现有的一级分类" }
+        val active = subcategoriesFor(direction, cleanParent)
+        val merged = (orderedNames.map { it.trim() }.filter { it in active } + active).distinct()
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            merged.forEachIndexed { idx, sub ->
+                upsertSubcategoryRow(db, CustomSubcategoryRow(direction, cleanParent, sub, (idx + 1) * 10, false, nowMs))
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    @Synchronized
+    fun resetSubcategoryPresets(direction: Direction, nowMs: Long = System.currentTimeMillis()) {
+        val db = writableDatabase
+        val presetsByParent = SubcategoryCatalog.builtInPresetsFor(direction)
+        val rows = customSubcategoryRows().filter { it.direction == direction }
+        db.beginTransaction()
+        try {
+            for (row in rows) {
+                if (presetsByParent[row.parentCategory]?.contains(row.name) == true) {
+                    db.delete(
+                        "custom_subcategories",
+                        "direction = ? AND parent_category = ? AND name = ?",
+                        arrayOf(direction.name, row.parentCategory, row.name),
+                    )
+                } else if (!row.isHidden) {
+                    val presetCount = presetsByParent[row.parentCategory]?.size ?: 0
+                    val nextOrder = maxOf((presetCount + 1) * 10, row.sortOrder + 100)
+                    upsertSubcategoryRow(db, row.copy(sortOrder = nextOrder, updatedAt = nowMs))
+                }
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    private fun upsertSubcategoryRow(db: SQLiteDatabase, row: CustomSubcategoryRow) {
+        row.validate()
+        db.insertWithOnConflict(
+            "custom_subcategories",
+            null,
+            ContentValues().apply {
+                put("direction", row.direction.name)
+                put("parent_category", row.parentCategory)
+                put("name", row.name)
+                put("sort_order", row.sortOrder)
+                put("is_hidden", if (row.isHidden) 1 else 0)
+                put("updated_at", row.updatedAt)
+            },
+            SQLiteDatabase.CONFLICT_REPLACE,
+        )
+    }
+
+    @Synchronized
+    fun merge(
+        records: List<LedgerRecord>,
+        accounts: List<LedgerAccount> = emptyList(),
+        categories: List<CustomCategory> = emptyList(),
+        createAccountBaselines: Boolean = true,
+        subcategories: List<CustomSubcategoryRow> = emptyList(),
+    ): Int {
         val db = writableDatabase
         db.beginTransaction()
         try {
@@ -3995,9 +6101,274 @@ class LedgerStore(context: Context, private val name: String = "ledger.db", priv
                 category.validate()
                 db.insertWithOnConflict("custom_categories", null, categoryValues(category), SQLiteDatabase.CONFLICT_IGNORE)
             }
+            subcategories.forEach { row ->
+                row.validate()
+                val existingUpdated = db.rawQuery(
+                    "SELECT updated_at FROM custom_subcategories WHERE direction = ? AND parent_category = ? AND name = ?",
+                    arrayOf(row.direction.name, row.parentCategory, row.name),
+                ).use { if (it.moveToFirst()) it.getLong(0) else null }
+                if (existingUpdated == null || row.updatedAt > existingUpdated) {
+                    upsertSubcategoryRow(db, row)
+                }
+            }
             db.setTransactionSuccessful()
             return imported
         } finally { db.endTransaction() }
+    }
+
+    private fun hasActiveBook(db: SQLiteDatabase, bookUid: String?): Boolean {
+        val clean = normalizeBookUid(bookUid) ?: return false
+        return db.rawQuery("SELECT 1 FROM ledger_books WHERE uid=? AND deleted_at IS NULL", arrayOf(clean)).use { it.moveToFirst() }
+    }
+
+    @Synchronized
+    internal fun buildReconciliationPlan(
+        bundle: OfficialStatementImport.StatementBundle,
+        defaultBookUid: String?,
+    ): StatementReconciler.ReconciliationPlan {
+        val db = readableDatabase
+        val existing = all()
+        val activeBooks = books()
+        val screenshotRecordIds = screenshotIds()
+        return StatementReconciler.analyze(
+            bundle = bundle,
+            existingRecords = existing,
+            books = activeBooks,
+            defaultBookUid = normalizeBookUid(defaultBookUid),
+            screenshotRecordIds = screenshotRecordIds,
+            historyLookup = ::captureHistory,
+            ruleResolver = { merchant, amountCents, occurredAt ->
+                val resolvedMerchant = PayeeAliasAndTrialReport.resolveBillMerchant(db, merchant)
+                val rule = matchAutoRule(db, resolvedMerchant, amountCents, occurredAt)
+                    ?: if (resolvedMerchant != merchant) matchAutoRule(db, merchant, amountCents, occurredAt) else null
+                val targetBook = rule?.targetBookUid?.takeIf { hasActiveBook(db, it) }
+                StatementReconciler.RulePreview(
+                    resolvedMerchant = resolvedMerchant,
+                    category = rule?.category,
+                    targetBookUid = targetBook,
+                    autoTag = rule?.autoTag.orEmpty(),
+                    autoReimburse = rule?.autoReimburse == true,
+                    subCategory = rule?.subCategory.orEmpty(),
+                )
+            },
+        )
+    }
+
+    @Synchronized
+    internal fun bindReconciledTransactionId(
+        localId: Long,
+        provider: String,
+        txId: String,
+    ): LedgerRecord {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val original = requireNotNull(get(localId)) { "原账单已不存在" }
+            val updated = StatementReconciler.buildBoundIdentityRecord(original, provider, txId)
+            val cleanTx = txId.trim()
+            val duplicateOwner = db.rawQuery(
+                """SELECT ri.record_id FROM record_identities ri
+                   JOIN records r ON r.id = ri.record_id
+                   WHERE ri.scope = ? AND ri.value = ? AND ri.record_id != ?
+                     AND NOT EXISTS(SELECT 1 FROM record_deletions d WHERE d.record_id = r.id)
+                   LIMIT 1""",
+                arrayOf(provider, cleanTx, localId.toString()),
+            ).use { it.moveToFirst() }
+            require(!duplicateOwner) { "已有其他账单使用该官方交易单号" }
+            check(
+                db.update(
+                    "records",
+                    ContentValues().apply { put("transaction_id", updated.bill.transactionId) },
+                    "id = ?",
+                    arrayOf(localId.toString()),
+                ) == 1,
+            )
+            persistIdentities(db, localId, updated.identities)
+            db.setTransactionSuccessful()
+            return requireNotNull(get(localId))
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    @Synchronized
+    internal fun commitReconciliation(
+        plan: StatementReconciler.ReconciliationPlan,
+        selectedMissingUids: Set<String>,
+        categoryOverrides: Map<String, String>,
+        selectedRefundLocalIds: Set<Long>,
+        selectedDefaultBookUid: String?,
+        subCategoryOverrides: Map<String, String> = emptyMap(),
+    ): StatementReconciler.CommitSummary {
+        val db = writableDatabase
+        val customCats = customCategories()
+        val allowedExpense = (LedgerPlans.builtInExpenseCategories + customCats.filter { it.direction == Direction.EXPENSE }.map { it.name }).toSet()
+        val allowedIncome = (StatementReconciler.builtInIncomeCategories + customCats.filter { it.direction == Direction.INCOME }.map { it.name }).toSet()
+        val cleanDefaultBook = normalizeBookUid(selectedDefaultBookUid)?.takeIf { hasActiveBook(db, it) }
+        val validSubsByDir = mapOf(
+            Direction.EXPENSE to subcategoriesMap(Direction.EXPENSE),
+            Direction.INCOME to subcategoriesMap(Direction.INCOME),
+        )
+        val toInsert = StatementReconciler.buildInsertedRecords(
+            plan = plan,
+            selectedUids = selectedMissingUids,
+            categoryOverrides = categoryOverrides,
+            selectedDefaultBookUid = cleanDefaultBook,
+            allowedExpenseCategories = allowedExpense,
+            allowedIncomeCategories = allowedIncome,
+            subCategoryOverrides = subCategoryOverrides,
+            validSubcategoriesByDirection = validSubsByDir,
+        )
+        val ruleMatchedUids = plan.missing
+            .filter { it.itemUid in selectedMissingUids && (it.ruleTargetBookUid != null || it.autoTag.isNotBlank() || it.autoReimburse || it.record.subCategory.isNotBlank()) }
+            .mapTo(hashSetOf()) { it.itemUid }
+        val refundCandidates = plan.refunds.filter { it.localRecordId in selectedRefundLocalIds }
+
+        val insertedExpenseEvents = mutableMapOf<String?, MutableList<Long>>()
+        val refundedBooks = linkedSetOf<String?>()
+        var insertedCount = 0
+        var skippedDup = 0
+        var refundedCount = 0
+        var skippedRefund = 0
+        var routedBookCount = 0
+        var ruleCategorizedCount = 0
+        var totalRefundDeltaCents = 0L
+
+        db.beginTransaction()
+        try {
+            for (record in toInsert) {
+                var targetUid = record.uid
+                val uidRow = db.rawQuery(
+                    "SELECT r.id, d.record_id FROM records r LEFT JOIN record_deletions d ON d.record_id = r.id WHERE r.uid = ? LIMIT 1",
+                    arrayOf(targetUid),
+                ).use { c ->
+                    if (c.moveToFirst()) c.getLong(0) to (!c.isNull(1)) else null
+                }
+                if (uidRow != null) {
+                    if (!uidRow.second) {
+                        skippedDup++
+                        continue
+                    }
+                    targetUid = UUID.randomUUID().toString()
+                }
+                val resolvedIds = identities(record)
+                val dupById = resolvedIds.any { id ->
+                    db.rawQuery(
+                        """SELECT 1 FROM record_identities ri
+                           JOIN records r ON r.id = ri.record_id
+                           WHERE ri.scope = ? AND ri.value = ?
+                             AND NOT EXISTS(SELECT 1 FROM record_deletions d WHERE d.record_id = r.id)
+                           LIMIT 1""",
+                        arrayOf(id.scope, id.value),
+                    ).use { it.moveToFirst() }
+                }
+                if (dupById) {
+                    skippedDup++
+                    continue
+                }
+                val safeBook = normalizeBookUid(record.bookUid)?.takeIf { hasActiveBook(db, it) } ?: cleanDefaultBook
+                val finalRecord = record.copy(id = 0, uid = targetUid, bookUid = safeBook, duplicateId = null)
+                val id = db.insertOrThrow("records", null, values(finalRecord))
+                persistIdentities(db, id, identities(finalRecord))
+                insertHistory(
+                    db,
+                    id,
+                    RecordCaptureHistory(
+                        1,
+                        finalRecord.capture.receivedAt,
+                        "payment",
+                        finalRecord.bill.amountCents,
+                        0L,
+                        finalRecord.capture.text,
+                        false,
+                    ),
+                )
+                linkMerchantIcon(db, id, finalRecord.bill.merchant, null)
+                insertedCount++
+                if (safeBook != cleanDefaultBook) routedBookCount++
+                if (record.uid in ruleMatchedUids) ruleCategorizedCount++
+                if (finalRecord.bill.direction == Direction.EXPENSE) {
+                    insertedExpenseEvents.getOrPut(safeBook) { mutableListOf() }.add(finalRecord.bill.occurredAt)
+                }
+            }
+
+            for (candidate in refundCandidates) {
+                val original = get(candidate.localRecordId)
+                if (original == null) {
+                    skippedRefund++
+                    continue
+                }
+                val existingHistory = captureHistory(original.id)
+                val nextSequence = (existingHistory.maxOfOrNull { it.sequence } ?: 1) + 1
+                val built = StatementReconciler.buildRefundUpdatedRecord(original, candidate, nextSequence)
+                if (built == null) {
+                    skippedRefund++
+                    continue
+                }
+                if (existingHistory.isEmpty()) {
+                    insertHistory(
+                        db,
+                        original.id,
+                        RecordCaptureHistory(
+                            1,
+                            original.capture.receivedAt,
+                            "payment",
+                            original.bill.amountCents,
+                            0L,
+                            original.capture.text,
+                            screenshots.contains(imageOwner(original.id)),
+                        ),
+                    )
+                }
+                val (updated, refundHistory) = built
+                val refundInfo = requireNotNull(updated.bill.refund)
+                check(
+                    db.update(
+                        "records",
+                        ContentValues().apply {
+                            put("amount", updated.bill.amountCents)
+                            put("transaction_id", updated.bill.transactionId)
+                            put("refund_provider", refundInfo.provider)
+                            put("refund_original", refundInfo.originalAmountCents)
+                            put("refund_amount", refundInfo.refundedCents)
+                            put("refund_mode", refundInfo.mode)
+                            put("refund_id", refundInfo.refundId)
+                        },
+                        "id = ?",
+                        arrayOf(original.id.toString()),
+                    ) == 1,
+                )
+                persistIdentities(db, original.id, updated.identities)
+                insertHistory(db, original.id, refundHistory)
+                refundedBooks.add(normalizeBookUid(original.bookUid))
+                totalRefundDeltaCents += (refundInfo.refundedCents - (original.bill.refund?.refundedCents ?: 0L)).coerceAtLeast(0L)
+                refundedCount++
+            }
+
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+
+        appContext?.let { ctx ->
+            runCatching {
+                for ((book, times) in insertedExpenseEvents) {
+                    BudgetAlertNotifier.onBatchExpensesSaved(ctx, this, book, times)
+                }
+                for (book in refundedBooks) {
+                    BudgetAlertNotifier.reconcileBook(ctx, this, book)
+                }
+            }
+        }
+        return StatementReconciler.CommitSummary(
+            insertedCount = insertedCount,
+            skippedDuplicateCount = skippedDup,
+            refundedCount = refundedCount,
+            skippedRefundCount = skippedRefund,
+            routedBookCount = routedBookCount,
+            ruleCategorizedCount = ruleCategorizedCount,
+            totalRefundDeltaCents = totalRefundDeltaCents,
+        )
     }
 
     /** Cloud updates preserve local row IDs used by the current UI and recognition links. */
@@ -4113,8 +6484,17 @@ class LedgerStore(context: Context, private val name: String = "ledger.db", priv
         put("exclude_from_budget", cleanExclude)
         if (r.reimbursedAt == null || cleanStatus != "REIMBURSED") putNull("reimbursed_at") else put("reimbursed_at", r.reimbursedAt)
         if (r.reimbursedNote.isNullOrBlank() || cleanStatus == "NONE") putNull("reimbursed_note") else put("reimbursed_note", r.reimbursedNote)
+        if (r.reimburseSubmittedAt == null || cleanStatus == "NONE") putNull("reimburse_submitted_at") else put("reimburse_submitted_at", r.reimburseSubmittedAt)
+        if (r.reimburseSubmitNote.isNullOrBlank() || cleanStatus == "NONE") putNull("reimburse_submit_note") else put("reimburse_submit_note", r.reimburseSubmitNote.trim().take(120))
+        if (r.reimburseSettlementUid.isNullOrBlank() || cleanStatus != "REIMBURSED") putNull("reimburse_settlement_uid") else put("reimburse_settlement_uid", r.reimburseSettlementUid.trim().take(64))
+        if (r.reimburseOffsetBatchUid.isNullOrBlank() || r.bill.direction != Direction.INCOME) putNull("reimburse_offset_batch_uid") else put("reimburse_offset_batch_uid", r.reimburseOffsetBatchUid.trim().take(64))
+        val cleanInvKey = r.reimburseInvoiceKey?.trim()?.takeIf { ReimbursementInvoices.keyPattern.matches(it) }
+        if (cleanInvKey == null) putNull("reimburse_invoice_key") else put("reimburse_invoice_key", cleanInvKey)
+        if (cleanInvKey == null || r.reimburseInvoiceName.isNullOrBlank()) putNull("reimburse_invoice_name") else put("reimburse_invoice_name", r.reimburseInvoiceName.trim().take(60))
         if (r.authorName.isNullOrBlank()) putNull("author_name") else put("author_name", r.authorName)
         put("split_members", normalizeSplitMembers(r.splitMembers).joinToString(","))
+        put("aa_meta", AaModels.canonicalize(r.aaMeta))
+        put("sub_category", SubcategoryCatalog.sanitizeOptional(r.subCategory))
         put("transaction_identities",TransactionIdentities.encode(identities(r)))
         put("refund_provider", r.bill.refund?.provider);put("refund_original", r.bill.refund?.originalAmountCents)
         put("refund_amount", r.bill.refund?.refundedCents);put("refund_mode",r.bill.refund?.mode);put("refund_id",r.bill.refund?.refundId)
@@ -4142,6 +6522,14 @@ class LedgerStore(context: Context, private val name: String = "ledger.db", priv
             reimbursedAt = optColNumber("reimbursed_at"),
             reimbursedNote = optColText("reimbursed_note"),
             authorName = optColText("author_name"),
-            splitMembers = optColText("split_members")?.split(',')?.let(::normalizeSplitMembers).orEmpty())
+            splitMembers = optColText("split_members")?.split(',')?.let(::normalizeSplitMembers).orEmpty(),
+            reimburseSubmittedAt = optColNumber("reimburse_submitted_at"),
+            reimburseSubmitNote = optColText("reimburse_submit_note"),
+            reimburseSettlementUid = optColText("reimburse_settlement_uid"),
+            reimburseOffsetBatchUid = optColText("reimburse_offset_batch_uid"),
+            reimburseInvoiceKey = optColText("reimburse_invoice_key"),
+            reimburseInvoiceName = optColText("reimburse_invoice_name"),
+            aaMeta = optColText("aa_meta")?.let(AaModels::canonicalize).orEmpty(),
+            subCategory = optColText("sub_category")?.let(SubcategoryCatalog::sanitizeOptional).orEmpty())
     }
 }

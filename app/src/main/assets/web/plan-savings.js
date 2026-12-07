@@ -30,8 +30,11 @@ function showInstallmentFields(open) {
  $('goal-installment-fields').hidden=!open;
 }
 
+const goalStickerMap={pig:'savings',travel:'travel-route',camera:'photography',gift:'gift',laptop:'office'};
+
 function renderGoalEditor() {
- const fixed=$('goal-editor-form').elements.mode.value==='FIXED';
+ const form=$('goal-editor-form');
+ const fixed=form.elements.mode.value==='FIXED';
  const target=savingsCents($('goal-amount').value),installment=savingsCents($('goal-installment-amount').value);
  const remaining=target-goalEditor.saved,day=$('goal-installment-day').value;
  $('goal-amount-mirror').textContent=$('goal-amount').value||'0';
@@ -42,16 +45,35 @@ function renderGoalEditor() {
  const estimate=$('goal-forecast');
  estimate.hidden=!fixed||!installment||remaining<=0;
  if(!estimate.hidden)estimate.textContent=`按当前计划，预计 ${Math.ceil(remaining/installment)} 个月达成心愿`;
+ if(Boolean(window.LedgerThemes?.isExtended?.())&&window.ThemeTwoWishEditor){
+  window.ThemeTwoWishEditor.sync();
+  return;
+ }
+ const preview=$('goal-live-preview');
+ if(preview){
+  const icon=form.elements.icon.value||'pig';
+  const name=$('goal-name').value.trim()||'写下你的心愿';
+  const targetLabel=target?planCurrency(target):'¥0';
+  const modeLabel=fixed?(installment?`每月${day}日 ${planCurrency(installment)}`:'定期定额'):'自由攒钱';
+  const orb=$('goal-preview-orb');
+  if(orb){
+   orb.dataset.wishIcon=icon;
+   const img=orb.querySelector('img');
+   if(img&&window.LedgerThemes)img.src=`${LedgerThemes.asset('')}category-icons/${goalStickerMap[icon]||'savings'}.png`;
+  }
+  if($('goal-preview-name'))$('goal-preview-name').textContent=name;
+  if($('goal-preview-meta'))$('goal-preview-meta').textContent=`目标 ${targetLabel} · ${modeLabel}`;
+ }
 }
 
-function editGoal(goal) {
+function editGoal(goal, preset=null) {
  const form=$('goal-editor-form');
  goalEditor={book:planOverview().book,parent:page,id:goal?.id||0,saved:goal?.saved||0,permission:0};
  $('goal-editor-title').textContent=goal?'编辑心愿':'新建心愿';
  form.reset();
- form.elements.icon.value=goal?.icon||'pig';
+ form.elements.icon.value=goal?.icon||preset?.icon||'pig';
  form.elements.mode.value=goal?.mode||'FREE';
- $('goal-name').value=goal?.name||'';
+ $('goal-name').value=goal?.name||preset?.name||'';
  $('goal-amount').value=goal?planMoney(goal.target):'';
  const day=$('goal-installment-day');
  if(!day.options.length)for(let n=1;n<=31;n++)day.add(new Option(n+' 日',n));
@@ -60,6 +82,19 @@ function editGoal(goal) {
  $('goal-date').value=goal?.targetDate||'';
  $('goal-remind').setAttribute('aria-checked',String(!!goal?.remind));
  setGoalFormBusy(false);showInstallmentFields(false);wishEditorError('');
+ const presetsBox=$('goal-quick-presets');
+ if(presetsBox){
+  presetsBox.hidden=!!goal;
+  if(!window.LedgerThemes?.isExtended?.()){
+   presetsBox.onclick=e=>{
+    const b=e.target.closest('[data-goal-preset-name]');
+    if(!b)return;
+    if(b.dataset.goalPresetIcon)form.elements.icon.value=b.dataset.goalPresetIcon;
+    if(b.dataset.goalPresetName)$('goal-name').value=b.dataset.goalPresetName;
+    wishEditorError('');renderGoalEditor();
+   };
+  }
+ }
  form.oninput=event=>{
   if(event.target===$('goal-date')&&!event.target.value)$('goal-remind').setAttribute('aria-checked','false');
   wishEditorError('');renderGoalEditor();
@@ -76,13 +111,18 @@ function editGoal(goal) {
   if(cents!==null)figure.value=planMoney(cents);
   $('goal-amount-mirror').textContent=figure.value||'0';
  };
- renderGoalEditor();
+ if(Boolean(window.LedgerThemes?.isExtended?.())&&window.ThemeTwoWishEditor){
+  window.ThemeTwoWishEditor.init(goalEditor,goal,preset);
+ }else{
+  renderGoalEditor();
+ }
  go('goal-editor',null,false);
  $('goal-editor').scrollTop=0;
  $('goal-editor-title').focus({preventScroll:true});
 }
 
-function closeGoalEditor() {
+function closeGoalEditor(force=false) {
+ if(!force&&window.ThemeTwoWishEditor?.backFromSubView?.())return;
  const parent=goalEditor.parent;
  goalEditor=null;
  go(parent,null,false);
@@ -91,11 +131,12 @@ function closeGoalEditor() {
 function toggleGoalReminder() {
  const toggle=$('goal-remind');
  wishEditorError('');
- if(toggle.getAttribute('aria-checked')==='true'){toggle.setAttribute('aria-checked','false');return}
+ if(toggle.getAttribute('aria-checked')==='true'){toggle.setAttribute('aria-checked','false');renderGoalEditor();return}
+ window.ThemeTwoWishEditor?.ensureReminderDateForFixed?.();
  const date=$('goal-date').value;
  if(!date){wishEditorError('请先选择目标日期');return}
  if(date<localTime(Date.now()).slice(0,10)){wishEditorError('提醒日期不能早于今天');return}
- if(native.savingsNotificationAllowed()){toggle.setAttribute('aria-checked','true');return}
+ if(native.savingsNotificationAllowed()){toggle.setAttribute('aria-checked','true');renderGoalEditor();return}
  goalEditor.permission=++goalPermissionSequence;
  setGoalFormBusy(true);
  native.requestSavingsNotification(goalEditor.permission);
@@ -129,11 +170,12 @@ window.PlanSavings={
   if(page!=='goal-editor'||goalEditor.permission!==request)return;
   goalEditor.permission=0;setGoalFormBusy(false);
   $('goal-remind').setAttribute('aria-checked',String(allowed));
+  renderGoalEditor();
   if(!allowed)wishEditorError('系统通知未开启');
  }
 };
 
-function submitGoalEditor(event) {
+async function submitGoalEditor(event) {
  event.preventDefault();
  if(goalEditor.permission||event.currentTarget.querySelector('[type="submit"]').disabled)return;
  const form=event.currentTarget,fields=form.elements;
@@ -144,7 +186,10 @@ function submitGoalEditor(event) {
  if(mode==='FIXED'&&!installment){
   showInstallmentFields(true);wishEditorError('请输入大于零、最多两位小数的每月金额');fields.installmentAmount.focus();return;
  }
+ const extraErr=window.ThemeTwoWishEditor?.validateExtra?.()||'';
+ if(extraErr){wishEditorError(extraErr);return}
  setGoalFormBusy(true);wishEditorError('');
+ const ctxSnap={...goalEditor};
  try {
   const result=JSON.parse(native.savePlan('goal',JSON.stringify({
    book:goalEditor.book,id:goalEditor.id,name,amount:planInputMoney(target),
@@ -153,15 +198,30 @@ function submitGoalEditor(event) {
   })));
   if(!result.ok)throw Error(result.error);
  }catch(error){wishEditorError(error.message);setGoalFormBusy(false);return}
- closeGoalEditor();refresh();remember();notify('已保存');
+ refresh();
+ const post=window.ThemeTwoWishEditor?.afterSave?.(ctxSnap,{name,target,mode})||{goalId:ctxSnap.id,kickoffCents:0,accountId:0};
+ let kickoffDone=false;
+ if(!ctxSnap.id&&mode==='FREE'&&post.kickoffCents>0&&post.goalId>0&&native?.submitPlanAction&&native?.newPlanRequest){
+  try{
+   await sendPlanAction(form,native.newPlanRequest(),'deposit',{
+    book:ctxSnap.book,id:post.goalId,amount:planInputMoney(post.kickoffCents),
+    accountId:Number(post.accountId||0),note:'首笔开张彩头',fill:post.kickoffCents>=target
+   });
+   kickoffDone=true;
+   refresh();
+  }catch(_){}
+ }
+ closeGoalEditor(true);
+ if(page==='wish-savings')window.ThemeTwoWishSavings?.refresh?.();
+ remember();notify(kickoffDone?'心愿已种下，首笔已存入':'已保存');
 }
 
-function depositToGoal(goal) { openWishMovement(goal,false) }
+function depositToGoal(goal, prefillCents=0, prefillNote='') { openWishMovement(goal,false,prefillCents,prefillNote) }
 function withdrawFromGoal(goal) { openWishMovement(goal,true) }
 
-function openWishMovement(goal,withdrawal) {
+function openWishMovement(goal,withdrawal,prefillCents=0,prefillNote='') {
  const {book}=planOverview();
- const balanceFor=aid=>goal.buckets.find(b=>b.accountUid===aid)?.saved||0;
+ const balanceFor=aid=>(goal.buckets||[]).find(b=>b.accountUid===aid)?.saved||0;
  const eligible=accounts.filter(account=>account.type==='ASSET'&&(!withdrawal||balanceFor(account.uid)>0));
  const canUnlink=!withdrawal||balanceFor(null)>0;
  const unlinked=withdrawal?'不关联（仅减进度）':'不关联（仅记进度）';
@@ -175,7 +235,7 @@ function openWishMovement(goal,withdrawal) {
  const remaining=()=>{
   const current=planOverview().goals.find(item=>item.id===goal.id);
   const selected=eligible.find(item=>item.id===Number(asset.value));
-  return withdrawal?(current?.buckets.find(b=>b.accountUid===(selected?.uid||null))?.saved||0):Math.max(0,(current?.target||0)-(current?.saved||0));
+  return withdrawal?((current?.buckets||[]).find(b=>b.accountUid===(selected?.uid||null))?.saved||0):Math.max(0,(current?.target||0)-(current?.saved||0));
  };
  const sync=()=>{
   const gap=remaining();
@@ -188,7 +248,23 @@ function openWishMovement(goal,withdrawal) {
   amount.value=value;amount.focus({preventScroll:true});amount.setSelectionRange(value.length,value.length);error.hidden=true;sync();
  };
  $('wish-deposit-asset-label').textContent=eligible.find(item=>item.id===Number(asset.value))?.name||unlinked;
+ if(!withdrawal&&window.ThemeTwoWishEditor?.preferredAccountFor){
+  const prefAcc=window.ThemeTwoWishEditor.preferredAccountFor(book,goal.id);
+  if(prefAcc&&eligible.some(item=>item.id===prefAcc)){
+   asset.value=String(prefAcc);
+   $('wish-deposit-asset-label').textContent=eligible.find(item=>item.id===prefAcc)?.name||unlinked;
+  }
+ }
  sync();
+ if(!withdrawal&&Number(prefillCents)>0){
+  const gap=remaining();
+  const useCents=gap>0?Math.min(Number(prefillCents),gap):Number(prefillCents);
+  if(gap>0&&Number(prefillCents)>=gap)selected='fill';
+  setAmount(useCents%100===0?String(useCents/100):(useCents/100).toFixed(2));
+ }
+ if(prefillNote&&note){
+  note.value=String(prefillNote).slice(0,60);
+ }
  amount.oninput=()=>{selected='';error.hidden=true;sync()};
  asset.onchange=()=>{
   const account=eligible.find(item=>item.id===Number(asset.value));
@@ -220,17 +296,19 @@ function openWishMovement(goal,withdrawal) {
   event.preventDefault();
   if(submit.disabled)return;
   const cents=savingsCents(amount.value);
-  if(!cents){error.textContent='请输入有效金额';error.hidden=false;amount.focus();return}
-  if(withdrawal&&cents>remaining()){error.textContent='转出金额不能超过所选账户的专款';error.hidden=false;return;}
+  if(!cents){window.LedgerHaptics?.reject?.();error.textContent='请输入有效金额';error.hidden=false;amount.focus();return}
+  if(withdrawal&&cents>remaining()){window.LedgerHaptics?.reject?.();error.textContent='转出金额不能超过所选账户的专款';error.hidden=false;return;}
   error.hidden=true;
   try {
    await sendPlanAction(form,requestId,withdrawal?'withdraw':'deposit',{
     book,id:goal.id,amount:planInputMoney(cents),accountId:Number(asset.value),note:note.value,fill:selected==='fill'
    });
-  }catch(failure){error.textContent=failure.message;error.hidden=false;submit.textContent='重试';return}
+  }catch(failure){window.LedgerHaptics?.reject?.();error.textContent=failure.message;error.hidden=false;submit.textContent='重试';return}
   if(!form.isConnected||!$('sheet').open)return;
+  window.LedgerHaptics?.confirm?.();
   closeSheet(false);refresh();
   if(page==='goal-detail')loadWishMovements(true);
+  if(page==='wish-savings')window.ThemeTwoWishSavings?.refresh?.();
   remember();notify(withdrawal?'已转出':'已存入');
  };
 }

@@ -145,6 +145,12 @@ class RecognitionTasks(context:Context,private val name:String="recognition.db",
             putNull("record_id");put("status","SKIPPED");put("message",message)
         },"record_id=?",arrayOf(recordId.toString()))
     }
+    @Synchronized internal fun markUndoneForRecord(recordId:Long,message:String="已撤销本笔入账") {
+        val updated=writableDatabase.update("tasks",ContentValues().apply {
+            putNull("record_id");put("status","SKIPPED");put("message",message.take(500))
+        },"record_id=?",arrayOf(recordId.toString()))
+        if(updated>0)screenshots.cleanup()
+    }
     fun snapshot(limit:Int=200,start:Long?=null,end:Long?=null):JSONArray=readableDatabase.rawQuery("SELECT id,source,origin,created_at,status,message,record_id,image IS NOT NULL,diagnostic FROM tasks"+
         (if(start!=null&&end!=null)" WHERE (created_at>=? AND created_at<?) OR status IN ('CAPTURING','QUEUED','RECOGNIZING')" else "")+
         " ORDER BY id DESC LIMIT ${limit.coerceIn(1,500)}",if(start!=null&&end!=null)arrayOf(start.toString(),end.toString()) else null).use { c ->

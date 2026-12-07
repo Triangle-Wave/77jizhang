@@ -1,11 +1,14 @@
 package net.ankio.ledger.data
 
 import android.content.ContentValues
+import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import net.ankio.ledger.core.CreditCardCycle
+import net.ankio.ledger.core.CreditCardProfile
 import net.ankio.ledger.core.CreditCardSchedule
 import net.ankio.ledger.core.Direction
 import net.ankio.ledger.core.InstallmentPlan
+import net.ankio.ledger.core.Money
 import net.ankio.ledger.core.RecordState
 import java.time.Instant
 import java.time.LocalDate
@@ -13,11 +16,30 @@ import java.time.LocalDateTime
 import java.time.YearMonth
 import java.time.ZoneId
 import java.time.ZonedDateTime
+import kotlin.math.abs
 
 internal data class MonthlyInstallmentSummary(
     val activeCount: Int,
     val monthDueCents: Long,
     val budgetDeltaCents: Long,
+)
+
+internal data class InstallmentEntry(
+    val plan: InstallmentPlan,
+    val recordId: Long,
+    val merchant: String,
+    val category: String,
+    val bookName: String,
+    val excludeFromBudget: Boolean,
+    val accountUid: String? = null,
+    val accountName: String = "",
+)
+
+internal data class CardInstallmentSummary(
+    val accountUid: String,
+    val activeCount: Int,
+    val monthPaymentCents: Long,
+    val remainingPrincipalCents: Long,
 )
 
 internal data class CreditReminderNotice(
@@ -26,6 +48,15 @@ internal data class CreditReminderNotice(
     val accountName: String,
     val dueDate: LocalDate,
     val daysLeft: Int,
+    val dueCents: Long = 0L,
+)
+
+internal data class AnnualFeeReminderNotice(
+    val at: LocalDateTime,
+    val accountUid: String,
+    val accountName: String,
+    val year: Int,
+    val body: String,
 )
 
 /**
@@ -57,6 +88,39 @@ internal object LedgerInstallments {
                 updated_at INTEGER NOT NULL
             )""",
         )
+        db.execSQL(
+            """CREATE TABLE IF NOT EXISTS credit_card_profiles(
+                account_uid TEXT PRIMARY KEY NOT NULL,
+                credit_limit_cents INTEGER NOT NULL DEFAULT 0 CHECK(credit_limit_cents >= 0),
+                statement_due_cents INTEGER CHECK(statement_due_cents IS NULL OR statement_due_cents >= 0),
+                statement_period_key TEXT NOT NULL DEFAULT '',
+                annual_fee_mode TEXT NOT NULL DEFAULT 'NONE' CHECK(annual_fee_mode IN ('NONE','SWIPE_COUNT','POINTS_OR_DATE')),
+                annual_fee_target INTEGER NOT NULL DEFAULT 0 CHECK(annual_fee_target BETWEEN 0 AND 200),
+                annual_fee_progress INTEGER NOT NULL DEFAULT 0 CHECK(annual_fee_progress BETWEEN 0 AND 999),
+                annual_fee_month INTEGER NOT NULL DEFAULT 0 CHECK(annual_fee_month BETWEEN 0 AND 12),
+                annual_fee_note TEXT NOT NULL DEFAULT '',
+                annual_fee_cycle_key TEXT NOT NULL DEFAULT '',
+                last_annual_reminded_year INTEGER NOT NULL DEFAULT 0,
+                updated_at INTEGER NOT NULL
+            )""",
+        )
+        val profileCols = db.rawQuery("PRAGMA table_info(credit_card_profiles)", null).use { cursor ->
+            buildSet { while (cursor.moveToNext()) add(cursor.getString(1)) }
+        }
+        if ("statement_period_key" !in profileCols) {
+            db.execSQL("ALTER TABLE credit_card_profiles ADD COLUMN statement_period_key TEXT NOT NULL DEFAULT ''")
+        }
+        if ("annual_fee_cycle_key" !in profileCols) {
+            db.execSQL("ALTER TABLE credit_card_profiles ADD COLUMN annual_fee_cycle_key TEXT NOT NULL DEFAULT ''")
+        }
+        db.execSQL(
+            """CREATE TABLE IF NOT EXISTS installment_card_links(
+                record_uid TEXT PRIMARY KEY NOT NULL,
+                account_uid TEXT NOT NULL,
+                updated_at INTEGER NOT NULL
+            )""",
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS installment_card_links_acc ON installment_card_links(account_uid)")
     }
 
     fun saveInstallment(
@@ -65,6 +129,7 @@ internal object LedgerInstallments {
         periods: Int,
         feePerPeriodCents: Long,
         budgetAmortized: Boolean,
+        accountUid: String? = null,
         nowMs: Long = System.currentTimeMillis(),
         zone: ZoneId = ZoneId.systemDefault(),
     ): InstallmentPlan {
@@ -75,6 +140,11 @@ internal object LedgerInstallments {
         val savedPlan = synchronized(store) {
             val db = store.writableDatabase
             ensureTables(db)
+            val cleanAccUid = accountUid?.trim()
+            if (!cleanAccUid.isNullOrEmpty()) {
+                val linkedAcc = store.accounts().firstOrNull { it.uid == cleanAccUid && it.type == AccountType.LIABILITY }
+                requireNotNull(linkedAcc) { "关联的信用账户不存在" }
+            }
             val record = store.all().firstOrNull { it.uid == cleanUid }
                 ?: throw IllegalArgumentException("账单不存在或已删除")
             require(record.state == RecordState.POSTED) { "仅已入账支出支持设置分期摊销" }
@@ -104,6 +174,22 @@ internal object LedgerInstallments {
                 put("updated_at", plan.updatedAt)
             }
             db.insertWithOnConflict("installment_plans", null, values, SQLiteDatabase.CONFLICT_REPLACE)
+            if (cleanAccUid != null) {
+                if (cleanAccUid.isEmpty()) {
+                    db.delete("installment_card_links", "record_uid = ?", arrayOf(cleanUid))
+                } else {
+                    db.insertWithOnConflict(
+                        "installment_card_links",
+                        null,
+                        ContentValues().apply {
+                            put("record_uid", cleanUid)
+                            put("account_uid", cleanAccUid)
+                            put("updated_at", nowMs)
+                        },
+                        SQLiteDatabase.CONFLICT_REPLACE,
+                    )
+                }
+            }
             plan
         }
         reconcileBudgetAfterInstallmentChange(store, targetBookUid, startMonth)
@@ -128,6 +214,7 @@ internal object LedgerInstallments {
                 }
             }
             db.delete("installment_plans", "record_uid = ?", arrayOf(cleanUid))
+            db.delete("installment_card_links", "record_uid = ?", arrayOf(cleanUid))
         }
         if (affectedMonth != null) {
             reconcileBudgetAfterInstallmentChange(store, affectedBookUid, affectedMonth!!)
@@ -161,6 +248,87 @@ internal object LedgerInstallments {
     fun getInstallment(store: LedgerStore, recordUid: String): InstallmentPlan? =
         installmentsForRecords(store, listOf(recordUid))[recordUid]
 
+    private fun Cursor.readPlan() = InstallmentPlan(
+        recordUid = getString(0), bookUid = getString(1), totalCents = getLong(2),
+        periods = getInt(3), feePerPeriodCents = getLong(4), startMonth = getString(5),
+        budgetAmortized = getInt(6) == 1, updatedAt = getLong(7),
+    )
+
+    fun entries(store: LedgerStore): List<InstallmentEntry> {
+        val db = store.readableDatabase
+        if (!hasTable(db, "installment_plans")) return emptyList()
+        val accountsByUid = store.accounts().filter { it.type == AccountType.LIABILITY }.associateBy { it.uid }
+        val linksByRecord = installmentLinksByRecord(store)
+        return db.rawQuery(
+            """SELECT i.record_uid, i.book_uid, i.total_cents, i.periods, i.fee_per_period_cents,
+                      i.start_month, i.budget_amortized, i.updated_at, r.id, r.merchant, r.category,
+                      COALESCE(b.name, ?), r.exclude_from_budget
+               FROM installment_plans i JOIN records r ON r.uid = i.record_uid
+               LEFT JOIN ledger_books b ON b.uid = r.book_uid AND b.deleted_at IS NULL
+               WHERE r.state = 'POSTED' AND r.direction = 'EXPENSE' AND r.amount > 0
+                 AND NOT EXISTS (SELECT 1 FROM record_deletions d WHERE d.record_id = r.id)
+               ORDER BY r.occurred_at DESC, r.id DESC""",
+            arrayOf(LedgerBook.DEFAULT_NAME),
+        ).use { cursor ->
+            buildList {
+                while (cursor.moveToNext()) {
+                    val plan = cursor.readPlan()
+                    val linkedAcc = linksByRecord[plan.recordUid]?.let { accountsByUid[it] }
+                    add(
+                        InstallmentEntry(
+                            plan = plan,
+                            recordId = cursor.getLong(8),
+                            merchant = cursor.getString(9).orEmpty(),
+                            category = cursor.getString(10).orEmpty(),
+                            bookName = cursor.getString(11),
+                            excludeFromBudget = cursor.getInt(12) == 1,
+                            accountUid = linkedAcc?.uid,
+                            accountName = linkedAcc?.name.orEmpty(),
+                        ),
+                    )
+                }
+            }
+        }
+    }
+
+    fun installmentLinksByRecord(store: LedgerStore): Map<String, String> {
+        val db = store.readableDatabase
+        if (!hasTable(db, "installment_card_links")) return emptyMap()
+        return db.rawQuery("SELECT record_uid, account_uid FROM installment_card_links", null).use { cursor ->
+            buildMap {
+                while (cursor.moveToNext()) {
+                    put(cursor.getString(0), cursor.getString(1))
+                }
+            }
+        }
+    }
+
+    fun cardInstallmentSummaries(store: LedgerStore, asOfMonth: String): Map<String, CardInstallmentSummary> {
+        if (!InstallmentPlan.isValidMonth(asOfMonth)) return emptyMap()
+        val grouped = LinkedHashMap<String, Triple<Int, Long, Long>>()
+        for (entry in entries(store)) {
+            val accUid = entry.accountUid ?: continue
+            val pIdx = entry.plan.periodIndexIn(asOfMonth)
+            val remaining = entry.plan.remainingPrincipalCents(asOfMonth)
+            if (pIdx == null && remaining <= 0L) continue
+            val monthPay = if (pIdx != null) entry.plan.paymentForPeriod(pIdx) else 0L
+            val prev = grouped[accUid]
+            grouped[accUid] = Triple(
+                (prev?.first ?: 0) + 1,
+                (prev?.second ?: 0L) + monthPay,
+                (prev?.third ?: 0L) + remaining,
+            )
+        }
+        return grouped.mapValues { (uid, agg) ->
+            CardInstallmentSummary(
+                accountUid = uid,
+                activeCount = agg.first,
+                monthPaymentCents = agg.second,
+                remainingPrincipalCents = agg.third,
+            )
+        }
+    }
+
     fun installmentsForRecords(store: LedgerStore, uids: Collection<String>): Map<String, InstallmentPlan> {
         val distinctUids = uids.filter { it.isNotBlank() }.distinct()
         if (distinctUids.isEmpty()) return emptyMap()
@@ -175,16 +343,7 @@ internal object LedgerInstallments {
                 chunk.toTypedArray(),
             ).use { cursor ->
                 while (cursor.moveToNext()) {
-                    val plan = InstallmentPlan(
-                        recordUid = cursor.getString(0),
-                        bookUid = if (cursor.isNull(1)) null else cursor.getString(1),
-                        totalCents = cursor.getLong(2),
-                        periods = cursor.getInt(3),
-                        feePerPeriodCents = cursor.getLong(4),
-                        startMonth = cursor.getString(5),
-                        budgetAmortized = cursor.getInt(6) == 1,
-                        updatedAt = cursor.getLong(7),
-                    )
+                    val plan = cursor.readPlan()
                     result[plan.recordUid] = plan
                 }
             }
@@ -216,16 +375,7 @@ internal object LedgerInstallments {
             arrayOf(bookKey),
         ).use { cursor ->
             while (cursor.moveToNext()) {
-                val plan = InstallmentPlan(
-                    recordUid = cursor.getString(0),
-                    bookUid = if (cursor.isNull(1)) null else cursor.getString(1),
-                    totalCents = cursor.getLong(2),
-                    periods = cursor.getInt(3),
-                    feePerPeriodCents = cursor.getLong(4),
-                    startMonth = cursor.getString(5),
-                    budgetAmortized = cursor.getInt(6) == 1,
-                    updatedAt = cursor.getLong(7),
-                )
+                val plan = cursor.readPlan()
                 val recordAmount = cursor.getLong(8)
                 val occurredAt = cursor.getLong(9)
                 val occurredMonth = YearMonth.from(Instant.ofEpochMilli(occurredAt).atZone(zone)).toString()
@@ -325,12 +475,251 @@ internal object LedgerInstallments {
         }
     }
 
+    fun saveCreditProfile(
+        store: LedgerStore,
+        accountUid: String,
+        creditLimitCents: Long,
+        statementDueCents: Long?,
+        annualFeeMode: String = CreditCardProfile.ANNUAL_NONE,
+        annualFeeTarget: Int = 0,
+        annualFeeProgress: Int = 0,
+        annualFeeMonth: Int = 0,
+        annualFeeNote: String = "",
+        nowMs: Long = System.currentTimeMillis(),
+    ): CreditCardProfile? {
+        val cleanUid = accountUid.trim()
+        val cleanNote = annualFeeNote.trim()
+        synchronized(store) {
+            val account = store.accounts().firstOrNull { it.uid == cleanUid }
+                ?: throw IllegalArgumentException("账户不存在")
+            require(account.type == AccountType.LIABILITY) { "仅负债或信用账户支持设置卡片档案" }
+            val db = store.writableDatabase
+            ensureTables(db)
+            val today = Instant.ofEpochMilli(nowMs).atZone(ZoneId.systemDefault()).toLocalDate()
+            val cycleStmtDay = creditCyclesByAccount(store)[cleanUid]?.statementDay
+            val existing = creditProfilesByAccount(store, today)[cleanUid]
+            val cappedStmtDue = statementDueCents?.coerceIn(0L, abs(account.amountCents))
+            val cleanMode = if (annualFeeMode in CreditCardProfile.ANNUAL_MODES) annualFeeMode else CreditCardProfile.ANNUAL_NONE
+            val cleanTarget = if (cleanMode == CreditCardProfile.ANNUAL_SWIPE_COUNT) annualFeeTarget.coerceIn(1, 200) else 0
+            val cleanProgress = if (cleanMode == CreditCardProfile.ANNUAL_SWIPE_COUNT) annualFeeProgress.coerceIn(0, 999) else 0
+            val cleanMonth = if (cleanMode != CreditCardProfile.ANNUAL_NONE) annualFeeMonth.coerceIn(0, 12) else 0
+            val finalNote = if (cleanMode != CreditCardProfile.ANNUAL_NONE) cleanNote.take(40) else ""
+
+            if (creditLimitCents <= 0L && cappedStmtDue == null && cleanMode == CreditCardProfile.ANNUAL_NONE) {
+                db.delete("credit_card_profiles", "account_uid = ?", arrayOf(cleanUid))
+                return null
+            }
+
+            val keepAnnualYear = if (existing != null &&
+                existing.annualFeeMode == cleanMode &&
+                existing.annualFeeMonth == cleanMonth
+            ) existing.lastAnnualRemindedYear else 0
+
+            val stmtPeriodKey = if (cappedStmtDue != null) {
+                CreditCardProfile.currentStatementPeriodKey(cycleStmtDay, today)
+            } else ""
+            val annualCycleKey = if (cleanMode == CreditCardProfile.ANNUAL_SWIPE_COUNT) {
+                CreditCardProfile.currentAnnualFeeCycleKey(cleanMonth, today)
+            } else ""
+
+            val profile = CreditCardProfile(
+                accountUid = cleanUid,
+                creditLimitCents = creditLimitCents.coerceIn(0L, Money.MAX_CENTS),
+                statementDueCents = cappedStmtDue,
+                statementPeriodKey = stmtPeriodKey,
+                annualFeeMode = cleanMode,
+                annualFeeTarget = cleanTarget,
+                annualFeeProgress = cleanProgress,
+                annualFeeMonth = cleanMonth,
+                annualFeeNote = finalNote,
+                annualFeeCycleKey = annualCycleKey,
+                lastAnnualRemindedYear = keepAnnualYear,
+                updatedAt = nowMs,
+            )
+            upsertCreditProfileRow(db, profile)
+            return profile
+        }
+    }
+
+    internal fun upsertCreditProfileRow(db: SQLiteDatabase, profile: CreditCardProfile) {
+        ensureTables(db)
+        val values = ContentValues().apply {
+            put("account_uid", profile.accountUid)
+            put("credit_limit_cents", profile.creditLimitCents)
+            if (profile.statementDueCents == null) putNull("statement_due_cents") else put("statement_due_cents", profile.statementDueCents)
+            put("statement_period_key", profile.statementPeriodKey)
+            put("annual_fee_mode", profile.annualFeeMode)
+            put("annual_fee_target", profile.annualFeeTarget)
+            put("annual_fee_progress", profile.annualFeeProgress)
+            put("annual_fee_month", profile.annualFeeMonth)
+            put("annual_fee_note", profile.annualFeeNote)
+            put("annual_fee_cycle_key", profile.annualFeeCycleKey)
+            put("last_annual_reminded_year", profile.lastAnnualRemindedYear)
+            put("updated_at", profile.updatedAt)
+        }
+        db.insertWithOnConflict("credit_card_profiles", null, values, SQLiteDatabase.CONFLICT_REPLACE)
+    }
+
+    private fun readStatementDay(db: SQLiteDatabase, accountUid: String): Int? {
+        if (!hasTable(db, "credit_card_cycles")) return null
+        return db.rawQuery(
+            "SELECT statement_day FROM credit_card_cycles WHERE account_uid = ? LIMIT 1",
+            arrayOf(accountUid),
+        ).use { if (it.moveToFirst()) it.getInt(0) else null }
+    }
+
+    internal fun adjustStatementDueInTransaction(
+        db: SQLiteDatabase,
+        accountUid: String,
+        previousDebtCents: Long,
+        nextDebtCents: Long,
+        explicitStatementDueCents: Long?,
+        clearStatementSplit: Boolean,
+        nowMs: Long,
+    ) {
+        ensureTables(db)
+        val today = Instant.ofEpochMilli(nowMs).atZone(ZoneId.systemDefault()).toLocalDate()
+        val stmtDay = readStatementDay(db, accountUid)
+        val existing = readCreditProfileRow(db, accountUid)?.resolveForDate(today, stmtDay)
+        if (clearStatementSplit) {
+            if (existing == null) return
+            val next = existing.copy(statementDueCents = null, statementPeriodKey = "", updatedAt = nowMs)
+            if (next.creditLimitCents <= 0L && next.annualFeeMode == CreditCardProfile.ANNUAL_NONE) {
+                db.delete("credit_card_profiles", "account_uid = ?", arrayOf(accountUid))
+            } else {
+                upsertCreditProfileRow(db, next)
+            }
+            return
+        }
+        val activePeriodKey = CreditCardProfile.currentStatementPeriodKey(stmtDay, today)
+        if (explicitStatementDueCents != null) {
+            val capped = explicitStatementDueCents.coerceIn(0L, nextDebtCents.coerceAtLeast(0L))
+            val next = (existing ?: CreditCardProfile(accountUid = accountUid)).copy(
+                statementDueCents = capped,
+                statementPeriodKey = activePeriodKey,
+                updatedAt = nowMs,
+            )
+            upsertCreditProfileRow(db, next)
+            return
+        }
+        val currentStatementDue = existing?.statementDueCents
+        if (currentStatementDue != null) {
+            val deltaPaid = (previousDebtCents - nextDebtCents).coerceAtLeast(0L)
+            val reduced = (currentStatementDue - deltaPaid).coerceIn(0L, nextDebtCents.coerceAtLeast(0L))
+            if (reduced != currentStatementDue || existing.statementPeriodKey != activePeriodKey) {
+                upsertCreditProfileRow(
+                    db,
+                    existing.copy(
+                        statementDueCents = reduced,
+                        statementPeriodKey = activePeriodKey,
+                        updatedAt = nowMs,
+                    ),
+                )
+            }
+        }
+    }
+
+    fun incrementAnnualFeeSwipe(
+        store: LedgerStore,
+        accountUid: String,
+        delta: Int = 1,
+        nowMs: Long = System.currentTimeMillis(),
+    ): CreditCardProfile {
+        val cleanUid = accountUid.trim()
+        synchronized(store) {
+            val db = store.writableDatabase
+            ensureTables(db)
+            val today = Instant.ofEpochMilli(nowMs).atZone(ZoneId.systemDefault()).toLocalDate()
+            val stmtDay = readStatementDay(db, cleanUid)
+            val existing = readCreditProfileRow(db, cleanUid)?.resolveForDate(today, stmtDay)
+                ?: throw IllegalArgumentException("该卡片尚未开启免年费次数追踪")
+            require(existing.annualFeeMode == CreditCardProfile.ANNUAL_SWIPE_COUNT) { "该卡片未设置按刷卡次数免年费" }
+            val nextProgress = (existing.annualFeeProgress + delta).coerceIn(0, 999)
+            val activeAnnualKey = CreditCardProfile.currentAnnualFeeCycleKey(existing.annualFeeMonth, today)
+            val updated = existing.copy(
+                annualFeeProgress = nextProgress,
+                annualFeeCycleKey = activeAnnualKey,
+                updatedAt = nowMs,
+            )
+            upsertCreditProfileRow(db, updated)
+            return updated
+        }
+    }
+
+    private fun readCreditProfileRow(db: SQLiteDatabase, accountUid: String): CreditCardProfile? {
+        if (!hasTable(db, "credit_card_profiles")) return null
+        return db.rawQuery(
+            "SELECT * FROM credit_card_profiles WHERE account_uid = ? LIMIT 1",
+            arrayOf(accountUid),
+        ).use { cursor ->
+            if (!cursor.moveToFirst()) null else cursor.readProfile()
+        }
+    }
+
+    private fun Cursor.readProfile(): CreditCardProfile {
+        fun strCol(name: String): String {
+            val idx = getColumnIndex(name)
+            return if (idx >= 0 && !isNull(idx)) getString(idx).orEmpty() else ""
+        }
+        fun intCol(name: String, def: Int = 0): Int {
+            val idx = getColumnIndex(name)
+            return if (idx >= 0 && !isNull(idx)) getInt(idx) else def
+        }
+        fun longCol(name: String, def: Long = 0L): Long {
+            val idx = getColumnIndex(name)
+            return if (idx >= 0 && !isNull(idx)) getLong(idx) else def
+        }
+        val stmtIdx = getColumnIndex("statement_due_cents")
+        val stmtDue = if (stmtIdx >= 0 && !isNull(stmtIdx)) getLong(stmtIdx).coerceIn(0L, Money.MAX_CENTS) else null
+        val rawStmtKey = strCol("statement_period_key")
+        val rawAnnualKey = strCol("annual_fee_cycle_key")
+        return CreditCardProfile(
+            accountUid = strCol("account_uid"),
+            creditLimitCents = longCol("credit_limit_cents").coerceIn(0L, Money.MAX_CENTS),
+            statementDueCents = stmtDue,
+            statementPeriodKey = if (rawStmtKey.matches(Regex("(?:20[0-9]{2}|2100)-(?:0[1-9]|1[0-2])"))) rawStmtKey else "",
+            annualFeeMode = strCol("annual_fee_mode").takeIf { it in CreditCardProfile.ANNUAL_MODES } ?: CreditCardProfile.ANNUAL_NONE,
+            annualFeeTarget = intCol("annual_fee_target").coerceIn(0, 200),
+            annualFeeProgress = intCol("annual_fee_progress").coerceIn(0, 999),
+            annualFeeMonth = intCol("annual_fee_month").coerceIn(0, 12),
+            annualFeeNote = strCol("annual_fee_note").take(40),
+            annualFeeCycleKey = if (rawAnnualKey.matches(Regex("(?:20[0-9]{2}|2100)-(?:0[1-9]|1[0-2])"))) rawAnnualKey else "",
+            lastAnnualRemindedYear = intCol("last_annual_reminded_year"),
+            updatedAt = longCol("updated_at"),
+        )
+    }
+
+    fun creditProfilesByAccount(
+        store: LedgerStore,
+        today: LocalDate = LocalDate.now(),
+    ): Map<String, CreditCardProfile> {
+        val db = store.readableDatabase
+        if (!hasTable(db, "credit_card_profiles")) return emptyMap()
+        val cycles = creditCyclesByAccount(store)
+        return db.rawQuery(
+            """SELECT p.*
+               FROM credit_card_profiles p
+               JOIN accounts a ON a.uid = p.account_uid
+               WHERE a.type = 'LIABILITY'""",
+            null,
+        ).use { cursor ->
+            buildMap {
+                while (cursor.moveToNext()) {
+                    val raw = cursor.readProfile()
+                    val resolved = raw.resolveForDate(today, cycles[raw.accountUid]?.statementDay)
+                    put(resolved.accountUid, resolved)
+                }
+            }
+        }
+    }
+
     fun pendingCreditReminders(store: LedgerStore, now: ZonedDateTime): List<CreditReminderNotice> {
         val db = store.readableDatabase
         if (!hasTable(db, "credit_card_cycles")) return emptyList()
         val today = now.toLocalDate()
+        val profiles = creditProfilesByAccount(store, today)
         return db.rawQuery(
-            """SELECT c.account_uid, a.name, c.statement_day, c.due_mode, c.due_day, c.remind_days_before, c.last_reminded_due, c.updated_at
+            """SELECT c.account_uid, a.name, c.statement_day, c.due_mode, c.due_day, c.remind_days_before, c.last_reminded_due, c.updated_at, a.amount
                FROM credit_card_cycles c
                JOIN accounts a ON a.uid = c.account_uid
                WHERE a.type = 'LIABILITY' AND c.remind_days_before > 0""",
@@ -338,8 +727,12 @@ internal object LedgerInstallments {
         ).use { cursor ->
             buildList {
                 while (cursor.moveToNext()) {
+                    val accountUid = cursor.getString(0)
+                    val totalDebt = abs(cursor.getLong(8))
+                    val effectiveDue = profiles[accountUid]?.effectiveStatementDueCents(totalDebt) ?: totalDebt
+                    if (effectiveDue <= 0L) continue
                     val cycle = CreditCardCycle(
-                        accountUid = cursor.getString(0),
+                        accountUid = accountUid,
                         statementDay = cursor.getInt(2),
                         dueMode = cursor.getString(3),
                         dueDay = cursor.getInt(4),
@@ -359,11 +752,58 @@ internal object LedgerInstallments {
                             accountName = accountName,
                             dueDate = dueDate,
                             daysLeft = CreditCardSchedule.daysUntilDue(cycle, today),
+                            dueCents = effectiveDue,
                         ),
                     )
                 }
             }.sortedBy(CreditReminderNotice::at)
         }
+    }
+
+    fun pendingAnnualFeeReminders(store: LedgerStore, now: ZonedDateTime): List<AnnualFeeReminderNotice> {
+        val db = store.readableDatabase
+        if (!hasTable(db, "credit_card_profiles")) return emptyList()
+        val today = now.toLocalDate()
+        val accountsByUid = store.accounts().filter { it.type == AccountType.LIABILITY }.associateBy { it.uid }
+        val nextMonthVal = today.plusMonths(1).monthValue
+        return buildList {
+            for ((uid, profile) in creditProfilesByAccount(store, today)) {
+                val acc = accountsByUid[uid] ?: continue
+                if (profile.annualFeeMode == CreditCardProfile.ANNUAL_NONE) continue
+                if (profile.annualFeeMonth !in 1..12) continue
+                if (profile.lastAnnualRemindedYear >= today.year) continue
+                if (profile.isAnnualFeeMet()) continue
+                val inWindow = today.monthValue == profile.annualFeeMonth || nextMonthVal == profile.annualFeeMonth
+                if (!inWindow) continue
+                val body = if (profile.annualFeeMode == CreditCardProfile.ANNUAL_SWIPE_COUNT && profile.annualFeeTarget > 0) {
+                    val remain = (profile.annualFeeTarget - profile.annualFeeProgress).coerceAtLeast(1)
+                    "${acc.name} · ${profile.annualFeeMonth}月年费考核，还差 $remain 笔达标"
+                } else {
+                    val hint = profile.annualFeeNote.ifBlank { "请注意积分抵扣或年费账单" }
+                    "${acc.name} · ${profile.annualFeeMonth}月年费提醒（$hint）"
+                }
+                add(
+                    AnnualFeeReminderNotice(
+                        at = today.atTime(9, 0),
+                        accountUid = uid,
+                        accountName = acc.name,
+                        year = today.year,
+                        body = body,
+                    ),
+                )
+            }
+        }
+    }
+
+    fun markAnnualFeeReminded(store: LedgerStore, accountUid: String, year: Int) {
+        val db = store.writableDatabase
+        ensureTables(db)
+        db.update(
+            "credit_card_profiles",
+            ContentValues().apply { put("last_annual_reminded_year", year) },
+            "account_uid = ?",
+            arrayOf(accountUid),
+        )
     }
 
     fun markCreditReminded(store: LedgerStore, accountUid: String, dueIso: String) {

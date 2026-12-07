@@ -12,6 +12,7 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.test.core.app.ActivityScenario
@@ -257,15 +258,17 @@ class OpsBatchBookAndCompactWidgetFlowTest {
                         ).apply { bottomMargin = dp(18) },
                     )
 
-                    assertEquals("日常账本", viewZero.findViewById<TextView>(R.id.compact_widget_book_name).text.toString())
-                    assertEquals("今日", viewZero.findViewById<TextView>(R.id.compact_widget_today_tag).text.toString())
-                    assertEquals("¥0.00", viewZero.findViewById<TextView>(R.id.compact_widget_amount).text.toString())
-                    assertEquals("今日暂无支出", viewZero.findViewById<TextView>(R.id.compact_widget_count).text.toString())
-                    assertEquals("+ 记一笔", viewZero.findViewById<TextView>(R.id.compact_widget_btn_manual).text.toString())
+                    assertNotNull(viewZero.findViewById<ImageView>(R.id.compact_widget_canvas).drawable)
+                    val zeroDesc = viewZero.findViewById<View>(R.id.compact_widget_body_hit).contentDescription.toString()
+                    assertTrue(zeroDesc.contains("日常账本"))
+                    assertTrue(zeroDesc.contains("今日暂无支出"))
+                    assertEquals("快速记一笔", viewZero.findViewById<View>(R.id.compact_widget_btn_manual).contentDescription.toString())
 
-                    assertEquals("北海道冬日旅行", viewCustom.findViewById<TextView>(R.id.compact_widget_book_name).text.toString())
-                    assertEquals("¥1,280.00", viewCustom.findViewById<TextView>(R.id.compact_widget_amount).text.toString())
-                    assertEquals("今日 2 笔", viewCustom.findViewById<TextView>(R.id.compact_widget_count).text.toString())
+                    assertNotNull(viewCustom.findViewById<ImageView>(R.id.compact_widget_canvas).drawable)
+                    val customDesc = viewCustom.findViewById<View>(R.id.compact_widget_body_hit).contentDescription.toString()
+                    assertTrue(customDesc.contains("北海道冬日旅行"))
+                    assertTrue(customDesc.contains("今日安心花"))
+                    assertTrue(customDesc.contains("2笔"))
 
                     addCaption("4×2 预算与快捷记账小组件（同账本联动刷新状态）")
                     val host4x2 = FrameLayout(app)
@@ -273,8 +276,10 @@ class OpsBatchBookAndCompactWidgetFlowTest {
                     host4x2.addView(view4x2, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(148)))
                     root.addView(host4x2, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
 
-                    assertEquals("北海道冬日旅行", view4x2.findViewById<TextView>(R.id.widget_book_name).text.toString())
-                    assertEquals("本月剩余可花 ￥3,720.00", view4x2.findViewById<TextView>(R.id.widget_headline_text).text.toString())
+                    assertNotNull(view4x2.findViewById<ImageView>(R.id.widget_budget_canvas).drawable)
+                    val desc4x2 = view4x2.findViewById<View>(R.id.widget_hit_budget_body).contentDescription.toString()
+                    assertTrue(desc4x2.contains("北海道冬日旅行"))
+                    assertTrue(desc4x2.contains("本月剩余可花 ￥3,720.00"))
 
                     val targetWidth = (392 * density).toInt().coerceAtLeast(960)
                     root.measure(
@@ -410,10 +415,10 @@ class OpsBatchBookAndCompactWidgetFlowTest {
                 InstrumentationRegistry.getInstrumentation().uiAutomation.waitForIdle(250, 3_000)
                 takeRawDeviceScreenshot("016_classic_06_about_update_dialog")
 
-                // Dismiss update dialog & about embedded page cleanly, then scroll #settings back to top
-                InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
-                SystemClock.sleep(300)
+                // Dismiss update dialog (if shown) & about embedded page cleanly, then scroll #settings back to top
                 scenario.onActivity { activity ->
+                    MainActivity::class.java.getDeclaredField("updateCheckSheet").apply { isAccessible = true }
+                        .let { field -> (field.get(activity) as? net.ankio.ledger.ui.MintDialog)?.dismiss() }
                     activity.modelPage?.dismiss(false)
                 }
                 SystemClock.sleep(400)
@@ -424,7 +429,7 @@ class OpsBatchBookAndCompactWidgetFlowTest {
                     """
                     go('settings');
                     $('cloud-account').click();
-                    $('cloud-auth-switch').click();
+                    ($('entry-auth-switch') || $('cloud-auth-switch')).click();
                     $('cloud-username').value = ${JSONObject.quote(username)};
                     $('cloud-password').value = ${JSONObject.quote(password)};
                     $('cloud-submit').click();
@@ -433,14 +438,14 @@ class OpsBatchBookAndCompactWidgetFlowTest {
                 web.await("document.querySelector('#sheet')?.open && document.querySelector('#recovery-ack-btn') !== null")
                 SystemClock.sleep(3_200)
                 web.run("$('recovery-ack-btn').click()")
-                web.await("page === 'account-profile' && !document.querySelector('#sheet').open")
+                web.await("(page === 'account-profile' || page === 'home') && !document.querySelector('#sheet').open && JSON.parse(LedgerNative.cloudState()).loggedIn")
                 if (JSONObject(app.cloud.state.value.toString()).getBoolean("needsLink")) {
                     runBlocking { app.cloud.action("connect", JSONObject().put("importLocal", false)) }
                     web.await("!JSON.parse(LedgerNative.cloudState()).needsLink")
                 }
 
                 web.run("window.LedgerVip.enter('settings')")
-                web.await("page === 'vip-plans' && document.querySelector('#vip-trial-claim')?.hidden === false")
+                web.await("page === 'vip-plans' && document.querySelector('#vip-plans .vip-body')?.hidden === false && document.querySelector('#vip-trial-claim')?.hidden === false")
                 web.run("$('vip-trial-claim').click()")
                 web.await("page === 'vip-benefits' && document.querySelector('#vip-current-plan')?.textContent === '7 天体验会员'")
                 assertEquals("false", web.value("Boolean(document.querySelector('#vip-benefits-channel-guide')?.hidden)"))
@@ -627,13 +632,13 @@ class OpsBatchBookAndCompactWidgetFlowTest {
                 web.run("$('ledger-batch-cancel').click()")
                 web.await("!document.querySelector('#ledger')?.hasAttribute('data-batch-mode')")
 
-                // Theme-2 Scoped CSV export sheet
+                // Theme-2 Scoped CSV export page / sheet
                 web.run("go('settings'); $('backup').click()")
-                web.await("document.querySelector('#sheet')?.open && document.querySelector('#export-bills') !== null")
+                web.await("(document.querySelector('#sheet')?.open || page === 'backup-center') && document.querySelector('#export-bills') !== null")
                 web.run("$('export-bills').click()")
                 web.await("document.querySelector('#export-scope-fieldset') !== null")
                 screenshot("016_theme2_04_export_scoped_sheet")
-                web.run("closeSheet(false)")
+                web.run("if (document.querySelector('#sheet')?.open) closeSheet(false); else go('settings', null, false)")
 
                 // 7. Critical non-VIP rule check: moving to custom book requires VIP, moving back to default book (null) MUST succeed without VIP!
                 val userId = JSONObject(app.cloud.state.value.toString()).getString("accountId")
@@ -678,6 +683,82 @@ class OpsBatchBookAndCompactWidgetFlowTest {
             runBlocking { runCatching { app.cloud.action("logout", JSONObject()) } }
             app.cloud.session.activeUser = ""
             app.cloud.session.activeUsername = ""
+        }
+    }
+
+    @Test
+    fun opsConfigDrivesUpdateReminderUnreadDotBannerDismissAndWhatsNewChangelog() {
+        val opsPrefs = app.getSharedPreferences("ledger_ops_config", Context.MODE_PRIVATE)
+        val prevCached = opsPrefs.getString("cached_ops_json", null)
+        val prevSeen = opsPrefs.getInt("seen_update_version_code", 0)
+        val prevDismissed = opsPrefs.getInt("dismissed_update_banner_code", 0)
+        val prevPending = opsPrefs.getInt("pending_whats_new_version_code", 0)
+        val prevAck = opsPrefs.getInt("seen_changelog_version_code", 0)
+
+        try {
+            val curCode = BuildConfig.VERSION_CODE
+            val nextCode = curCode + 1
+
+            // 1. Live RPC sync matches current version -> no update prompt, currentReleaseChangelog uses ops_config notes
+            val liveOps = runBlocking { app.cloud.fetchAppOpsConfig() }
+            val liveRelease = liveOps.optJSONObject("release")
+            assertNotNull("Live ops-config must include release block", liveRelease)
+            assertEquals(curCode, liveRelease!!.optInt("latestVersionCode"))
+            assertNull("Same versionCode must not trigger update reminder", app.cloud.availableAppUpdate())
+
+            opsPrefs.edit()
+                .putInt("pending_whats_new_version_code", curCode)
+                .putInt("seen_changelog_version_code", curCode - 1)
+                .commit()
+            val whatsNew = app.cloud.currentReleaseChangelog()
+            assertEquals(curCode, whatsNew.getInt("versionCode"))
+            assertEquals("ops_config", whatsNew.getString("source"))
+            assertTrue(whatsNew.getString("releaseNotes").isNotBlank())
+            assertTrue("Upgrade from lower versionCode should auto-popup What's New once", whatsNew.getBoolean("shouldAutoPopup"))
+
+            app.cloud.ackCurrentChangelog(curCode)
+            assertFalse("Acked What's New must not re-pop", app.cloud.currentReleaseChangelog().getBoolean("shouldAutoPopup"))
+
+            // 2. Newer versionCode in ops-config -> unread badge + banner active -> seen clears unread -> dismiss hides banner
+            opsPrefs.edit()
+                .putInt("seen_update_version_code", curCode)
+                .putInt("dismissed_update_banner_code", curCode)
+                .commit()
+            app.cloud.cacheOpsConfig(
+                JSONObject(liveOps.toString()).put(
+                    "release",
+                    JSONObject()
+                        .put("latestVersionCode", nextCode)
+                        .put("latestVersionName", "0.6.1-v6")
+                        .put("releaseNotes", "1. 优化支付页秒记；\n2. 更新日志弹窗闭环。")
+                        .put("downloadUrl", "https://github.com/ssq123123/77jizhang/releases/latest"),
+                ),
+            )
+            val updUnread = app.cloud.availableAppUpdate()
+            assertNotNull(updUnread)
+            assertEquals(nextCode, updUnread!!.getInt("latestVersionCode"))
+            assertEquals("0.6.1-v6", updUnread.getString("latestVersionName"))
+            assertTrue(updUnread.getBoolean("unread"))
+            assertTrue(updUnread.getBoolean("hasNewBadge"))
+            assertFalse(updUnread.getBoolean("bannerDismissed"))
+
+            app.cloud.markUpdateBadgeSeen(nextCode)
+            val updSeen = app.cloud.availableAppUpdate()!!
+            assertFalse(updSeen.getBoolean("unread"))
+            assertFalse(updSeen.getBoolean("hasNewBadge"))
+            assertFalse(updSeen.getBoolean("bannerDismissed"))
+
+            app.cloud.dismissUpdateBanner(nextCode)
+            val updDismissed = app.cloud.availableAppUpdate()!!
+            assertTrue(updDismissed.getBoolean("bannerDismissed"))
+        } finally {
+            opsPrefs.edit().apply {
+                if (prevCached != null) putString("cached_ops_json", prevCached) else remove("cached_ops_json")
+                putInt("seen_update_version_code", prevSeen)
+                putInt("dismissed_update_banner_code", prevDismissed)
+                putInt("pending_whats_new_version_code", prevPending)
+                putInt("seen_changelog_version_code", prevAck)
+            }.commit()
         }
     }
 

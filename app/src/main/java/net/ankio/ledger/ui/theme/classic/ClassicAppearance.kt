@@ -21,6 +21,7 @@ internal object ClassicAppearance : NativeAppearance {
     override val canvas = Color.WHITE
     override val systemBar = Color.rgb(248, 250, 252)
     override val darkSystemIcons = true
+    override val capsulePalette = net.ankio.ledger.capture.InteractiveCapsulePalette.classic
 
     override fun panel(context: Context, surface: NativePanelId, title: String, subtitle: String) = ClassicPanel(context, title, subtitle)
 

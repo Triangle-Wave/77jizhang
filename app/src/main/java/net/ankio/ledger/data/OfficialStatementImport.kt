@@ -7,12 +7,19 @@ import org.xml.sax.helpers.DefaultHandler
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.StringReader
+import java.math.BigDecimal
+import java.math.RoundingMode
 import java.nio.ByteBuffer
 import java.nio.charset.CharacterCodingException
 import java.nio.charset.Charset
 import java.nio.charset.CodingErrorAction
 import java.text.ParsePosition
 import java.text.SimpleDateFormat
+import java.time.LocalDateTime
+import java.time.ZoneId
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import java.time.format.ResolverStyle
 import java.util.Locale
 import java.util.UUID
 import java.util.zip.ZipException
@@ -38,17 +45,111 @@ internal object OfficialStatementImport {
     private val wechatNeutralTypes = setOf(
         "零钱提现", "零钱充值", "零钱通转出", "零钱通转入", "信用卡还款", "购买理财通",
     )
+    private val wechatFullRefundStatuses = setOf(
+        "已全额退款", "对方已退还", "已退还",
+    )
     private val wechatSkippedStatuses = setOf(
-        "已全额退款", "对方已退还", "已退还", "交易关闭", "未付款", "支付失败", "解冻",
+        "交易关闭", "未付款", "支付失败", "解冻",
+    )
+    private val alipayFullRefundStatuses = setOf(
+        "已全额退款",
     )
     private val alipaySkippedStatuses = setOf(
-        "交易关闭", "未付款", "等待付款", "解冻成功", "冻结成功", "已全额退款",
+        "交易关闭", "未付款", "等待付款", "解冻成功", "冻结成功",
     )
     private val wechatPartialRefundRegex = Regex("已退款\\s*[（(][¥￥]?\\s*([0-9,]+(?:\\.[0-9]{1,2})?)[)）]")
     private val datePatterns = listOf(
         "yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd HH:mm",
         "yyyy/MM/dd HH:mm:ss", "yyyy/MM/dd HH:mm",
     )
+    private val flexibleStrictDateFormatters = listOf(
+        "uuuu-M-d H:m:s", "uuuu-M-d H:m",
+        "uuuu/M/d H:m:s", "uuuu/M/d H:m",
+    ).map { DateTimeFormatter.ofPattern(it, Locale.ROOT).withResolverStyle(ResolverStyle.STRICT) }
+    private val excelSerialFallbackRegex = Regex("[0-9]{5}(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?")
+
+    data class OfficialActiveItem(
+        val record: LedgerRecord,
+        val originalCents: Long,
+        val refundedCents: Long,
+        val netCents: Long,
+        val txId: String?,
+        val merchantOrderId: String?,
+        val product: String,
+    )
+
+    data class OfficialFullRefundItem(
+        val provider: String,
+        val originalCents: Long,
+        val merchant: String,
+        val product: String,
+        val occurredAt: Long,
+        val txId: String?,
+        val merchantOrderId: String?,
+    )
+
+    data class OfficialOrphanRefundItem(
+        val provider: String,
+        val matchKeys: List<String>,
+        val refundCents: Long,
+        val occurredAt: Long,
+        val merchant: String,
+        val product: String,
+        val refundTxId: String?,
+    )
+
+    data class StatementBundle(
+        val provider: String,
+        val format: String,
+        val activeItems: List<OfficialActiveItem>,
+        val fullRefundItems: List<OfficialFullRefundItem>,
+        val orphanRefundItems: List<OfficialOrphanRefundItem>,
+        val errors: List<LedgerCsvImport.RowError>,
+        val totalRows: Int,
+        val skippedNeutral: Int,
+        val minOccurredAt: Long?,
+        val maxOccurredAt: Long?,
+    ) {
+        fun toDocument(): LedgerCsvImport.Document = LedgerCsvImport.Document(
+            format = format,
+            records = activeItems.map { it.record },
+            errors = errors,
+            totalRows = totalRows,
+            skippedNeutral = skippedNeutral,
+        )
+
+        companion object {
+            fun fromDocument(document: LedgerCsvImport.Document, provider: String = "import"): StatementBundle {
+                val active = document.records.mapNotNull { rec ->
+                    val net = rec.bill.amountCents ?: return@mapNotNull null
+                    val orig = rec.bill.refund?.originalAmountCents ?: net
+                    val ref = rec.bill.refund?.refundedCents ?: 0L
+                    OfficialActiveItem(
+                        record = rec,
+                        originalCents = orig,
+                        refundedCents = ref,
+                        netCents = net,
+                        txId = rec.bill.transactionId,
+                        merchantOrderId = null,
+                        product = "",
+                    )
+                }
+                val times = active.map { it.record.bill.occurredAt }.filter { it > 0L }
+                return StatementBundle(
+                    provider = provider,
+                    format = document.format,
+                    activeItems = active,
+                    fullRefundItems = emptyList(),
+                    orphanRefundItems = emptyList(),
+                    errors = document.errors,
+                    totalRows = document.totalRows,
+                    skippedNeutral = document.skippedNeutral,
+                    minOccurredAt = times.minOrNull(),
+                    maxOccurredAt = times.maxOrNull(),
+                )
+            }
+        }
+    }
 
     private data class DraftEntry(
         val rowNumber: Int,
@@ -57,6 +158,7 @@ internal object OfficialStatementImport {
         var refundedCents: Long,
         val hasEmbeddedRefund: Boolean,
         val merchant: String,
+        val product: String,
         val category: String,
         val occurredAt: Long,
         val txId: String?,
@@ -66,9 +168,13 @@ internal object OfficialStatementImport {
     )
 
     private data class PendingRefund(
+        val provider: String,
         val matchKeys: List<String>,
         val amountCents: Long,
         val occurredAt: Long,
+        val merchant: String,
+        val product: String,
+        val refundTxId: String?,
     )
 
     fun isZipContainer(bytes: ByteArray): Boolean = bytes.size >= 4 &&
@@ -113,6 +219,29 @@ internal object OfficialStatementImport {
         customCategories: List<CustomCategory>,
         merchantRules: Map<String, String> = emptyMap(),
     ): LedgerCsvImport.Document? = parseOfficialRows(rows, customCategories, merchantRules)
+
+    fun tryReadBundleFromXlsx(
+        bytes: ByteArray,
+        customCategories: List<CustomCategory>,
+        merchantRules: Map<String, String> = emptyMap(),
+    ): StatementBundle? {
+        if (bytes.size >= 8 && bytes[2] == 0x03.toByte() && bytes[3] == 0x04.toByte() &&
+            (bytes[6].toInt() and 0x01) != 0) {
+            return null
+        }
+        val rows = extractXlsxRows(bytes)
+        return parseStatementBundle(rows, customCategories, merchantRules)
+    }
+
+    fun tryReadBundleFromCsvBytes(
+        bytes: ByteArray,
+        customCategories: List<CustomCategory>,
+        merchantRules: Map<String, String> = emptyMap(),
+    ): StatementBundle? {
+        val text = decodeCsvText(bytes).removePrefix("\uFEFF")
+        val rows = runCatching { parseLooseOfficialCsv(text) }.getOrNull() ?: return null
+        return parseStatementBundle(rows, customCategories, merchantRules)
+    }
 
     fun parseLooseOfficialCsv(text: String): List<List<String>> {
         val rows = mutableListOf<List<String>>()
@@ -175,6 +304,8 @@ internal object OfficialStatementImport {
 
     internal fun extractXlsxRows(bytes: ByteArray): List<List<String>> {
         var sharedStringsXml: ByteArray? = null
+        var stylesXml: ByteArray? = null
+        var workbookXml: ByteArray? = null
         val worksheets = linkedMapOf<String, ByteArray>()
         var entryCount = 0
         var totalXmlBytes = 0
@@ -188,6 +319,8 @@ internal object OfficialStatementImport {
                     if (!entry.isDirectory) {
                         val name = entry.name.replace('\\', '/').trimStart('/')
                         val wanted = name == "xl/sharedStrings.xml" ||
+                            name == "xl/styles.xml" ||
+                            name == "xl/workbook.xml" ||
                             (name.startsWith("xl/worksheets/") && name.endsWith(".xml"))
                         if (wanted) {
                             val out = ByteArrayOutputStream()
@@ -198,8 +331,12 @@ internal object OfficialStatementImport {
                                 require(totalXmlBytes <= MAX_UNCOMPRESSED_XML_BYTES) { "表格内容过大，请分批导入" }
                                 out.write(buffer, 0, count)
                             }
-                            if (name == "xl/sharedStrings.xml") sharedStringsXml = out.toByteArray()
-                            else worksheets[name] = out.toByteArray()
+                            when (name) {
+                                "xl/sharedStrings.xml" -> sharedStringsXml = out.toByteArray()
+                                "xl/styles.xml" -> stylesXml = out.toByteArray()
+                                "xl/workbook.xml" -> workbookXml = out.toByteArray()
+                                else -> worksheets[name] = out.toByteArray()
+                            }
                         }
                     }
                     zip.closeEntry()
@@ -219,7 +356,113 @@ internal object OfficialStatementImport {
             ?: worksheets.entries.minByOrNull { it.key }?.value
             ?: throw IllegalArgumentException("表格中没有工作表数据")
         val sharedStrings = sharedStringsXml?.let(::parseSharedStrings) ?: emptyList()
-        return parseWorksheet(targetSheet, sharedStrings)
+        val date1904 = workbookXml?.let(::parseWorkbookDate1904) ?: false
+        val dateStyleIndices = stylesXml?.let(::parseDateStyleIndices) ?: emptySet()
+        return parseWorksheet(targetSheet, sharedStrings, dateStyleIndices, date1904)
+    }
+
+    private fun parseWorkbookDate1904(xmlBytes: ByteArray): Boolean = runCatching {
+        var is1904 = false
+        val handler = object : DefaultHandler() {
+            override fun resolveEntity(publicId: String?, systemId: String?): InputSource =
+                InputSource(StringReader(""))
+
+            override fun startElement(uri: String?, localName: String?, qName: String, attributes: Attributes) {
+                val name = localName?.takeIf { it.isNotEmpty() } ?: qName.substringAfter(':')
+                if (name == "workbookPr") {
+                    val raw = attributes.getValue("date1904")?.trim()?.lowercase(Locale.ROOT)
+                    if (raw == "1" || raw == "true") is1904 = true
+                }
+            }
+        }
+        newSecureSaxParser().parse(ByteArrayInputStream(xmlBytes), handler)
+        is1904
+    }.getOrDefault(false)
+
+    private fun parseDateStyleIndices(xmlBytes: ByteArray): Set<Int> = runCatching {
+        val customFormats = mutableMapOf<Int, String>()
+        val cellXfEntries = mutableListOf<Pair<Int, Boolean>>()
+        val handler = object : DefaultHandler() {
+            private var inCellXfs = false
+
+            override fun resolveEntity(publicId: String?, systemId: String?): InputSource =
+                InputSource(StringReader(""))
+
+            override fun startElement(uri: String?, localName: String?, qName: String, attributes: Attributes) {
+                val name = localName?.takeIf { it.isNotEmpty() } ?: qName.substringAfter(':')
+                when (name) {
+                    "numFmt" -> {
+                        val id = attributes.getValue("numFmtId")?.trim()?.toIntOrNull()
+                        val code = attributes.getValue("formatCode")
+                        if (id != null && code != null) customFormats[id] = code
+                    }
+                    "cellXfs" -> inCellXfs = true
+                    "xf" -> if (inCellXfs) {
+                        val numFmtId = attributes.getValue("numFmtId")?.trim()?.toIntOrNull() ?: 0
+                        val applyNum = attributes.getValue("applyNumberFormat")?.trim()?.lowercase(Locale.ROOT)
+                        val enabled = applyNum != "0" && applyNum != "false"
+                        cellXfEntries.add(numFmtId to enabled)
+                    }
+                }
+            }
+
+            override fun endElement(uri: String?, localName: String?, qName: String) {
+                val name = localName?.takeIf { it.isNotEmpty() } ?: qName.substringAfter(':')
+                if (name == "cellXfs") inCellXfs = false
+            }
+        }
+        newSecureSaxParser().parse(ByteArrayInputStream(xmlBytes), handler)
+        buildSet {
+            cellXfEntries.forEachIndexed { idx, (numFmtId, enabled) ->
+                if (enabled && isExcelDateFormat(numFmtId, customFormats[numFmtId])) {
+                    add(idx)
+                }
+            }
+        }
+    }.getOrDefault(emptySet())
+
+    private fun isExcelDateFormat(numFmtId: Int, formatCode: String?): Boolean {
+        if (formatCode != null) {
+            val cleaned = formatCode
+                .replace(Regex("\\\\."), "")
+                .replace(Regex("\"[^\"]*\""), "")
+                .replace(Regex("\\[[^\\]]*\\]"), "")
+                .replace(Regex("[_*]."), "")
+                .lowercase(Locale.ROOT)
+            return !cleaned.contains('#') && cleaned.any { it == 'y' || it == 'd' || it == 'h' || it == 's' }
+        }
+        return numFmtId in 14..22 || numFmtId in 27..36 || numFmtId in 45..47 || numFmtId in 50..58
+    }
+
+    internal fun formatExcelSerialDate(raw: String, date1904: Boolean = false): String? {
+        val trimmed = raw.trim()
+        if (trimmed.isEmpty()) return null
+        val serial = trimmed.toBigDecimalOrNull() ?: return null
+        if (serial < BigDecimal.ONE || serial > BigDecimal(110_000)) return null
+        val epochSerial = when {
+            date1904 -> BigDecimal(24_107)
+            serial >= BigDecimal(61) -> BigDecimal(25_569)
+            else -> BigDecimal(25_568)
+        }
+        val epochSeconds = runCatching {
+            serial
+                .subtract(epochSerial)
+                .multiply(BigDecimal(86_400))
+                .setScale(0, RoundingMode.HALF_UP)
+                .longValueExact()
+        }.getOrNull() ?: return null
+        val ldt = runCatching { LocalDateTime.ofEpochSecond(epochSeconds, 0, ZoneOffset.UTC) }.getOrNull() ?: return null
+        if (ldt.year !in 1900..2100) return null
+        return String.format(
+            Locale.ROOT,
+            "%04d-%02d-%02d %02d:%02d:%02d",
+            ldt.year,
+            ldt.monthValue,
+            ldt.dayOfMonth,
+            ldt.hour,
+            ldt.minute,
+            ldt.second,
+        )
     }
 
     private fun newSecureSaxParser() = SAXParserFactory.newInstance().apply {
@@ -274,13 +517,19 @@ internal object OfficialStatementImport {
         return result
     }
 
-    private fun parseWorksheet(xmlBytes: ByteArray, sharedStrings: List<String>): List<List<String>> {
+    private fun parseWorksheet(
+        xmlBytes: ByteArray,
+        sharedStrings: List<String>,
+        dateStyleIndices: Set<Int> = emptySet(),
+        date1904: Boolean = false,
+    ): List<List<String>> {
         val rows = mutableListOf<List<String>>()
         val handler = object : DefaultHandler() {
             private var currentRow: MutableList<String>? = null
             private var colCounter = 0
             private var currentCol = -1
             private var cellType = ""
+            private var cellStyleIdx = -1
             private var inV = false
             private var inIs = false
             private var inT = false
@@ -305,6 +554,7 @@ internal object OfficialStatementImport {
                         currentCol = target
                         colCounter = target + 1
                         cellType = attributes.getValue("t").orEmpty()
+                        cellStyleIdx = attributes.getValue("s")?.trim()?.toIntOrNull() ?: -1
                         valueBuffer.setLength(0)
                     }
                     "v" -> if (currentCol >= 0) { inV = true; valueBuffer.setLength(0) }
@@ -328,6 +578,7 @@ internal object OfficialStatementImport {
                         val raw = valueBuffer.toString()
                         val text = when (cellType) {
                             "s" -> raw.trim().toIntOrNull()?.let { sharedStrings.getOrElse(it) { "" } } ?: ""
+                            "", "n" -> if (cellStyleIdx in dateStyleIndices) formatExcelSerialDate(raw, date1904) ?: raw else raw
                             else -> raw
                         }
                         if (currentCol >= 0) {
@@ -336,6 +587,7 @@ internal object OfficialStatementImport {
                         }
                         currentCol = -1
                         cellType = ""
+                        cellStyleIdx = -1
                         valueBuffer.setLength(0)
                     }
                     "row" -> {
@@ -372,7 +624,13 @@ internal object OfficialStatementImport {
         rows: List<List<String>>,
         customCategories: List<CustomCategory>,
         merchantRules: Map<String, String>,
-    ): LedgerCsvImport.Document? {
+    ): LedgerCsvImport.Document? = parseStatementBundle(rows, customCategories, merchantRules)?.toDocument()
+
+    fun parseStatementBundle(
+        rows: List<List<String>>,
+        customCategories: List<CustomCategory>,
+        merchantRules: Map<String, String>,
+    ): StatementBundle? {
         val headerIdx = rows.take(MAX_HEADER_SCAN_ROWS).indexOfFirst { row ->
             val names = row.mapTo(mutableSetOf()) { it.trim() }
             isWechatHeader(names) || isAlipayHeader(names)
@@ -391,6 +649,7 @@ internal object OfficialStatementImport {
         val columnIndices = header.withIndex().associate { (index, name) -> name to index }
 
         val drafts = mutableListOf<DraftEntry>()
+        val fullRefunds = mutableListOf<OfficialFullRefundItem>()
         val pendingRefunds = mutableListOf<PendingRefund>()
         val errors = mutableListOf<LedgerCsvImport.RowError>()
         val occurrences = mutableMapOf<String, Int>()
@@ -437,8 +696,42 @@ internal object OfficialStatementImport {
                             skippedNeutral++
                         } else {
                             val keys = listOfNotNull(merchantOrderId, txId)
-                            pendingRefunds.add(PendingRefund(keys, refundCents, at))
+                            val merchant = resolveMerchant(counterparty, product, "微信退款")
+                            val cleanProduct = product.takeIf { it.isNotBlank() && it != "/" }.orEmpty()
+                            pendingRefunds.add(
+                                PendingRefund(
+                                    provider = provider,
+                                    matchKeys = keys,
+                                    amountCents = refundCents,
+                                    occurredAt = at,
+                                    merchant = merchant,
+                                    product = cleanProduct,
+                                    refundTxId = txId,
+                                ),
+                            )
                         }
+                        continue
+                    }
+
+                    if (directionRaw == "支出" && status in wechatFullRefundStatuses) {
+                        val at = parseOfficialDate(timeText)
+                        val amountCents = parseOfficialMoney(amountText)
+                        if (amountCents > 0L) {
+                            val merchant = resolveMerchant(counterparty, product, "微信账单")
+                            val cleanProduct = product.takeIf { it.isNotBlank() && it != "/" }.orEmpty()
+                            fullRefunds.add(
+                                OfficialFullRefundItem(
+                                    provider = provider,
+                                    originalCents = amountCents,
+                                    merchant = merchant,
+                                    product = cleanProduct,
+                                    occurredAt = at,
+                                    txId = txId,
+                                    merchantOrderId = merchantOrderId,
+                                ),
+                            )
+                        }
+                        skippedNeutral++
                         continue
                     }
 
@@ -446,7 +739,8 @@ internal object OfficialStatementImport {
                         txType in wechatNeutralTypes ||
                         txType.contains("零钱通") ||
                         txType.contains("理财通") ||
-                        status in wechatSkippedStatuses) {
+                        status in wechatSkippedStatuses ||
+                        status in wechatFullRefundStatuses) {
                         skippedNeutral++
                         continue
                     }
@@ -459,16 +753,28 @@ internal object OfficialStatementImport {
                         continue
                     }
 
+                    val merchant = resolveMerchant(counterparty, product, "微信账单")
+                    val cleanProduct = product.takeIf { it.isNotBlank() && it != "/" }.orEmpty()
                     var embeddedRefund = 0L
                     if (direction == Direction.EXPENSE && embeddedMatch != null) {
                         embeddedRefund = parseOfficialMoney(embeddedMatch.groupValues[1])
                         if (embeddedRefund >= amountCents) {
+                            fullRefunds.add(
+                                OfficialFullRefundItem(
+                                    provider = provider,
+                                    originalCents = amountCents,
+                                    merchant = merchant,
+                                    product = cleanProduct,
+                                    occurredAt = at,
+                                    txId = txId,
+                                    merchantOrderId = merchantOrderId,
+                                ),
+                            )
                             skippedNeutral++
                             continue
                         }
                     }
 
-                    val merchant = resolveMerchant(counterparty, product, "微信账单")
                     val category = mapCategory(
                         direction,
                         listOf(txType, merchant, product),
@@ -487,6 +793,7 @@ internal object OfficialStatementImport {
                             refundedCents = embeddedRefund,
                             hasEmbeddedRefund = embeddedRefund > 0L,
                             merchant = merchant,
+                            product = cleanProduct,
                             category = category,
                             occurredAt = at,
                             txId = txId,
@@ -518,13 +825,48 @@ internal object OfficialStatementImport {
                                 merchantOrderId?.let { add(it); add(it.substringBefore('_').substringBefore('*')) }
                                 txId?.let { add(it.substringBefore('_').substringBefore('*')) }
                             }.filter { it.length >= 4 }.distinct()
-                            pendingRefunds.add(PendingRefund(keys, refundCents, at))
+                            val merchant = resolveMerchant(counterparty, product, "支付宝退款")
+                            val cleanProduct = product.takeIf { it.isNotBlank() && it != "/" }.orEmpty()
+                            pendingRefunds.add(
+                                PendingRefund(
+                                    provider = provider,
+                                    matchKeys = keys,
+                                    amountCents = refundCents,
+                                    occurredAt = at,
+                                    merchant = merchant,
+                                    product = cleanProduct,
+                                    refundTxId = txId,
+                                ),
+                            )
                         }
                         continue
                     }
 
+                    if (directionRaw == "支出" && status in alipayFullRefundStatuses) {
+                        val at = parseOfficialDate(timeText)
+                        val amountCents = parseOfficialMoney(amountText)
+                        if (amountCents > 0L) {
+                            val merchant = resolveMerchant(counterparty, product, "支付宝账单")
+                            val cleanProduct = product.takeIf { it.isNotBlank() && it != "/" }.orEmpty()
+                            fullRefunds.add(
+                                OfficialFullRefundItem(
+                                    provider = provider,
+                                    originalCents = amountCents,
+                                    merchant = merchant,
+                                    product = cleanProduct,
+                                    occurredAt = at,
+                                    txId = txId,
+                                    merchantOrderId = merchantOrderId,
+                                ),
+                            )
+                        }
+                        skippedNeutral++
+                        continue
+                    }
+
                     if (directionRaw in setOf("/", "", "不计收支", "其他") ||
-                        status in alipaySkippedStatuses) {
+                        status in alipaySkippedStatuses ||
+                        status in alipayFullRefundStatuses) {
                         skippedNeutral++
                         continue
                     }
@@ -538,6 +880,7 @@ internal object OfficialStatementImport {
                     }
 
                     val merchant = resolveMerchant(counterparty, product, "支付宝账单")
+                    val cleanProduct = product.takeIf { it.isNotBlank() && it != "/" }.orEmpty()
                     val category = mapCategory(
                         direction,
                         listOf(categoryRaw, merchant, product),
@@ -556,6 +899,7 @@ internal object OfficialStatementImport {
                             refundedCents = 0L,
                             hasEmbeddedRefund = false,
                             merchant = merchant,
+                            product = cleanProduct,
                             category = category,
                             occurredAt = at,
                             txId = txId,
@@ -577,6 +921,13 @@ internal object OfficialStatementImport {
             entry.merchantOrderId?.let { byKey.getOrPut(it) { mutableListOf() }.add(entry) }
             entry.txId?.let { byKey.getOrPut(it) { mutableListOf() }.add(entry) }
         }
+        val fullByKey = mutableMapOf<String, MutableList<OfficialFullRefundItem>>()
+        for (full in fullRefunds) {
+            full.merchantOrderId?.let { fullByKey.getOrPut(it) { mutableListOf() }.add(full) }
+            full.txId?.let { fullByKey.getOrPut(it) { mutableListOf() }.add(full) }
+        }
+
+        val orphanRefunds = mutableListOf<OfficialOrphanRefundItem>()
         for (refund in pendingRefunds) {
             val target = refund.matchKeys.asSequence()
                 .flatMap { byKey[it].orEmpty().asSequence() }
@@ -587,15 +938,45 @@ internal object OfficialStatementImport {
                 }
             if (target != null) {
                 target.refundedCents += refund.amountCents
+            } else {
+                val alreadyRepresentedFullRefund = refund.matchKeys.asSequence()
+                    .flatMap { fullByKey[it].orEmpty().asSequence() }
+                    .any { full -> refund.occurredAt >= full.occurredAt && refund.amountCents <= full.originalCents }
+                if (!alreadyRepresentedFullRefund && refund.matchKeys.isNotEmpty()) {
+                    orphanRefunds.add(
+                        OfficialOrphanRefundItem(
+                            provider = refund.provider,
+                            matchKeys = refund.matchKeys,
+                            refundCents = refund.amountCents,
+                            occurredAt = refund.occurredAt,
+                            merchant = refund.merchant,
+                            product = refund.product,
+                            refundTxId = refund.refundTxId,
+                        ),
+                    )
+                }
             }
             skippedNeutral++
         }
 
         val origin = if (isWechat) "微信支付" else "支付宝"
-        val records = mutableListOf<LedgerRecord>()
+        val activeItems = mutableListOf<OfficialActiveItem>()
         for (entry in drafts) {
             val netCents = entry.originalCents - entry.refundedCents
             if (netCents <= 0L) {
+                if (entry.direction == Direction.EXPENSE) {
+                    fullRefunds.add(
+                        OfficialFullRefundItem(
+                            provider = provider,
+                            originalCents = entry.originalCents,
+                            merchant = entry.merchant,
+                            product = entry.product,
+                            occurredAt = entry.occurredAt,
+                            txId = entry.txId,
+                            merchantOrderId = entry.merchantOrderId,
+                        ),
+                    )
+                }
                 skippedNeutral++
                 continue
             }
@@ -610,34 +991,54 @@ internal object OfficialStatementImport {
                 ?.takeIf { TransactionIdentities.valid(it) }
                 ?.let(::listOf)
                 ?: emptyList()
-            records.add(
-                LedgerRecord(
-                    uid = entry.uid,
-                    capture = capture,
-                    bill = ParsedBill(
-                        amountCents = netCents,
-                        direction = entry.direction,
-                        merchant = entry.merchant,
-                        category = entry.category,
-                        occurredAt = entry.occurredAt,
-                        transactionId = entry.txId,
-                        reliable = true,
-                        reason = "",
-                        timeExplicit = true,
-                        refund = refundInfo,
-                    ),
-                    state = RecordState.POSTED,
-                    note = entry.note,
-                    identities = identities,
+            val record = LedgerRecord(
+                uid = entry.uid,
+                capture = capture,
+                bill = ParsedBill(
+                    amountCents = netCents,
+                    direction = entry.direction,
+                    merchant = entry.merchant,
+                    category = entry.category,
+                    occurredAt = entry.occurredAt,
+                    transactionId = entry.txId,
+                    reliable = true,
+                    reason = "",
+                    timeExplicit = true,
+                    refund = refundInfo,
+                ),
+                state = RecordState.POSTED,
+                note = entry.note,
+                identities = identities,
+            )
+            activeItems.add(
+                OfficialActiveItem(
+                    record = record,
+                    originalCents = entry.originalCents,
+                    refundedCents = entry.refundedCents,
+                    netCents = netCents,
+                    txId = entry.txId,
+                    merchantOrderId = entry.merchantOrderId,
+                    product = entry.product,
                 ),
             )
         }
-        return LedgerCsvImport.Document(
+        val allTimes = buildList {
+            activeItems.forEach { add(it.record.bill.occurredAt) }
+            fullRefunds.forEach { add(it.occurredAt) }
+        }.ifEmpty {
+            orphanRefunds.map { it.occurredAt }
+        }
+        return StatementBundle(
+            provider = provider,
             format = formatName,
-            records = records,
+            activeItems = activeItems,
+            fullRefundItems = fullRefunds,
+            orphanRefundItems = orphanRefunds,
             errors = errors,
             totalRows = dataCount,
             skippedNeutral = skippedNeutral,
+            minOccurredAt = allTimes.minOrNull(),
+            maxOccurredAt = allTimes.maxOrNull(),
         )
     }
 
@@ -663,17 +1064,26 @@ internal object OfficialStatementImport {
             .removePrefix("¥").removePrefix("￥")
             .replace(",", "")
             .trim()
-        require(cleaned.matches(Regex("[0-9]+(?:\\.[0-9]{1,2})?"))) { "金额格式无效" }
-        val parts = cleaned.split('.')
-        val whole = parts[0].toLongOrNull() ?: throw IllegalArgumentException("金额过大")
-        require(whole <= Money.MAX_CENTS / 100) { "金额过大" }
-        val cents = whole * 100 + (parts.getOrNull(1) ?: "").padEnd(2, '0').toLong()
+        if (cleaned.matches(Regex("[0-9]+(?:\\.[0-9]{1,2})?"))) {
+            val parts = cleaned.split('.')
+            val whole = parts[0].toLongOrNull() ?: throw IllegalArgumentException("金额过大")
+            require(whole <= Money.MAX_CENTS / 100) { "金额过大" }
+            val cents = whole * 100 + (parts.getOrNull(1) ?: "").padEnd(2, '0').toLong()
+            require(cents in 0L..Money.MAX_CENTS) { "金额超出支持范围" }
+            return cents
+        }
+        val decimal = cleaned.toBigDecimalOrNull() ?: throw IllegalArgumentException("金额格式无效")
+        require(decimal >= BigDecimal.ZERO) { "金额格式无效" }
+        val scaledCents = decimal.multiply(BigDecimal(100))
+        val roundedCents = scaledCents.setScale(0, RoundingMode.HALF_UP)
+        require(scaledCents.subtract(roundedCents).abs() <= BigDecimal("0.000001")) { "金额格式无效" }
+        val cents = runCatching { roundedCents.longValueExact() }.getOrElse { throw IllegalArgumentException("金额过大") }
         require(cents in 0L..Money.MAX_CENTS) { "金额超出支持范围" }
         return cents
     }
 
     private fun parseOfficialDate(value: String): Long {
-        val trimmed = value.trim()
+        val trimmed = value.trim().replace(Regex("\\s+"), " ")
         for (pattern in datePatterns) {
             val format = SimpleDateFormat(pattern, Locale.ROOT).apply { isLenient = false }
             val pos = ParsePosition(0)
@@ -681,6 +1091,28 @@ internal object OfficialStatementImport {
             if (parsed != null && pos.index == trimmed.length && format.format(parsed) == trimmed &&
                 parsed.time in 1L..4_102_444_800_000L) {
                 return parsed.time
+            }
+        }
+        val zone = ZoneId.systemDefault()
+        for (formatter in flexibleStrictDateFormatters) {
+            val millis = runCatching {
+                LocalDateTime.parse(trimmed, formatter).atZone(zone).toInstant().toEpochMilli()
+            }.getOrNull()
+            if (millis != null && millis in 1L..4_102_444_800_000L) {
+                return millis
+            }
+        }
+        if (excelSerialFallbackRegex.matches(trimmed)) {
+            val serial = trimmed.toBigDecimalOrNull()
+            if (serial != null && serial >= BigDecimal(25_569) && serial <= BigDecimal(73_050)) {
+                val formatted = formatExcelSerialDate(trimmed, date1904 = false)
+                if (formatted != null) {
+                    val format = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.ROOT).apply { isLenient = false }
+                    val parsed = format.parse(formatted, ParsePosition(0))
+                    if (parsed != null && parsed.time in 1L..4_102_444_800_000L) {
+                        return parsed.time
+                    }
+                }
             }
         }
         throw IllegalArgumentException("交易时间格式无效")

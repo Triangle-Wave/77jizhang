@@ -3,22 +3,22 @@
 const ThemeTwoThemePickerFields = {
   "wish-icon": ({assets}) => `<fieldset class="wish-icons">
        <legend class="sr-only">心愿图标</legend>
-       <label><input class="sr-only" type="radio" name="icon" value="pig" aria-label="小猪存钱罐" checked/><span><svg aria-hidden="true"><use href="${assets}savings-icons.svg#pig"/></svg></span></label>
-       <label><input class="sr-only" type="radio" name="icon" value="travel" aria-label="旅行"/><span><svg aria-hidden="true"><use href="${assets}savings-icons.svg#travel"/></svg></span></label>
-       <label><input class="sr-only" type="radio" name="icon" value="camera" aria-label="相机"/><span><svg aria-hidden="true"><use href="${assets}savings-icons.svg#camera"/></svg></span></label>
-       <label><input class="sr-only" type="radio" name="icon" value="gift" aria-label="礼物"/><span><svg aria-hidden="true"><use href="${assets}savings-icons.svg#gift"/></svg></span></label>
-       <label><input class="sr-only" type="radio" name="icon" value="laptop" aria-label="电脑"/><span><svg aria-hidden="true"><use href="${assets}savings-icons.svg#laptop"/></svg></span></label>
+       <label><input class="sr-only" type="radio" name="icon" value="pig" aria-label="小猪存钱罐" checked/><span><img src="${assets}category-icons/savings.png" alt="" decoding="async"/></span><em>存钱罐</em></label>
+       <label><input class="sr-only" type="radio" name="icon" value="travel" aria-label="旅行" /><span><img src="${assets}category-icons/travel-route.png" alt="" decoding="async"/></span><em>旅行</em></label>
+       <label><input class="sr-only" type="radio" name="icon" value="camera" aria-label="相机" /><span><img src="${assets}category-icons/photography.png" alt="" decoding="async"/></span><em>影像</em></label>
+       <label><input class="sr-only" type="radio" name="icon" value="gift" aria-label="礼物" /><span><img src="${assets}category-icons/gift.png" alt="" decoding="async"/></span><em>礼物</em></label>
+       <label><input class="sr-only" type="radio" name="icon" value="laptop" aria-label="电脑" /><span><img src="${assets}category-icons/office.png" alt="" decoding="async"/></span><em>数码</em></label>
       </fieldset>`,
   "wish-savings-mode": () => `<fieldset class="wish-mode">
         <legend class="sr-only">攒钱模式</legend>
-        <label><input class="sr-only" type="radio" name="mode" value="FREE" checked/><span>自由存</span></label>
+        <label><input class="sr-only" type="radio" name="mode" value="FREE" checked/><span>自由随心</span></label>
         <label><input class="sr-only" type="radio" name="mode" value="FIXED"/><span>定期定额</span></label>
        </fieldset>`,
-  "wish-installment-day": () => `<label>每月几日<select id="goal-installment-day" name="installmentDay"></select></label>`,
-  "wish-target-date": ({assets}) => `<label class="wish-field wish-date">
-       <span>目标日期</span>
-       <span class="wish-field-value"><span id="goal-date-summary" aria-hidden="true">未设置</span><svg class="budget-icon" aria-hidden="true"><use href="${assets}budget-icons.svg#chevron-right"/></svg></span>
-       <input type="date" id="goal-date" name="targetDate" min="2000-01-01" max="2100-12-31" aria-label="目标日期"/>
+  "wish-installment-day": () => `<label class="wish-rw-field"><span class="wish-rw-kicker">定存日期</span><select id="goal-installment-day" name="installmentDay"></select></label>`,
+  "wish-target-date": () => `<label class="wish-field wish-date" id="goal-date-row">
+       <span id="goal-date-label">期望达成日</span>
+       <span class="wish-field-value"><span id="goal-date-summary" aria-hidden="true">未设置</span><svg class="budget-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="m5.3 2.5 5.3 5.5-5.3 5.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+       <input type="date" id="goal-date" name="targetDate" min="2000-01-01" max="2100-12-31" aria-label="期望达成日"/>
       </label>`,
   "payment-category": ({assets}) => `<fieldset class="payment-kinds">
        <legend class="sr-only">缴费分类</legend>
@@ -27,12 +27,15 @@ const ThemeTwoThemePickerFields = {
        <label data-payment-kind="phone"><input class="sr-only" type="radio" name="kind" value="phone"/><span><svg aria-hidden="true"><use href="${assets}payment-icons.svg#phone"/></svg>话费</span></label>
        <label data-payment-kind="internet"><input class="sr-only" type="radio" name="kind" value="internet"/><span><svg aria-hidden="true"><use href="${assets}payment-icons.svg#internet"/></svg>宽带</span></label>
        <label data-payment-kind="mortgage"><input class="sr-only" type="radio" name="kind" value="mortgage"/><span><svg aria-hidden="true"><use href="${assets}payment-icons.svg#mortgage"/></svg>房贷</span></label>
+       <label data-payment-kind="property"><input class="sr-only" type="radio" name="kind" value="property"/><span><svg aria-hidden="true"><use href="${assets}payment-icons.svg#property"/></svg>物业</span></label>
+       <label data-payment-kind="investment"><input class="sr-only" type="radio" name="kind" value="investment"/><span><svg aria-hidden="true"><use href="${assets}payment-icons.svg#investment"/></svg>定投</span></label>
        <label data-payment-kind="subscription"><input class="sr-only" type="radio" name="kind" value="subscription"/><span><svg aria-hidden="true"><use href="${assets}payment-icons.svg#subscription"/></svg>订阅</span></label>
        <label data-payment-kind="membership"><input class="sr-only" type="radio" name="kind" value="membership"/><span><svg aria-hidden="true"><use href="${assets}payment-icons.svg#membership"/></svg>会员</span></label>
        <label data-payment-kind="salary"><input class="sr-only" type="radio" name="kind" value="salary"/><span><svg aria-hidden="true"><use href="${assets}payment-icons.svg#salary"/></svg>工资</span></label>
+       <label data-payment-kind="other"><input class="sr-only" type="radio" name="kind" value="other"/><span><svg class="budget-icon" aria-hidden="true"><use href="${assets}budget-icons.svg#bill"/></svg>其他</span></label>
       </fieldset>`,
-  "payment-cycle": ({assets}) => `<label class="wish-field wish-account"><span>重复周期</span>
-       <span class="wish-field-value"><span id="payment-cycle-label" aria-hidden="true">单次</span><svg class="budget-icon" aria-hidden="true"><use href="${assets}budget-icons.svg#chevron-right"/></svg></span>
+  "payment-cycle": () => `<label class="wish-field wish-account"><span>重复周期</span>
+       <span class="wish-field-value"><span id="payment-cycle-label" aria-hidden="true">单次</span><svg class="budget-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="m5.3 2.5 5.3 5.5-5.3 5.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
        <select name="cycle" id="payment-cycle"><option value="ONCE">单次</option><option value="WEEKLY">每周</option><option value="MONTHLY">每月</option><option value="QUARTERLY">每季</option><option value="YEARLY">每年</option></select>
       </label>`,
   "payment-date": () => `<input type="date" id="payment-date" name="due" min="2000-01-01" max="2100-12-31" aria-label="计划日期"/>`,
@@ -44,9 +47,25 @@ const ThemeTwoThemePickerFields = {
        <label>提醒日期<select id="payment-remind-days" name="remindDays"><option value="-1">不提醒</option><option value="0">到期当天</option></select></label>
        <label>提醒时间<input type="time" id="payment-remind-time" name="remindAt" value="09:00"/></label>
       </div>`,
-  "payment-account-field": ({assets}) => `<label class="wish-field wish-account"><span id="payment-account-field-label">扣款资产</span>
-       <span class="wish-field-value"><span id="payment-account-label" aria-hidden="true">不关联</span><svg class="budget-icon" aria-hidden="true"><use href="${assets}budget-icons.svg#chevron-right"/></svg></span>
+  "payment-account-field": () => `<label class="wish-field wish-account"><span id="payment-account-field-label">扣款资产</span>
+       <span class="wish-field-value"><span id="payment-account-label" aria-hidden="true">不关联</span><svg class="budget-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="m5.3 2.5 5.3 5.5-5.3 5.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
        <select id="payment-account" name="accountId" disabled></select>
+      </label>`,
+  "payment-auto-mode": () => `<label class="wish-field wish-account"><span>周期入账方式</span>
+       <span class="wish-field-value"><span id="payment-auto-mode-label" aria-hidden="true">仅到期提醒</span><svg class="budget-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="m5.3 2.5 5.3 5.5-5.3 5.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+       <select id="payment-auto-mode" name="autoMode">
+        <option value="MANUAL" data-sub="只保留日历标记与到期通知，不自动生成账单">仅到期提醒</option>
+        <option value="CONFIRM_BANNER" data-sub="到期在首页和账本顶部提示确认，适合水电与浮动费用">到期进待确认横幅（推荐）</option>
+        <option value="AUTO_POST" data-sub="到期按固定金额静默直入账本，适合房租、工资和定投">到期静默自动入账</option>
+       </select>
+      </label>`,
+  "payment-holiday-shift": () => `<label class="wish-field wish-account"><span>节假日顺延</span>
+       <span class="wish-field-value"><span id="payment-holiday-shift-label" aria-hidden="true">不顺延</span><svg class="budget-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="m5.3 2.5 5.3 5.5-5.3 5.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+       <select id="payment-holiday-shift" name="holidayShift">
+        <option value="NONE" data-sub="固定按设定日历日执行，大月29-31日自动对齐月底">按日历日不顺延</option>
+        <option value="NEXT_WORKDAY" data-sub="遇周末或法定假日延后至下一工作日，适合房贷定投">顺延至下一工作日</option>
+        <option value="PREV_WORKDAY" data-sub="遇周末或法定假日提前至前一工作日，适合发薪日">提前至前一工作日</option>
+       </select>
       </label>`,
   "wish-history-filter": () => `<div id="wish-archive-filters" role="group" aria-label="筛选历史心愿" hidden>
      <button type="button" data-wish-filter="ALL" aria-pressed="true">全部</button>
@@ -76,22 +95,15 @@ const ThemeTwoThemePickerFields = {
   "account-kind": () => `<fieldset class="account-kind-options" aria-label="账户类型">
         <legend>账户类型</legend><div id="account-add-kinds"></div>
        </fieldset>`,
-  "account-bank": ({assets}) => `<label class="account-add-row" id="account-add-bank-row"><span id="account-add-bank-label">选择银行</span><span class="account-bank-choice"><select id="account-add-bank" name="bank"></select><svg class="budget-icon" aria-hidden="true"><use href="${assets}budget-icons.svg#chevron-right"/></svg></span></label>`,
-  "assets-filter": () => `<div id="assets-filters" class="assets-filters" role="group" aria-label="筛选账户">
-     <button type="button" data-asset-filter="all" aria-pressed="true"><span>全部 <span id="account-count"></span></span></button>
-     <button type="button" data-asset-filter="bank" aria-pressed="false"><span>银行卡</span></button>
-     <button type="button" data-asset-filter="payment" aria-pressed="false"><span>支付与储值</span></button>
-     <button type="button" data-asset-filter="crypto" aria-pressed="false"><span>加密资产</span></button>
-     <button type="button" data-asset-filter="invest" aria-pressed="false"><span>投资理财</span></button>
-     <button type="button" data-asset-filter="cash" aria-pressed="false"><span>现金</span></button>
-     <button type="button" data-asset-filter="reserve" aria-pressed="false"><span>五险一金</span></button>
-     <button type="button" data-asset-filter="other" aria-pressed="false"><span>其他与固产</span></button>
-     <button type="button" data-asset-filter="debt" aria-pressed="false"><span>负债</span></button>
-    </div>`,
+  "account-bank": () => `<label class="account-add-row" id="account-add-bank-row"><span id="account-add-bank-label">选择银行</span><span class="account-bank-choice"><select id="account-add-bank" name="bank"></select><svg class="budget-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="m5.3 2.5 5.3 5.5-5.3 5.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></span></label>`,
+  "assets-filter": ({choices, selected}) => themeTwoSelectionList('asset-type', `<div class="selection-items">${choices.map(([key, label]) =>
+    `<button type="button" class="selection-option selection-choice" data-asset-filter="${key}" aria-pressed="${key === selected}"${key === selected ? ' autofocus' : ''}>
+      <span class="selection-bar" aria-hidden="true"></span><span class="selection-label">${label}</span><span class="selection-check" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3.5 8.4 6.6 11.5 12.6 4.8"/></svg></span>
+    </button>`).join('')}</div>`),
   "vip-plan": () => `<div class="vip-plan-track" id="vip-plan-track" role="radiogroup" aria-label="VIP 套餐"></div>`,
-  "manual-flow": () => `<div id="manual-type" class="budget-nav" role="group" aria-label="收支类型">
-        <button type="button" class="nav-item" data-type="expense" aria-label="支出" aria-pressed="true"><span class="nav-face"><svg class="budget-icon" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M7.8 6.45a7.45 7.45 0 1 0 8.9 10.65"/><circle cx="14" cy="10.25" r="7.35"/><path d="M10.7 10.25h6.6"/></g></svg><span>支出</span></span></button>
-        <button type="button" class="nav-item" data-type="income" aria-label="收入" aria-pressed="false"><span class="nav-face"><svg class="budget-icon" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M7.8 6.45a7.45 7.45 0 1 0 8.9 10.65"/><circle cx="14" cy="10.25" r="7.35"/><path d="M10.7 10.25h6.6M14 6.95v6.6"/></g></svg><span>收入</span></span></button>
+  "manual-flow": () => `<div id="manual-type" role="group" aria-label="收支类型">
+        <button type="button" data-type="expense" aria-pressed="true">支出</button>
+        <button type="button" data-type="income" aria-pressed="false">收入</button>
        </div>`,
   "payment-confirm-account": () => `<div id="payment-confirm-account-row"><label id="payment-confirm-account-label" for="payment-confirm-account">扣款资产</label><select class="month-input" id="payment-confirm-account" name="accountId"></select></div>`,
   "wish-fulfill-category": ({options, escapeText}) => `<label class="wish-flow-field"><span>归属支出分类</span><select name="category" aria-label="归属支出分类">${options.map(c=>`<option${c==='其他'?' selected':''}>${escapeText(c)}</option>`).join('')}</select></label>`,

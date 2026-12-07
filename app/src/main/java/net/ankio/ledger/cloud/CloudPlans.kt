@@ -5,13 +5,17 @@ import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import net.ankio.ledger.core.BillTags
 import net.ankio.ledger.core.CreditCardCycle
+import net.ankio.ledger.core.Direction
 import net.ankio.ledger.core.InstallmentPlan
 import net.ankio.ledger.core.Money
 import net.ankio.ledger.data.AccountSnapshot
 import net.ankio.ledger.data.AccountType
+import net.ankio.ledger.data.CustomSubcategoryRow
 import net.ankio.ledger.data.LedgerBook
 import net.ankio.ledger.data.LedgerInstallments
 import net.ankio.ledger.data.LedgerStore
+import net.ankio.ledger.data.MilestoneVaultStore
+import net.ankio.ledger.data.SubcategoryCatalog
 import org.json.JSONObject
 import java.security.MessageDigest
 import java.time.YearMonth
@@ -29,6 +33,8 @@ internal object CloudPlans {
     const val MONTHLY_BUDGET = "monthly_budget"
     const val INSTALLMENT_PLAN = "installment_plan"
     const val CREDIT_CARD_CYCLE = "credit_card_cycle"
+    const val USER_MILESTONE = "user_milestone"
+    const val SUBCATEGORY = "subcategory"
 
     private val shaHexPattern = Regex("^[0-9a-f]{32,64}$")
     private val monthPattern = Regex("^[0-9]{4}-(0[1-9]|1[0-2])$")
@@ -46,6 +52,7 @@ internal object CloudPlans {
         val autoReimburse: Boolean = false,
         val minAmountCents: Long = 0L,
         val afterHour: Int = -1,
+        val subCategory: String = "",
     )
 
     internal data class MonthlyBudgetPayload(
@@ -64,6 +71,12 @@ internal object CloudPlans {
             .joinToString("") { "%02x".format(it) }
             .take(32)
 
+    fun subcategoryKey(direction: Direction, parentCategory: String, name: String): String =
+        MessageDigest.getInstance("SHA-256")
+            .digest("${direction.name}\u0000$parentCategory\u0000$name".toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
+            .take(32)
+
     fun budgetKey(bookUid: String?, month: String): String =
         "${bookUid?.takeIf { it.isNotBlank() } ?: "default"}:$month"
 
@@ -71,7 +84,9 @@ internal object CloudPlans {
         status,is_pinned,sort_order,saved_cents,created_at,updated_at,fulfilled_at,actual_spend_cents,memorial_photo_key,
         fulfillment_bill_uid,terminated_at,terminated_saved_cents,transfer_to_wish_id FROM wishes"""
     private const val PAYMENTS = """SELECT uid,name,amount,kind,repeat_monthly,due_date,day,remind_days,remind_at,auto_record,account_uid,updated_at,deleted_at,
-        COALESCE(cycle,CASE WHEN repeat_monthly=1 THEN 'MONTHLY' ELSE 'ONCE' END),COALESCE(plan_direction,'EXPENSE')
+        COALESCE(cycle,CASE WHEN repeat_monthly=1 THEN 'MONTHLY' ELSE 'ONCE' END),COALESCE(plan_direction,'EXPENSE'),
+        COALESCE(auto_mode,CASE WHEN auto_record=1 THEN 'CONFIRM_BANNER' ELSE 'MANUAL' END),
+        COALESCE(holiday_shift,'NONE'),COALESCE(auto_enabled_date,''),book_uid
         FROM payment_plans"""
     private const val BOOKS = """SELECT uid,name,icon,sort_order,created_at,updated_at,total_budget_cents FROM ledger_books WHERE deleted_at IS NULL
         ORDER BY sort_order ASC, created_at ASC, uid ASC"""
@@ -93,6 +108,7 @@ internal object CloudPlans {
     }
 
     fun addSnapshot(db: SQLiteDatabase, items: MutableMap<String, CloudItem>) {
+        if (!db.isReadOnly) net.ankio.ledger.data.DirectionFiveStore.ensurePaymentPlanColumns(db)
         fun scan(sql: String, decode: (Cursor) -> CloudItem) {
             db.rawQuery(sql, null).use { c ->
                 while (c.moveToNext()) decode(c).let { items[it.id] = it }
@@ -139,7 +155,8 @@ internal object CloudPlans {
         scan(
             """SELECT merchant_key,category,merchant_name,updated_at,
                       COALESCE(match_mode,'EXACT'),COALESCE(target_book_uid,''),COALESCE(auto_tag,''),
-                      COALESCE(auto_reimburse,0),COALESCE(min_amount_cents,0),COALESCE(after_hour,-1)
+                      COALESCE(auto_reimburse,0),COALESCE(min_amount_cents,0),COALESCE(after_hour,-1),
+                      COALESCE(sub_category,'')
                FROM wechat_merchant_categories
                ORDER BY merchant_key ASC""",
         ) { c ->
@@ -153,6 +170,7 @@ internal object CloudPlans {
             val autoReimburse = c.getInt(7) == 1
             val minAmountCents = c.getLong(8).coerceIn(0L, Money.MAX_CENTS)
             val afterHour = c.getInt(9).coerceIn(-1, 23)
+            val subCategory = SubcategoryCatalog.sanitizeOptional(c.getString(10))
             val key = ruleKey(merchantKey)
             val json = JSONObject()
                 .put("merchantKey", merchantKey.take(128))
@@ -165,7 +183,31 @@ internal object CloudPlans {
             if (autoReimburse) json.put("autoReimburse", true)
             if (minAmountCents > 0L) json.put("minAmountCents", minAmountCents)
             if (afterHour in 0..23) json.put("afterHour", afterHour)
+            if (subCategory.isNotEmpty()) json.put("subCategory", subCategory)
             CloudItem(MERCHANT_RULE, key, json)
+        }
+        scan(
+            """SELECT direction,parent_category,name,sort_order,is_hidden,updated_at
+               FROM custom_subcategories
+               ORDER BY direction ASC, parent_category ASC, sort_order ASC, name ASC""",
+        ) { c ->
+            val direction = Direction.valueOf(c.getString(0))
+            val parentCategory = c.getString(1).trim().take(40)
+            val subName = c.getString(2).trim().take(40)
+            val sortOrder = c.getInt(3).coerceAtLeast(0)
+            val isHidden = c.getInt(4) == 1
+            val updatedAt = c.getLong(5).coerceIn(0L, 4102444800000L)
+            CloudItem(
+                SUBCATEGORY,
+                subcategoryKey(direction, parentCategory, subName),
+                JSONObject()
+                    .put("direction", direction.name)
+                    .put("parentCategory", parentCategory)
+                    .put("name", subName)
+                    .put("sortOrder", sortOrder)
+                    .put("isHidden", isHidden)
+                    .put("updatedAt", updatedAt),
+            )
         }
         val defaultLimitsByMonth = linkedMapOf<String, LinkedHashMap<String, Long>>()
         db.rawQuery(
@@ -323,6 +365,24 @@ internal object CloudPlans {
                 }
             }
         }
+        val hasMilestoneTable = db.rawQuery(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='user_milestones'",
+            null,
+        ).use { it.moveToFirst() }
+        if (hasMilestoneTable) {
+            for (milestone in MilestoneVaultStore.listUnlocked(db)) {
+                val item = CloudItem(
+                    USER_MILESTONE,
+                    milestone.code,
+                    JSONObject()
+                        .put("code", milestone.code)
+                        .put("uid", milestone.uid)
+                        .put("unlockedAt", milestone.unlockedAt)
+                        .put("snapshotSummary", milestone.snapshotSummary),
+                )
+                items[item.id] = item
+            }
+        }
     }
 
     internal fun monthlyBudgetsForBook(db: SQLiteDatabase, bookUid: String): Map<String, JSONObject> {
@@ -382,11 +442,15 @@ internal object CloudPlans {
         autoReimburse: Boolean = false,
         minAmountCents: Long = 0L,
         afterHour: Int = -1,
+        subCategory: String = "",
     ): MerchantRulePayload {
         require(shaHexPattern.matches(key)) { "商户分类规则标识无效" }
         require(merchantKey.length in 1..128) { "商户规则键长度无效" }
         require(merchantName.length <= 80) { "商户名称过长" }
         require(category.trim() == category && category.length in 1..40) { "商户默认分类无效" }
+        require(subCategory.trim() == subCategory && subCategory.length <= 40 && '\n' !in subCategory && '\r' !in subCategory) {
+            "商户默认二级分类无效"
+        }
         require(updatedAt in 0L..4102444800000L) { "商户规则更新时间超出范围" }
         require(matchMode in setOf("EXACT", "CONTAINS")) { "规则匹配模式无效" }
         require(targetBookUid.isEmpty() || lowerUuidPattern.matches(targetBookUid)) { "规则目标账本无效" }
@@ -408,13 +472,14 @@ internal object CloudPlans {
             autoReimburse = autoReimburse,
             minAmountCents = minAmountCents,
             afterHour = afterHour,
+            subCategory = subCategory,
         )
     }
 
     internal fun decodeMerchantRule(key: String, data: JSONObject): MerchantRulePayload {
         require(shaHexPattern.matches(key)) { "商户分类规则标识无效" }
         val req = setOf("merchantKey", "merchantName", "category", "updatedAt")
-        val allowed = req + setOf("matchMode", "targetBookUid", "autoTag", "autoReimburse", "minAmountCents", "afterHour")
+        val allowed = req + setOf("matchMode", "targetBookUid", "autoTag", "autoReimburse", "minAmountCents", "afterHour", "subCategory")
         val keys = data.keys().asSequence().toSet()
         require(keys.containsAll(req) && allowed.containsAll(keys)) { "商户分类规则字段无效" }
         val merchantKey = (data.get("merchantKey") as? String) ?: error("商户规则键无效")
@@ -446,6 +511,9 @@ internal object CloudPlans {
             require(l in -1L..23L) { "规则触发时段无效" }
             l.toInt()
         } else -1
+        val subCategory = if (data.has("subCategory") && !data.isNull("subCategory")) {
+            (data.get("subCategory") as? String) ?: error("商户默认二级分类无效")
+        } else ""
         return validateMerchantRuleFields(
             key = key,
             merchantKey = merchantKey,
@@ -458,7 +526,35 @@ internal object CloudPlans {
             autoReimburse = autoReimburse,
             minAmountCents = minAmountCents,
             afterHour = afterHour,
+            subCategory = subCategory,
         )
+    }
+
+    internal fun decodeSubcategory(key: String, data: JSONObject): CustomSubcategoryRow {
+        require(shaHexPattern.matches(key)) { "二级分类标识无效" }
+        val req = setOf("direction", "parentCategory", "name", "sortOrder", "isHidden", "updatedAt")
+        val keys = data.keys().asSequence().toSet()
+        require(keys.containsAll(req) && req.containsAll(keys)) { "二级分类字段无效" }
+        val direction = Direction.valueOf((data.get("direction") as? String) ?: error("二级分类方向无效"))
+        val parentCategory = (data.get("parentCategory") as? String) ?: error("一级分类无效")
+        val name = (data.get("name") as? String) ?: error("二级分类名称无效")
+        val sortRaw = data.get("sortOrder")
+        require(sortRaw is Int || sortRaw is Long) { "二级分类排序无效" }
+        val sortOrder = (sortRaw as Number).toLong()
+        require(sortOrder in 0L..100_000L) { "二级分类排序超出范围" }
+        val isHidden = (data.get("isHidden") as? Boolean) ?: error("二级分类隐藏标志无效")
+        val updatedRaw = data.get("updatedAt")
+        require(updatedRaw is Int || updatedRaw is Long) { "二级分类更新时间无效" }
+        val updatedAt = (updatedRaw as Number).toLong()
+        require(updatedAt in 0L..4102444800000L) { "二级分类更新时间超出范围" }
+        return CustomSubcategoryRow(
+            direction = direction,
+            parentCategory = parentCategory,
+            name = name,
+            sortOrder = sortOrder.toInt(),
+            isHidden = isHidden,
+            updatedAt = updatedAt,
+        ).also { it.validate() }
     }
 
     internal fun decodeInstallmentPlan(key: String, data: JSONObject): InstallmentPlan {
@@ -527,6 +623,29 @@ internal object CloudPlans {
             remindDaysBefore = remindDays.toInt(),
             updatedAt = updatedAt,
         )
+    }
+
+    internal fun decodeUserMilestone(key: String, data: JSONObject): MilestoneVaultStore.UnlockedMilestone {
+        require(key in MilestoneVaultStore.ALL_CODES) { "勋章标识无效" }
+        val req = setOf("code", "uid", "unlockedAt", "snapshotSummary")
+        val keys = data.keys().asSequence().toSet()
+        require(keys.containsAll(req) && req.containsAll(keys)) { "勋章数据字段无效" }
+        val code = (data.get("code") as? String) ?: error("勋章代码无效")
+        require(code == key) { "勋章代码不一致" }
+        val uid = (data.get("uid") as? String) ?: error("勋章唯一标识无效")
+        require(lowerUuidPattern.matches(uid)) { "勋章唯一标识格式无效" }
+        val unlockedRaw = data.get("unlockedAt")
+        require(unlockedRaw is Int || unlockedRaw is Long) { "勋章解锁时间无效" }
+        val unlockedAt = (unlockedRaw as Number).toLong()
+        require(unlockedAt in 1L..MilestoneVaultStore.MAX_UNLOCKED_AT) { "勋章解锁时间超出范围" }
+        val summary = (data.get("snapshotSummary") as? String) ?: error("勋章摘要格式无效")
+        require(summary.length <= MilestoneVaultStore.MAX_SUMMARY_LENGTH) { "勋章摘要过长" }
+        return MilestoneVaultStore.UnlockedMilestone(
+            code = code,
+            uid = uid,
+            unlockedAt = unlockedAt,
+            snapshotSummary = summary,
+        ).also { it.validate() }
     }
 
     internal fun parseMonthlyBudgetKey(key: String): Pair<String, String> {
@@ -680,7 +799,9 @@ internal object CloudPlans {
         .put("cycle", c.getString(13)).put("planDirection", c.getString(14))
         .put("starts", c.getString(5)).put("day", c.getInt(6)).put("remindDays", c.number(7))
         .put("remindAt", c.getString(8)).put("autoRecord", c.getInt(9) == 1).put("accountUid", c.text(10))
-        .put("updatedAt", c.getLong(11)).put("deletedAt", c.number(12)))
+        .put("updatedAt", c.getLong(11)).put("deletedAt", c.number(12))
+        .put("autoMode", c.getString(15)).put("holidayShift", c.getString(16))
+        .put("autoEnabledDate", c.getString(17)).put("bookUid", c.text(18)))
 
     fun apply(db: SQLiteDatabase, item: CloudItem) {
         if (item.kind == MERCHANT_RULE) {
@@ -707,6 +828,7 @@ internal object CloudPlans {
             db.insertWithOnConflict("wechat_merchant_categories", null, ContentValues().apply {
                 put("merchant_key", rule.merchantKey)
                 put("category", rule.category)
+                put("sub_category", rule.subCategory)
                 put("merchant_name", rule.merchantName)
                 put("updated_at", rule.updatedAt)
                 put("match_mode", rule.matchMode)
@@ -716,6 +838,47 @@ internal object CloudPlans {
                 put("min_amount_cents", rule.minAmountCents)
                 put("after_hour", rule.afterHour)
             }, SQLiteDatabase.CONFLICT_REPLACE)
+            return
+        }
+        if (item.kind == SUBCATEGORY) {
+            if (item.data == null) {
+                db.rawQuery(
+                    "SELECT direction,parent_category,name FROM custom_subcategories",
+                    null,
+                ).use { c ->
+                    val stale = mutableListOf<Triple<String, String, String>>()
+                    while (c.moveToNext()) {
+                        val dirName = c.getString(0)
+                        val parent = c.getString(1)
+                        val name = c.getString(2)
+                        if (subcategoryKey(Direction.valueOf(dirName), parent, name) == item.key) {
+                            stale += Triple(dirName, parent, name)
+                        }
+                    }
+                    for ((d, p, n) in stale) {
+                        db.delete(
+                            "custom_subcategories",
+                            "direction=? AND parent_category=? AND name=?",
+                            arrayOf(d, p, n),
+                        )
+                    }
+                }
+                return
+            }
+            val sub = decodeSubcategory(item.key, item.data)
+            db.insertWithOnConflict(
+                "custom_subcategories",
+                null,
+                ContentValues().apply {
+                    put("direction", sub.direction.name)
+                    put("parent_category", sub.parentCategory)
+                    put("name", sub.name)
+                    put("sort_order", sub.sortOrder)
+                    put("is_hidden", if (sub.isHidden) 1 else 0)
+                    put("updated_at", sub.updatedAt)
+                },
+                SQLiteDatabase.CONFLICT_REPLACE,
+            )
             return
         }
         if (item.kind == INSTALLMENT_PLAN) {
@@ -850,18 +1013,33 @@ internal object CloudPlans {
                 number("terminated_at","terminatedAt"); number("terminated_saved_cents","terminatedSavedCents")
                 text("transfer_to_wish_id","transferToWishUid")
             })
-            PAYMENT -> upsert("payment_plans", "uid=?", arrayOf(item.key), ContentValues().apply {
-                val repeat = data.getBoolean("repeat")
-                val cycle = data.optString("cycle").takeIf { it in setOf("ONCE", "WEEKLY", "MONTHLY", "QUARTERLY", "YEARLY") }
-                    ?: if (repeat) "MONTHLY" else "ONCE"
-                val planDirection = data.optString("planDirection").takeIf { it in setOf("EXPENSE", "INCOME") } ?: "EXPENSE"
-                put("uid", item.key); text("name", "name"); number("amount", "amount"); text("kind", "kind")
-                put("repeat_monthly", repeat); put("cycle", cycle); put("plan_direction", planDirection)
-                text("due_date", "starts"); number("day", "day")
-                number("remind_days", "remindDays"); text("remind_at", "remindAt"); put("auto_record", data.getBoolean("autoRecord"))
-                text("account_uid", "accountUid")
-                number("updated_at","updatedAt"); number("deleted_at","deletedAt")
-            })
+            PAYMENT -> {
+                net.ankio.ledger.data.DirectionFiveStore.ensurePaymentPlanColumns(db)
+                upsert("payment_plans", "uid=?", arrayOf(item.key), ContentValues().apply {
+                    val repeat = data.getBoolean("repeat")
+                    val cycle = data.optString("cycle").takeIf { it in setOf("ONCE", "WEEKLY", "MONTHLY", "QUARTERLY", "YEARLY") }
+                        ?: if (repeat) "MONTHLY" else "ONCE"
+                    val planDirection = data.optString("planDirection").takeIf { it in setOf("EXPENSE", "INCOME") } ?: "EXPENSE"
+                    val legacyAuto = data.getBoolean("autoRecord")
+                    val autoMode = data.optString("autoMode", "").takeIf { it in setOf("MANUAL", "CONFIRM_BANNER", "AUTO_POST") }
+                        ?: if (legacyAuto) "CONFIRM_BANNER" else "MANUAL"
+                    val holidayShift = data.optString("holidayShift", "").takeIf { it in setOf("NONE", "NEXT_WORKDAY", "PREV_WORKDAY") }
+                        ?: "NONE"
+                    val autoEnabledDate = data.optString("autoEnabledDate", "").take(10)
+                    put("uid", item.key); text("name", "name"); number("amount", "amount"); text("kind", "kind")
+                    put("repeat_monthly", repeat)
+                    put("cycle", cycle); put("plan_direction", planDirection)
+                    text("due_date", "starts"); number("day", "day")
+                    number("remind_days", "remindDays"); text("remind_at", "remindAt")
+                    put("auto_record", autoMode != "MANUAL")
+                    put("auto_mode", autoMode)
+                    put("holiday_shift", holidayShift)
+                    put("auto_enabled_date", autoEnabledDate)
+                    text("book_uid", "bookUid")
+                    text("account_uid", "accountUid")
+                    number("updated_at","updatedAt"); number("deleted_at","deletedAt")
+                })
+            }
             MOVEMENT -> {
                 val goalId = localId("wishes", data.getString("goalUid"))
                 upsert("wish_records", "uid=?", arrayOf(item.key), ContentValues().apply {
@@ -911,6 +1089,10 @@ internal object CloudPlans {
                     if (book.totalBudgetCents == null) putNull("total_budget_cents") else put("total_budget_cents", book.totalBudgetCents)
                     putNull("deleted_at")
                 }, SQLiteDatabase.CONFLICT_REPLACE)
+            }
+            USER_MILESTONE -> {
+                val milestone = decodeUserMilestone(item.key, data)
+                MilestoneVaultStore.mergeMilestone(db, milestone)
             }
             else -> error("同步记录类型无效")
         }

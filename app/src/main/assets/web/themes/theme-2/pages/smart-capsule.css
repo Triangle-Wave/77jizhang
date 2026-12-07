@@ -1,0 +1,1671 @@
+/* Theme 2: Auto-Capture Smart Capsule Hub & Live Rehearsal Overlay
+   100% aligned with DESIGN-SPEC.md ("奶油蜜桃软糖风") & Android 11 WebView rules. */
+
+.native-app #recognition-settings {
+  padding: calc(var(--home-status-inset, 0px) + .25rem) var(--profile-gutter) max(1.75rem, env(safe-area-inset-bottom));
+  background: var(--t2-canvas);
+  color: var(--t2-ink);
+  overscroll-behavior-y: contain;
+}
+
+#recognition-settings .sc-header {
+  display: grid;
+  grid-template-columns: 2.25rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .25rem;
+  min-block-size: 2.85rem;
+  margin-block-end: .35rem;
+}
+
+#recognition-settings .sc-header-back {
+  display: grid;
+  place-items: center;
+  min-inline-size: 2.75rem;
+  min-block-size: 2.75rem;
+  margin-inline-start: -.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  background: transparent;
+  color: var(--t2-ink);
+}
+
+#recognition-settings .sc-header-back .budget-icon {
+  inline-size: clamp(17px, 1.125rem, 21px);
+  block-size: clamp(17px, 1.125rem, 21px);
+  transform: rotate(180deg);
+}
+
+#recognition-settings .sc-header-back:active {
+  background: var(--t2-well);
+}
+
+#recognition-settings #recognition-settings-title {
+  margin: 0;
+  text-align: center;
+  color: var(--t2-ink);
+  font-size: clamp(14.5px, 4.1vw, 18px);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#recognition-settings .sc-header-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-inline-size: 2.75rem;
+  min-block-size: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  background: transparent;
+}
+
+#recognition-settings.is-rehearsal-active .sc-header-pill {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+#recognition-settings .sc-header-pill-face {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .25rem;
+  block-size: clamp(26px, 1.75rem, 32px);
+  padding: 0 clamp(9px, .6rem, 12px);
+  border: 1px solid var(--t2-glass-border);
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-glass);
+  box-shadow: var(--t2-shadow-pill);
+  color: var(--t2-accent);
+  font-size: clamp(11.5px, .75rem, 14px);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+#recognition-settings .sc-header-pill:active .sc-header-pill-face {
+  background: var(--t2-well);
+}
+
+#recognition-settings .sc-stack {
+  display: flex;
+  flex-direction: column;
+  gap: .75rem;
+  inline-size: 100%;
+  max-inline-size: 35rem;
+  margin-inline: auto;
+}
+
+/* ---------- 1. Cream-Peach Hero Stage ---------- */
+#recognition-settings .sc-hero-card {
+  border-radius: var(--t2-r-card);
+  background: var(--t2-surface-peach);
+  border: 1px solid var(--t2-glass-border);
+  box-shadow: var(--t2-shadow-card);
+  padding: clamp(12px, .875rem, 15px) clamp(11px, .9375rem, 15px) clamp(11px, .8125rem, 14px);
+}
+
+#recognition-settings .sc-hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  margin-block-end: .625rem;
+  flex-wrap: wrap;
+}
+
+#recognition-settings .sc-hero-status {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 1.75rem;
+  padding: .1875rem 0;
+  border: 0;
+  background: transparent;
+  text-align: start;
+}
+
+#recognition-settings .sc-hero-status-face {
+  display: inline-flex;
+  align-items: center;
+  gap: .3125rem;
+  min-block-size: 1.375rem;
+  padding: .125rem .5625rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-mint-bg);
+  border: 1px solid var(--t2-mint-edge);
+  color: var(--t2-mint-ink);
+  font-size: .6875rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+#recognition-settings .sc-hero-status.is-warn .sc-hero-status-face {
+  background: var(--t2-peach-bg);
+  border-color: var(--t2-peach-edge);
+  color: var(--t2-peach-ink);
+}
+
+#recognition-settings .sc-status-dot {
+  inline-size: .375rem;
+  block-size: .375rem;
+  border-radius: 50%;
+  background: currentColor;
+  flex: none;
+}
+
+#recognition-settings .sc-hero-speed {
+  font-size: .6875rem;
+  font-weight: 500;
+  color: var(--t2-muted);
+  white-space: nowrap;
+}
+
+#recognition-settings .sc-hero-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+}
+
+#recognition-settings .sc-hero-kpi {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+#recognition-settings .sc-hero-kpi-label {
+  display: block;
+  font-size: .75rem;
+  font-weight: 600;
+  color: var(--t2-ink-2);
+  margin-block-end: .1875rem;
+}
+
+#recognition-settings .sc-hero-kpi-row {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: .3125rem;
+  margin-block-end: .3125rem;
+}
+
+#recognition-settings .sc-hero-num {
+  font-size: 2.125rem;
+  font-weight: 800;
+  line-height: 1.02;
+  color: var(--t2-ink);
+  letter-spacing: -.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+#recognition-settings .sc-hero-unit {
+  font-size: .8125rem;
+  font-weight: 700;
+  color: var(--t2-ink-2);
+}
+
+#recognition-settings .sc-rate-chip {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 1.25rem;
+  padding: 0 .4375rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-surface);
+  border: 1px solid var(--t2-mint-edge);
+  color: var(--t2-mint-ink);
+  font-size: .65625rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  transform: translateY(-2px);
+}
+
+#recognition-settings .sc-rate-chip.is-neutral {
+  border-color: var(--t2-line-strong);
+  color: var(--t2-ink-2);
+}
+
+#recognition-settings .sc-hero-sub {
+  margin: 0;
+  font-size: .6875rem;
+  color: var(--t2-muted);
+  line-height: 1.38;
+}
+
+#recognition-settings .sc-hero-art {
+  inline-size: 5.125rem;
+  block-size: 5.625rem;
+  object-fit: contain;
+  flex: none;
+  margin: -.35rem -.125rem -.25rem 0;
+}
+
+/* ---------- 2. Embedded Live Capsule Showcase ---------- */
+#recognition-settings .sc-showcase-well {
+  margin-block-start: .625rem;
+  border-radius: 1.125rem;
+  background: var(--t2-glass);
+  border: 1px solid var(--t2-glass-border);
+  box-shadow: inset 0 1px 2px rgba(158, 108, 86, .06);
+  padding: clamp(8px, .5625rem, 10px) clamp(7px, .5625rem, 10px) clamp(9px, .6875rem, 12px);
+}
+
+#recognition-settings .sc-showcase-well.is-expanded-well {
+  background: rgba(232, 212, 202, .38);
+}
+
+#recognition-settings .sc-showcase-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  row-gap: .3125rem;
+  gap: .375rem .5rem;
+  margin-block-end: .625rem;
+}
+
+#recognition-settings .sc-showcase-hint {
+  font-size: .6875rem;
+  font-weight: 600;
+  color: var(--t2-muted);
+}
+
+#recognition-settings .sc-mini-seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  block-size: 1.375rem;
+  padding: 2px;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-track);
+  flex: none;
+}
+
+#recognition-settings .sc-mini-opt {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  block-size: 1.125rem;
+  padding: 0 .5rem;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  background: transparent;
+  color: var(--t2-muted);
+  font-size: .65625rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+#recognition-settings .sc-mini-opt.is-on {
+  background: var(--t2-surface);
+  color: var(--t2-accent);
+  font-weight: 700;
+  box-shadow: 0 2px 6px rgba(145, 102, 82, .12);
+}
+
+#recognition-settings .sc-showcase-stage {
+  display: flex;
+  justify-content: center;
+  padding: .125rem 0;
+}
+
+/* Shared Collapsed Capsule Component (used in showcase + rehearsal overlay) */
+.sc-float-capsule {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  max-inline-size: 100%;
+  min-block-size: 2.625rem;
+  padding: .3125rem .5rem .3125rem .375rem;
+  border: 1px solid var(--t2-line);
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-surface);
+  box-shadow: 0 8px 20px -6px rgba(158, 108, 86, .22), 0 2px 4px rgba(158, 108, 86, .06);
+  position: relative;
+  overflow: hidden;
+  text-align: start;
+}
+
+.sc-fc-icon {
+  position: relative;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  flex: none;
+}
+
+.sc-fc-icon img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  border-radius: 50%;
+}
+
+.sc-fc-ok {
+  position: absolute;
+  inset-inline-end: -1px;
+  inset-block-end: -1px;
+  inline-size: .6875rem;
+  block-size: .6875rem;
+  border-radius: 50%;
+  background: #2b9b6d;
+  border: 1.5px solid var(--t2-surface);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sc-fc-merchant {
+  font-size: .78125rem;
+  font-weight: 700;
+  color: var(--t2-ink);
+  white-space: nowrap;
+  max-inline-size: 7.25rem;
+  min-inline-size: 3.2em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sc-fc-amt {
+  font-size: .84375rem;
+  font-weight: 800;
+  color: var(--t2-accent);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.sc-fc-amt.is-income {
+  color: var(--t2-mint-ink);
+}
+
+.sc-fc-cat {
+  display: inline-flex;
+  align-items: center;
+  block-size: 1.5rem;
+  padding: 0 .5625rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-accent-soft);
+  color: var(--t2-accent-strong);
+  font-size: .6875rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.sc-fc-cat.is-reimburse {
+  background: var(--t2-mint-bg);
+  color: var(--t2-mint-ink);
+}
+
+.sc-fc-timer {
+  position: absolute;
+  inset-inline: 1rem;
+  inset-block-end: 0;
+  block-size: 2px;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-line);
+  overflow: hidden;
+}
+
+.sc-fc-timer-bar {
+  inline-size: 68%;
+  block-size: 100%;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-cta);
+  transform-origin: left center;
+}
+
+/* Shared Expanded Ticket-Stub Island Component (方案 A · 蜜桃软糖票根岛) */
+.sc-expanded-island,
+.sc-ticket-island {
+  inline-size: 100%;
+  filter: drop-shadow(0 14px 28px rgba(88, 52, 38, .18));
+  text-align: start;
+}
+
+.sc-a-top {
+  border-radius: 1.5rem 1.5rem 0 0;
+  background: var(--t2-surface-peach);
+  border-top: 1px solid var(--t2-glass-border);
+  padding: .75rem .875rem .75rem;
+  display: flex;
+  align-items: center;
+  gap: .625rem;
+  -webkit-mask-image:
+    radial-gradient(circle 8.5px at 0 100%, transparent 0, transparent 8px, #000 8.6px),
+    radial-gradient(circle 8.5px at 100% 100%, transparent 0, transparent 8px, #000 8.6px);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    radial-gradient(circle 8.5px at 0 100%, transparent 0, transparent 8px, #000 8.6px),
+    radial-gradient(circle 8.5px at 100% 100%, transparent 0, transparent 8px, #000 8.6px);
+  mask-composite: intersect;
+}
+
+.sc-a-avatar {
+  position: relative;
+  inline-size: clamp(38px, 2.625rem, 44px);
+  block-size: clamp(38px, 2.625rem, 44px);
+  border-radius: 50%;
+  background: var(--t2-surface);
+  box-shadow: 0 4px 10px -3px rgba(158, 108, 86, .20), inset 0 1px 0 var(--t2-surface);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+.sc-a-avatar > img {
+  inline-size: clamp(24px, 1.75rem, 29px);
+  block-size: clamp(24px, 1.75rem, 29px);
+  border-radius: 50%;
+}
+
+.sc-a-wx-dot {
+  position: absolute;
+  inset-inline-end: -2px;
+  inset-block-end: -2px;
+  inline-size: 1rem;
+  block-size: 1rem;
+  border-radius: 50%;
+  background: var(--t2-surface);
+  box-shadow: 0 2px 5px rgba(34, 27, 24, .16);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sc-a-wx-dot .budget-icon {
+  inline-size: .72rem;
+  block-size: .72rem;
+}
+
+.sc-a-merch-col {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.sc-a-merch-col strong {
+  display: block;
+  font-size: clamp(14.5px, 1rem, 17px);
+  font-weight: 800;
+  color: var(--t2-ink);
+  letter-spacing: -.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sc-a-status-line {
+  display: flex;
+  align-items: center;
+  gap: .3125rem;
+  margin-block-start: 2px;
+  font-size: clamp(10.5px, .6875rem, 11.75px);
+  font-weight: 600;
+  color: var(--t2-ink-2);
+  min-inline-size: 0;
+}
+
+.sc-a-status-text {
+  min-inline-size: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sc-a-mint-dot {
+  inline-size: .375rem;
+  block-size: .375rem;
+  border-radius: 50%;
+  background: #2b9b6d;
+  flex: none;
+}
+
+.sc-a-price-col {
+  text-align: end;
+  flex: none;
+}
+
+.sc-a-price-main {
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  font-weight: 800;
+  letter-spacing: -.02em;
+  color: var(--t2-accent);
+  white-space: nowrap;
+}
+
+.sc-a-price-int {
+  font-size: clamp(20px, 1.45rem, 25px);
+}
+
+.sc-a-price-dec {
+  font-size: clamp(13px, .9rem, 15.5px);
+  color: var(--t2-accent-strong);
+}
+
+.sc-a-detail-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-block-size: 1.375rem;
+  margin-block-start: 2px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--t2-muted);
+  font-size: clamp(10.5px, .6875rem, 12px);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.sc-a-seam {
+  position: relative;
+  block-size: 2px;
+  margin: 0 8.5px;
+  background: linear-gradient(180deg, #ffece7 0%, #ffffff 100%);
+}
+
+.sc-a-seam::after {
+  content: "";
+  position: absolute;
+  inset: 0 4px 0;
+  border-block-start: 1.5px dashed rgba(234, 94, 68, .24);
+}
+
+.sc-a-bottom {
+  border-radius: 0 0 1.5rem 1.5rem;
+  background: var(--t2-surface);
+  padding: .6875rem .75rem .5rem;
+  display: flex;
+  flex-direction: column;
+  gap: .5625rem;
+  -webkit-mask-image:
+    radial-gradient(circle 8.5px at 0 0, transparent 0, transparent 8px, #000 8.6px),
+    radial-gradient(circle 8.5px at 100% 0, transparent 0, transparent 8px, #000 8.6px);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    radial-gradient(circle 8.5px at 0 0, transparent 0, transparent 8px, #000 8.6px),
+    radial-gradient(circle 8.5px at 100% 0, transparent 0, transparent 8px, #000 8.6px);
+  mask-composite: intersect;
+}
+
+.sc-a-sticker-dock {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: clamp(4px, .35rem, 6px);
+}
+
+.sc-a-sticker-tile {
+  position: relative;
+  block-size: clamp(50px, 3.55rem, 60px);
+  padding: .25rem .125rem;
+  border-radius: .9375rem;
+  border: 1.5px solid transparent;
+  background: var(--t2-well-soft);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+
+.sc-a-sticker-tile img {
+  inline-size: clamp(22px, 1.55rem, 27px);
+  block-size: clamp(22px, 1.55rem, 27px);
+  border-radius: 50%;
+}
+
+.sc-a-sticker-tile span {
+  font-size: clamp(10px, .6875rem, 12.5px);
+  font-weight: 700;
+  color: var(--t2-ink-2);
+  white-space: nowrap;
+}
+
+.sc-a-sticker-tile.is-on {
+  background: var(--t2-accent-soft);
+  border-color: var(--t2-accent-border);
+  box-shadow: 0 5px 12px -5px rgba(250, 101, 82, .32);
+}
+
+.sc-a-sticker-tile.is-on span {
+  color: var(--t2-accent-strong);
+}
+
+.sc-a-tile-badge {
+  position: absolute;
+  inset-block-start: 3px;
+  inset-inline-end: 3px;
+  inline-size: 13px;
+  block-size: 13px;
+  border-radius: 50%;
+  background: var(--t2-cta);
+  color: var(--t2-surface);
+  font-size: 8.5px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sc-a-bento-strip {
+  display: grid;
+  grid-template-columns: 1.24fr 1fr;
+  gap: clamp(6px, .45rem, 8px);
+}
+
+.sc-a-bento-strip.is-single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.sc-a-strip-btn {
+  min-inline-size: 0;
+  block-size: clamp(34px, 2.25rem, 40px);
+  padding: 0 clamp(6px, .5rem, 10px);
+  border-radius: .875rem;
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+  font-size: clamp(10.5px, .71875rem, 11.25px);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.sc-a-strip-btn img {
+  inline-size: clamp(15px, 1.05rem, 18px);
+  block-size: clamp(15px, 1.05rem, 18px);
+  flex: none;
+}
+
+.sc-a-strip-sky {
+  background: var(--t2-sky-soft);
+  border: 1px solid var(--t2-sky-edge);
+  color: var(--t2-sky-ink);
+}
+
+.sc-a-strip-label {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: start;
+}
+
+.sc-a-strip-label small {
+  font-weight: 600;
+  opacity: .8;
+}
+
+.sc-a-caret {
+  flex: none;
+  font-size: .6875rem;
+}
+
+.sc-a-strip-reimburse {
+  justify-content: center;
+  background: var(--t2-well);
+  border: 1px solid transparent;
+  color: var(--t2-ink-2);
+}
+
+.sc-a-strip-reimburse.is-on {
+  background: var(--t2-mint-bg);
+  border-color: var(--t2-mint-edge);
+  color: var(--t2-mint-ink);
+}
+
+.sc-a-book-drawer {
+  display: flex;
+  align-items: center;
+  gap: .375rem;
+  padding: .375rem .5rem;
+  border-radius: .875rem;
+  background: var(--t2-well-soft);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.sc-a-book-drawer::-webkit-scrollbar {
+  display: none;
+}
+
+.sc-book-chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  block-size: clamp(24px, 1.5625rem, 28px);
+  padding: 0 .625rem;
+  border: 1px solid transparent;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-surface);
+  color: var(--t2-ink-2);
+  font-size: clamp(11px, .6875rem, 12.5px);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.sc-book-chip.is-on {
+  background: var(--t2-sky-bg);
+  color: var(--t2-sky-ink);
+  border-color: var(--t2-sky-edge);
+}
+
+.sc-a-whisper-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  padding-block-start: 1px;
+}
+
+.sc-a-whisper-collapse {
+  min-inline-size: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: clamp(10.5px, .6875rem, 12px);
+  font-weight: 600;
+  color: var(--t2-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sc-a-undo-pill {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  block-size: clamp(24px, 1.5rem, 28px);
+  padding: 0 .625rem;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-danger-soft);
+  color: var(--t2-danger-ink);
+  font-size: clamp(10.5px, .6875rem, 12px);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.sc-a-grabber-hit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 100%;
+  block-size: .75rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.sc-a-grabber {
+  inline-size: 1.875rem;
+  block-size: 3.5px;
+  border-radius: var(--t2-r-pill);
+  background: #e5ddd7;
+}
+
+/* Hero Metrics Strip */
+#recognition-settings .sc-hero-metrics {
+  margin-block-start: .6875rem;
+  padding-block-start: .625rem;
+  border-block-start: 1px solid var(--t2-line);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+#recognition-settings .sc-hero-metric {
+  text-align: center;
+  position: relative;
+  padding: 0 .25rem;
+}
+
+#recognition-settings .sc-hero-metric + .sc-hero-metric::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block: .25rem;
+  inline-size: 1px;
+  background: var(--t2-line);
+}
+
+#recognition-settings .sc-hero-metric small {
+  display: block;
+  font-size: .65625rem;
+  color: var(--t2-muted);
+  margin-block-end: .125rem;
+}
+
+#recognition-settings .sc-hero-metric strong {
+  display: block;
+  font-size: .78125rem;
+  font-weight: 700;
+  color: var(--t2-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+#recognition-settings .sc-metric-btn {
+  display: block;
+  inline-size: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: center;
+}
+
+#recognition-settings .sc-metric-btn strong.is-accent {
+  color: var(--t2-accent);
+}
+
+/* ---------- 3. White Section Cards & Customizer ---------- */
+#recognition-settings .sc-white-card {
+  border-radius: var(--t2-r-card);
+  background: var(--t2-surface);
+  border: 1px solid var(--t2-glass-border);
+  box-shadow: var(--t2-shadow-card);
+  padding: .875rem .9375rem .9375rem;
+}
+
+#recognition-settings .sc-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  margin-block-end: .6875rem;
+}
+
+#recognition-settings .sc-card-title {
+  margin: 0;
+  font-size: .90625rem;
+  font-weight: 700;
+  color: var(--t2-ink);
+}
+
+#recognition-settings .sc-card-meta {
+  font-size: .6875rem;
+  color: var(--t2-muted);
+}
+
+#recognition-settings .sc-mode-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .625rem;
+}
+
+#recognition-settings .sc-mode-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: .5rem;
+  padding: .625rem .625rem .6875rem;
+  border-radius: 1.125rem;
+  border: 1.5px solid transparent;
+  background: var(--t2-well);
+  text-align: start;
+}
+
+#recognition-settings .sc-mode-tile[aria-checked="true"] {
+  background: var(--t2-peach-tint);
+  border-color: var(--t2-accent-border);
+}
+
+#recognition-settings .sc-mode-check {
+  position: absolute;
+  inset-block-start: .5rem;
+  inset-inline-end: .5rem;
+  inline-size: 1rem;
+  block-size: 1rem;
+  border-radius: 50%;
+  background: var(--t2-cta);
+  color: var(--t2-surface);
+  font-size: .59375rem;
+  font-weight: 800;
+  display: none;
+  align-items: center;
+  justify-content: center;
+}
+
+#recognition-settings .sc-mode-tile[aria-checked="true"] .sc-mode-check {
+  display: flex;
+}
+
+#recognition-settings .sc-mode-wire {
+  block-size: 2.75rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+#recognition-settings .sc-wire-island {
+  inline-size: 6.75rem;
+  max-inline-size: 100%;
+  padding: .3125rem .4375rem;
+  border-radius: .6875rem;
+  background: var(--t2-surface);
+  box-shadow: var(--t2-shadow-soft);
+  display: flex;
+  flex-direction: column;
+  gap: .25rem;
+}
+
+#recognition-settings .sc-wire-row {
+  display: flex;
+  align-items: center;
+  gap: .25rem;
+}
+
+#recognition-settings .sc-wire-dot {
+  inline-size: .625rem;
+  block-size: .625rem;
+  border-radius: 50%;
+  background: #ffa062;
+  flex: none;
+}
+
+#recognition-settings .sc-wire-bar {
+  flex: 1;
+  block-size: .3125rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-well-active);
+}
+
+#recognition-settings .sc-wire-pill {
+  inline-size: 1.5rem;
+  block-size: .4375rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-peach-bg);
+}
+
+#recognition-settings .sc-wire-chips {
+  display: flex;
+  gap: .1875rem;
+}
+
+#recognition-settings .sc-wire-chip-on {
+  inline-size: 1.75rem;
+  block-size: .5rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-cta);
+}
+
+#recognition-settings .sc-wire-chip-off {
+  inline-size: 1.375rem;
+  block-size: .5rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-track);
+}
+
+#recognition-settings .sc-wire-chip-blue {
+  inline-size: 1.625rem;
+  block-size: .5rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-sky-bg);
+}
+
+#recognition-settings .sc-wire-minimal {
+  inline-size: 6.25rem;
+  max-inline-size: 100%;
+  block-size: 1.25rem;
+  padding: 0 .4375rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-surface);
+  box-shadow: var(--t2-shadow-soft);
+  display: flex;
+  align-items: center;
+  gap: .3125rem;
+}
+
+#recognition-settings .sc-wire-minimal-dot {
+  inline-size: .5rem;
+  block-size: .5rem;
+  border-radius: 50%;
+  background: var(--t2-faint);
+}
+
+#recognition-settings .sc-wire-minimal-bar {
+  flex: 1;
+  block-size: .25rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-well-active);
+}
+
+#recognition-settings .sc-mode-name {
+  display: block;
+  font-size: .78125rem;
+  font-weight: 700;
+  color: var(--t2-ink);
+}
+
+#recognition-settings .sc-mode-desc {
+  display: block;
+  font-size: .65625rem;
+  color: var(--t2-muted);
+  margin-block-start: 1px;
+}
+
+#recognition-settings .sc-sub-row {
+  margin-block-start: .6875rem;
+  padding-block-start: .6875rem;
+  border-block-start: 1px solid var(--t2-line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  flex-wrap: wrap;
+}
+
+#recognition-settings .sc-sub-label {
+  font-size: .75rem;
+  font-weight: 600;
+  color: var(--t2-ink-2);
+  white-space: nowrap;
+}
+
+#recognition-settings .sc-seg-track {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  block-size: 1.75rem;
+  padding: 2.5px;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-track);
+}
+
+#recognition-settings .sc-seg-track.is-muted {
+  opacity: .56;
+}
+
+#recognition-settings .sc-seg-opt {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  block-size: 1.4375rem;
+  padding: 0 .5625rem;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  background: transparent;
+  color: var(--t2-muted);
+  font-size: .6875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+#recognition-settings .sc-seg-opt[aria-checked="true"] {
+  background: var(--t2-surface);
+  color: var(--t2-accent);
+  font-weight: 700;
+  box-shadow: var(--t2-shadow-soft);
+}
+
+#recognition-settings .sc-cap-chips {
+  display: flex;
+  align-items: center;
+  gap: .3125rem;
+  flex-wrap: wrap;
+}
+
+#recognition-settings .sc-micro-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 1.5rem;
+  padding: .1875rem .5rem;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-well);
+  color: var(--t2-muted);
+  font-size: .65625rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+#recognition-settings .sc-micro-chip[aria-pressed="true"][data-cap-tone="peach"] {
+  background: var(--t2-accent-soft);
+  color: var(--t2-accent-strong);
+}
+
+#recognition-settings .sc-micro-chip[aria-pressed="true"][data-cap-tone="sky"] {
+  background: var(--t2-sky-bg);
+  color: var(--t2-sky-ink);
+}
+
+#recognition-settings .sc-micro-chip[aria-pressed="true"][data-cap-tone="mint"] {
+  background: var(--t2-mint-bg);
+  color: var(--t2-mint-ink);
+}
+
+#recognition-settings .sc-micro-chip[aria-pressed="true"][data-cap-tone="well"] {
+  background: var(--t2-well-hover);
+  color: var(--t2-ink);
+}
+
+/* ---------- 4. Sleek 36x20 Switch Override (44px touch target preserved) ---------- */
+#recognition-settings {
+  --profile-switch-width: 2.25rem;
+}
+
+#recognition-settings .switch {
+  --track-size: 1.25rem;
+}
+
+#recognition-settings .sc-matrix-head-right {
+  display: inline-flex;
+  align-items: center;
+  gap: .4375rem;
+}
+
+#recognition-settings .sc-matrix-head-right label {
+  font-size: .71875rem;
+  font-weight: 600;
+  color: var(--t2-ink-2);
+}
+
+#recognition-settings .sc-bento-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .625rem;
+  margin-block-end: .8125rem;
+}
+
+#recognition-settings .sc-bento-card {
+  border-radius: 1.125rem;
+  padding: .5625rem .75rem .6875rem;
+  display: flex;
+  flex-direction: column;
+  gap: .375rem;
+}
+
+#recognition-settings .sc-bento-wx {
+  background: linear-gradient(145deg, var(--t2-mint-soft) 0%, var(--t2-mint-bg) 100%);
+  border: 1px solid var(--t2-mint-edge);
+}
+
+#recognition-settings .sc-bento-ali {
+  background: linear-gradient(145deg, var(--t2-sky-soft) 0%, var(--t2-sky-bg) 100%);
+  border: 1px solid var(--t2-sky-edge);
+}
+
+#recognition-settings .sc-bento-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .375rem;
+}
+
+#recognition-settings .sc-bento-ico {
+  inline-size: 1.875rem;
+  block-size: 1.875rem;
+  border-radius: 50%;
+  background: var(--t2-surface);
+  box-shadow: var(--t2-shadow-soft);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+#recognition-settings .sc-bento-ico svg {
+  inline-size: 1.1875rem;
+  block-size: 1.0625rem;
+}
+
+#recognition-settings .sc-bento-name {
+  display: block;
+  font-size: .84375rem;
+  font-weight: 700;
+  color: var(--t2-ink);
+}
+
+#recognition-settings .sc-bento-sub {
+  display: block;
+  margin-block-start: 2px;
+  font-size: .65625rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+#recognition-settings .sc-bento-wx .sc-bento-sub {
+  color: var(--t2-mint-ink);
+}
+
+#recognition-settings .sc-bento-ali .sc-bento-sub {
+  color: var(--t2-sky-ink);
+}
+
+#recognition-settings .sc-bento-card.is-off .sc-bento-sub {
+  color: var(--t2-muted);
+}
+
+#recognition-settings .sc-subgrid-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  margin-block-end: .5rem;
+}
+
+#recognition-settings .sc-subgrid-head strong {
+  font-size: .75rem;
+  font-weight: 700;
+  color: var(--t2-ink-2);
+}
+
+#recognition-settings .sc-subgrid-head small {
+  font-size: .65625rem;
+  color: var(--t2-muted);
+}
+
+#recognition-settings .sc-app-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .5rem;
+}
+
+#recognition-settings .sc-app-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .25rem;
+  min-block-size: 4.5rem;
+  padding: .5625rem .375rem .5rem;
+  border: 1px solid transparent;
+  border-radius: 1rem;
+  background: var(--t2-well);
+  text-align: center;
+}
+
+#recognition-settings .sc-app-tile[aria-checked="true"],
+#recognition-settings .sc-app-tile.is-on {
+  background: var(--t2-accent-soft);
+  border-color: var(--t2-accent-border);
+}
+
+#recognition-settings .sc-app-tile svg {
+  inline-size: 1.625rem;
+  block-size: 1.625rem;
+}
+
+#recognition-settings .sc-app-tile.is-missing svg {
+  opacity: .52;
+  filter: grayscale(.35);
+}
+
+#recognition-settings .sc-app-tile-name {
+  font-size: .75rem;
+  font-weight: 700;
+  color: var(--t2-ink);
+}
+
+#recognition-settings .sc-app-tile-status {
+  font-size: .625rem;
+  font-weight: 600;
+  color: var(--t2-muted);
+  line-height: 1.2;
+}
+
+#recognition-settings .sc-app-tile[aria-checked="true"] .sc-app-tile-status,
+#recognition-settings .sc-app-tile.is-on .sc-app-tile-status {
+  color: var(--t2-mint-ink);
+}
+
+#recognition-settings .sc-app-tile.is-pending .sc-app-tile-status {
+  color: var(--t2-butter-ink);
+}
+
+/* ---------- 5. Shake & Smart Rules Dual Card ---------- */
+#recognition-settings .sc-tool-card {
+  border-radius: var(--t2-r-card);
+  background: var(--t2-surface);
+  border: 1px solid var(--t2-glass-border);
+  box-shadow: var(--t2-shadow-card);
+  padding: .125rem .9375rem;
+}
+
+#recognition-settings .sc-tool-row {
+  display: flex;
+  align-items: center;
+  gap: .6875rem;
+  min-block-size: 3.375rem;
+  padding: .5rem 0;
+}
+
+#recognition-settings .sc-tool-row + .sc-tool-row {
+  border-block-start: 1px solid var(--t2-line);
+}
+
+#recognition-settings .sc-tool-btn {
+  inline-size: 100%;
+  border: 0;
+  background: transparent;
+  text-align: start;
+  padding: .5rem 0;
+}
+
+#recognition-settings .sc-tool-copy {
+  flex: 1;
+  min-inline-size: 0;
+  border: 0;
+  background: transparent;
+  padding: .25rem 0;
+  text-align: start;
+}
+
+#recognition-settings .sc-tool-copy strong,
+#recognition-settings .sc-tool-btn strong {
+  display: block;
+  font-size: .84375rem;
+  font-weight: 700;
+  color: var(--t2-ink);
+}
+
+#recognition-settings .sc-tool-copy small,
+#recognition-settings .sc-tool-btn small {
+  display: block;
+  margin-block-start: 2px;
+  font-size: .6875rem;
+  color: var(--t2-muted);
+  line-height: 1.35;
+}
+
+#recognition-settings .sc-dainty-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 2.25rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  flex: none;
+}
+
+#recognition-settings .sc-dainty-face {
+  display: inline-flex;
+  align-items: center;
+  block-size: 1.625rem;
+  padding: 0 .625rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-lavender-bg);
+  color: var(--t2-lavender-ink);
+  font-size: .6875rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+#recognition-settings .sc-dainty-pill.is-peach .sc-dainty-face {
+  background: var(--t2-accent-soft);
+  color: var(--t2-accent-strong);
+}
+
+/* ---------- 6. Three-Pod Keep-Alive Health Checkup ---------- */
+#recognition-settings .sc-health-pods {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .5rem;
+  margin-block-end: .625rem;
+}
+
+#recognition-settings .sc-health-pod {
+  border-radius: .9375rem;
+  padding: .5625rem .4375rem;
+  border: 1px solid var(--t2-mint-edge);
+  background: var(--t2-mint-soft);
+  text-align: center;
+}
+
+#recognition-settings .sc-health-pod.is-warn {
+  background: var(--t2-butter-soft);
+  border-color: var(--t2-butter-edge);
+}
+
+#recognition-settings .sc-health-pod small {
+  display: block;
+  font-size: .65625rem;
+  font-weight: 600;
+  color: var(--t2-ink-2);
+  margin-block-end: .1875rem;
+}
+
+#recognition-settings .sc-health-pod strong {
+  display: block;
+  font-size: .71875rem;
+  font-weight: 700;
+  color: var(--t2-mint-ink);
+}
+
+#recognition-settings .sc-health-pod.is-warn strong {
+  color: var(--t2-butter-ink);
+}
+
+#recognition-settings .sc-privacy-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+}
+
+#recognition-settings .sc-privacy-note {
+  display: flex;
+  align-items: center;
+  gap: .375rem;
+  font-size: .65625rem;
+  color: var(--t2-muted);
+  line-height: 1.35;
+  flex: 1;
+  min-inline-size: 0;
+}
+
+#recognition-settings .sc-privacy-note svg {
+  inline-size: .8125rem;
+  block-size: .8125rem;
+  flex: none;
+}
+
+#recognition-settings .sc-help-link {
+  flex: none;
+  min-block-size: 2.25rem;
+  padding: 0 .25rem;
+  border: 0;
+  background: transparent;
+  color: var(--t2-accent-strong);
+  font-size: .6875rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* ---------- 7. Live Rehearsal Top Overlay (✦ 实景演练) ---------- */
+.sc-rehearsal-scrim {
+  position: fixed;
+  inset: 0;
+  background: var(--t2-scrim);
+  z-index: 940;
+}
+
+.sc-rehearsal-slot {
+  position: fixed;
+  inset-block-start: calc(var(--home-status-inset, 0px) + .625rem);
+  inset-inline: 0;
+  z-index: 950;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 .875rem;
+  pointer-events: none;
+}
+
+.sc-rehearsal-slot > * {
+  pointer-events: auto;
+}
+
+.sc-rehearsal-stage-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  min-block-size: 2.375rem;
+  padding: .4375rem .75rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-surface);
+  border: 1px solid var(--t2-accent-border);
+  box-shadow: var(--t2-shadow-modal);
+  color: var(--t2-ink);
+  font-size: .78125rem;
+  font-weight: 700;
+}
+
+.sc-pulse-ring {
+  inline-size: .875rem;
+  block-size: .875rem;
+  border-radius: 50%;
+  background: var(--t2-peach-bg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sc-pulse-ring::after {
+  content: "";
+  inline-size: .4375rem;
+  block-size: .4375rem;
+  border-radius: 50%;
+  background: var(--t2-accent);
+}
+
+.sc-pulse-app {
+  display: inline-flex;
+  align-items: center;
+  block-size: 1.375rem;
+  padding: 0 .5rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-mint-soft);
+  color: var(--t2-mint-ink);
+  font-size: .65625rem;
+  font-weight: 700;
+}
+
+.sc-rehearsal-tag {
+  margin-block-start: .4375rem;
+  display: inline-flex;
+  align-items: center;
+  block-size: 1.375rem;
+  padding: 0 .625rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-glass);
+  border: 1px solid var(--t2-glass-border);
+  box-shadow: var(--t2-shadow-pill);
+  color: var(--t2-ink-2);
+  font-size: .65625rem;
+  font-weight: 600;
+}
+
+.sc-rehearsal-island-wrap {
+  inline-size: 100%;
+  max-inline-size: 23.5rem;
+}
+
+@media (max-width: 345px) {
+  #recognition-settings .sc-header {
+    grid-template-columns: 2rem minmax(0, 1fr) auto;
+    gap: .2rem;
+  }
+  #recognition-settings #recognition-settings-title {
+    font-size: .875rem;
+  }
+  #recognition-settings .sc-header-pill-face {
+    block-size: 1.625rem;
+    padding: 0 .5rem;
+    font-size: .6875rem;
+  }
+  #recognition-settings .sc-hero-card,
+  #recognition-settings .sc-white-card {
+    padding: .75rem;
+  }
+  #recognition-settings .sc-bento-pair,
+  #recognition-settings .sc-mode-grid {
+    gap: .4375rem;
+  }
+  #recognition-settings .sc-app-grid {
+    gap: .375rem;
+  }
+  #recognition-settings .sc-seg-opt {
+    padding: 0 .4375rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sc-float-capsule,
+  .sc-expanded-island,
+  .sc-rehearsal-stage-pill {
+    transition: transform .16s cubic-bezier(.2, .8, .2, 1);
+  }
+  .sc-float-capsule:active,
+  #recognition-settings .sc-app-tile:active,
+  #recognition-settings .sc-mode-tile:active,
+  .sc-a-sticker-tile:active,
+  .sc-a-strip-btn:active {
+    transform: scale(.97);
+  }
+}
+
+@media (min-width: 22.5rem) {
+  #settings #profile-recognition-entry {
+    gap: .5rem;
+  }
+  #settings #profile-recognition-entry > span:nth-child(2) {
+    white-space: nowrap;
+  }
+}
+
+#sc-showcase-stage .sc-float-capsule {
+  flex-wrap: nowrap;
+  gap: clamp(5px, .45rem, 8px);
+  min-block-size: clamp(38px, 2.5rem, 44px);
+  padding: 4px 8px 4px 5px;
+}
+
+#sc-showcase-stage .sc-fc-icon {
+  inline-size: clamp(24px, 1.65rem, 30px);
+  block-size: clamp(24px, 1.65rem, 30px);
+}
+
+#sc-showcase-stage .sc-fc-merchant {
+  font-size: clamp(12px, .78125rem, 15px);
+  min-inline-size: 2.5em;
+}
+
+#sc-showcase-stage .sc-fc-amt {
+  font-size: clamp(13px, .84375rem, 16px);
+}
+
+#sc-showcase-stage .sc-fc-cat {
+  block-size: clamp(22px, 1.45rem, 27px);
+  padding: 0 clamp(7px, .52rem, 10px);
+  font-size: clamp(11px, .6875rem, 13px);
+}
+
+#sc-showcase-stage .sc-a-top {
+  padding: .6875rem .75rem .6875rem;
+  gap: .5625rem;
+}
+
+#sc-showcase-stage .sc-a-bottom {
+  padding: .625rem .6875rem .4375rem;
+  gap: .5rem;
+}
+
+@media (max-width: 355px) {
+  .sc-a-strip-label small,
+  .sc-a-reimb-prefix {
+    display: none;
+  }
+  .sc-a-top {
+    padding: .625rem .6875rem;
+    gap: .5rem;
+  }
+  .sc-a-bottom {
+    padding: .5625rem .5625rem .4375rem;
+  }
+}

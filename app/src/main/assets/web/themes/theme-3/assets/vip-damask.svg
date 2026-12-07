@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 170">
+  <defs>
+    <g id="stem">
+      <path d="M24 104C55 89 67 65 64 37c-2-14-8-24-11-37 17 14 24 31 17 56-4 20-15 38-33 48Z"/>
+      <path d="M58 73C40 65 33 52 35 41c1-10 6-16 10-19-2 19 5 27 13 31 3 2 5 12 0 20Z"/>
+      <path d="M47 89C24 91 12 83 7 69c15 9 23 9 38 3l9-4Z"/>
+      <path d="M70 62C90 56 102 42 104 29c-11 6-21 6-32 3 2 10 1 22-2 30Z"/>
+      <path d="M61 83c19 7 39-1 47-17-17 4-26 2-34-3Z"/>
+      <path fill="none" stroke="currentColor" stroke-width="2.4" d="M35 105C54 104 99 99 116 78c13-17 10-35 0-44-6-5-14-4-15 3"/>
+    </g>
+    <g id="ornament">
+      <use href="#stem" x="-6" y="0"/>
+      <use href="#stem" transform="translate(103 218) rotate(180)"/>
+    </g>
+  </defs>
+  <g fill="#94a3b8" color="#94a3b8" opacity=".11">
+    <use href="#ornament" transform="translate(74 -20) rotate(-22 50 105)"/>
+    <use href="#ornament" transform="translate(154 29) rotate(18 50 105)"/>
+    <use href="#stem" transform="translate(233 -27) scale(-.76 .76)"/>
+  </g>
+</svg>

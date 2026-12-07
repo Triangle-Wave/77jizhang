@@ -1,6 +1,8 @@
 package net.ankio.ledger.data
 
+import net.ankio.ledger.core.Direction
 import net.ankio.ledger.core.Money
+import net.ankio.ledger.core.RecordState
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -108,10 +110,13 @@ data class AccountSnapshot(
             current: LedgerAccount,
             recordedAt: Long,
             uid: String = UUID.randomUUID().toString(),
+            batchUid: String? = null,
+            noteOverride: String? = null,
         ): AccountSnapshot {
             previous.validate()
             current.validate()
             require(previous.uid == current.uid) { "账户标识不一致" }
+            val desc = (noteOverride?.trim()?.takeIf { it.isNotEmpty() } ?: current.description).take(80)
             return AccountSnapshot(
                 uid = uid,
                 accountUid = current.uid,
@@ -120,9 +125,9 @@ data class AccountSnapshot(
                 accountType = current.type,
                 previousCents = previous.amountCents,
                 amountCents = current.amountCents,
-                description = current.description,
+                description = desc,
                 eventType = EVENT_UPDATED,
-                batchUid = null,
+                batchUid = batchUid,
                 recordedAt = recordedAt,
             ).also { it.validate() }
         }
@@ -208,6 +213,17 @@ data class AccountCheckupSummary(
     val beforeNetCents: Long,
     val afterNetCents: Long,
     val deltas: List<AccountCheckupDelta>,
+)
+
+data class CheckupReconciliation(
+    val prevAtMs: Long,
+    val currentAtMs: Long,
+    val daysSpan: Int,
+    val incomeCents: Long,
+    val expenseCents: Long,
+    val ledgerSurplusCents: Long,
+    val actualNetDeltaCents: Long,
+    val unexplainedGapCents: Long,
 )
 
 class AccountBalanceConflictException(
@@ -573,6 +589,70 @@ object AssetHistoryCalculator {
             changedCount = changedCount,
             beforeNetCents = beforeNet,
             afterNetCents = afterNet,
+        )
+    }
+
+    fun computeReconciliation(
+        prevAtMs: Long,
+        currentAtMs: Long,
+        beforeNetCents: Long,
+        afterNetCents: Long,
+        incomeCents: Long,
+        expenseCents: Long,
+    ): CheckupReconciliation {
+        val ledgerSurplusCents = incomeCents - expenseCents
+        val actualNetDeltaCents = afterNetCents - beforeNetCents
+        val unexplainedGapCents = actualNetDeltaCents - ledgerSurplusCents
+        val daysSpan = maxOf(1, ((currentAtMs - prevAtMs) / 86_400_000L).toInt())
+        return CheckupReconciliation(
+            prevAtMs = prevAtMs,
+            currentAtMs = currentAtMs,
+            daysSpan = daysSpan,
+            incomeCents = incomeCents,
+            expenseCents = expenseCents,
+            ledgerSurplusCents = ledgerSurplusCents,
+            actualNetDeltaCents = actualNetDeltaCents,
+            unexplainedGapCents = unexplainedGapCents,
+        )
+    }
+
+    fun reconcileRecords(
+        prevAtMs: Long,
+        currentAtMs: Long,
+        beforeNetCents: Long,
+        afterNetCents: Long,
+        records: List<LedgerRecord>,
+    ): CheckupReconciliation? {
+        if (currentAtMs <= prevAtMs) return null
+        var incomeCents = 0L
+        var expenseCents = 0L
+        for (record in records) {
+            if (record.state != RecordState.POSTED) continue
+            val amount = record.bill.amountCents ?: continue
+            if (amount <= 0L) continue
+            val at = record.bill.occurredAt
+            if (at <= prevAtMs || at > currentAtMs) continue
+            when (record.bill.direction) {
+                Direction.INCOME -> {
+                    if (record.reimburseOffsetBatchUid.isNullOrBlank()) {
+                        incomeCents += amount
+                    }
+                }
+                Direction.EXPENSE -> {
+                    if (record.reimburseStatus != "REIMBURSED") {
+                        expenseCents += amount
+                    }
+                }
+                null -> Unit
+            }
+        }
+        return computeReconciliation(
+            prevAtMs = prevAtMs,
+            currentAtMs = currentAtMs,
+            beforeNetCents = beforeNetCents,
+            afterNetCents = afterNetCents,
+            incomeCents = incomeCents,
+            expenseCents = expenseCents,
         )
     }
 }

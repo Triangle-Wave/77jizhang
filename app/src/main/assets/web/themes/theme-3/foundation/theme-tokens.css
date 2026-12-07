@@ -1,0 +1,370 @@
+/* theme-tokens.css: Authoritative Sunlit Shallow-Ocean & Hand-Blown Sea-Glass ("浅海琉璃 · 浅海浮光琉璃风") token layer for Theme 3.
+   Loaded right after foundation/polish-base.css in themes/theme-3/manifest.js.
+   Android 11 WebView compatible: avoids modern color-mix(), @layer, CSS nesting, or @property. */
+
+[data-ledger-theme="theme-3"] {
+  /* ---------- 1. Sunlit Shallow-Ocean Canvas & Frosted Sea-Glass Surfaces ---------- */
+  --t3-canvas-base: #eef8fa;
+  --t3-home-canvas: #eef8fa;
+  --t3-canvas-flat: #f2fafc;
+  --t3-glow-aqua: #c4f0f7;
+  --t3-glow-pearl: #e2eeff;
+  --t3-canvas-wash: linear-gradient(165deg, #e3f6fa 0%, #f1fafc 46%, #edf7fa 100%);
+  --t3-canvas:
+    radial-gradient(ellipse 92% 24rem at 96% 0%, var(--t3-glow-pearl), transparent 54%),
+    radial-gradient(ellipse 88% 22rem at 4% 0%, var(--t3-glow-aqua), transparent 52%),
+    var(--t3-canvas-wash);
+
+  --t3-surface: #ffffff;
+  --t3-surface-soft: #f8fdfe;
+  --t3-surface-hero: linear-gradient(135deg, #e4f8fb 0%, #f2fcfe 56%, #ffffff 100%);
+  --t3-well: #e6f4f7;
+  --t3-well-soft: #f0f9fb;
+  --t3-well-hover: #d8ecf1;
+  --t3-well-active: #c5e2e9;
+  --t3-track: #dceef2;
+  --t3-grabber: #bddce3;
+  --t3-glass: rgba(255, 255, 255, .88);
+  --t3-glass-border: rgba(255, 255, 255, .96);
+  --t3-specular: inset 0 1px 0 rgba(255, 255, 255, .98);
+  --t3-scrim: rgba(16, 44, 52, .38);
+  --t3-scrim-strong: rgba(16, 44, 52, .50);
+
+  --t3-wallpaper-stage:
+    radial-gradient(10rem 7.5rem at 16% 16%, rgba(125, 232, 242, .38), transparent 70%),
+    radial-gradient(11rem 8rem at 86% 84%, rgba(216, 208, 255, .32), transparent 70%),
+    linear-gradient(145deg, #dcf4f8 0%, #edf9fb 52%, #e4f2fa 100%);
+  --t3-heatmap-zero: #22b89a;
+  --t3-heatmap-mid: #7ddde8;
+  --t3-heatmap-high: #1593a8;
+  --t3-heatmap-empty: #d9edf1;
+
+  /* ---------- 2. Deep Ocean Slate Ink & Sea-Glass Hairlines ---------- */
+  --t3-ink: #132e35;
+  --t3-ink-2: #385963;
+  --t3-muted: #668792;
+  --t3-faint: #92b0ba;
+  --t3-line: rgba(19, 46, 53, .08);
+  --t3-line-strong: rgba(19, 46, 53, .14);
+
+  /* ---------- 3. Glowing Sea-Glass Aqua Jelly Brand & CTA ---------- */
+  --t3-accent: #1593a8;
+  --t3-accent-strong: #0e7490;
+  --t3-accent-deep: #155e75;
+  --t3-accent-soft: #dff7fa;
+  --t3-accent-soft-2: #ccf1f6;
+  --t3-accent-border: rgba(38, 174, 192, .32);
+  --t3-cta: linear-gradient(180deg, #5ce0dc 0%, #26aec0 54%, #168ca3 100%);
+  --t3-cta-press: linear-gradient(180deg, #48ceca 0%, #1e99ab 54%, #11768b 100%);
+  --t3-cta-shadow: 0 8px 18px -6px rgba(22, 140, 163, .38), inset 0 1.5px 1px rgba(255, 255, 255, .72);
+  --t3-cta-shadow-sm: 0 4px 11px -3px rgba(22, 140, 163, .34), inset 0 1.5px 1px rgba(255, 255, 255, .70);
+  --t3-focus-ring: 0 0 0 3px rgba(22, 140, 163, .18);
+
+  /* ---------- 4. Five-Color Iridescent Sea-Glass Semantic Palette ---------- */
+  --t3-aqua-bg: #dff7fa;
+  --t3-aqua-tint: #f0fcfe;
+  --t3-aqua-ink: #0e7490;
+  --t3-aqua-edge: rgba(46, 183, 196, .34);
+
+  --t3-mint-bg: #dcf7ec;
+  --t3-mint-soft: #eefcf6;
+  --t3-mint-ink: #157f64;
+  --t3-mint-edge: rgba(52, 199, 160, .34);
+  --t3-mint-cta: linear-gradient(135deg, #42cfa6 0%, #1b9676 100%);
+  --t3-mint-shadow: 0 6px 14px -5px rgba(27, 150, 118, .34), inset 0 1px 0 rgba(255, 255, 255, .36);
+
+  --t3-lagoon-bg: #e1f1fe;
+  --t3-lagoon-soft: #f0f8ff;
+  --t3-lagoon-ink: #1d5f94;
+  --t3-lagoon-edge: rgba(88, 166, 232, .34);
+
+  --t3-pearl-gold-bg: #fff3d6;
+  --t3-pearl-gold-soft: #fffaf0;
+  --t3-pearl-gold-ink: #9c6214;
+  --t3-pearl-gold-edge: rgba(235, 186, 86, .40);
+  --t3-pearl-gold-fill: #eab338;
+  --t3-pearl-gold-cta: linear-gradient(120deg, #ffde85 0%, #f0b23a 100%);
+
+  --t3-nacre-bg: #eee9ff;
+  --t3-nacre-ink: #5a45a6;
+  --t3-nacre-edge: rgba(162, 138, 228, .36);
+
+  /* ---------- 5. Coral-Shell Danger Semantic ---------- */
+  --t3-danger: #e04f5f;
+  --t3-danger-press: #c43c4c;
+  --t3-danger-soft: #ffe8ec;
+  --t3-danger-ink: #be3747;
+  --t3-danger-shadow: 0 8px 18px -6px rgba(224, 79, 95, .36), inset 0 1px 0 rgba(255, 255, 255, .32);
+
+  /* ---------- 6. Luminous Sea-Glass Elevation, Pebble Radii & Typography ---------- */
+  --t3-shadow-card: 0 8px 24px -9px rgba(14, 116, 144, .14), 0 1px 3px rgba(14, 116, 144, .05);
+  --t3-shadow-soft: 0 4px 12px -4px rgba(14, 116, 144, .11);
+  --t3-shadow-pill: 0 4px 12px -4px rgba(14, 116, 144, .15), inset 0 1px 1px rgba(255, 255, 255, .96);
+  --t3-shadow-modal: 0 18px 42px -12px rgba(14, 78, 96, .24), 0 2px 8px rgba(14, 78, 96, .06);
+  --t3-shadow-inset: inset 0 1px 2px rgba(14, 116, 144, .06);
+  --t3-shadow-key: 0 2px 0 #bfe0e8, inset 0 1px 0 #ffffff;
+  --t3-drop-ticket: drop-shadow(0 12px 24px rgba(14, 116, 144, .12));
+
+  --t3-r-xs: 10px;
+  --t3-r-sm: 12px;
+  --t3-r-md: 16px;
+  --t3-r-lg: 20px;
+  --t3-r-card: 22px;
+  --t3-r-sheet: 28px;
+  --t3-r-pill: 999px;
+
+  --t3-font-sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, -apple-system, sans-serif;
+
+  /* ---------- 7. Extended Component Variable Mapping (--t2-* -> --t3-*) ---------- */
+  --t2-canvas-base: var(--t3-canvas-base);
+  --t2-home-canvas: var(--t3-home-canvas);
+  --t2-canvas-flat: var(--t3-canvas-flat);
+  --t2-canvas-glow-peach: var(--t3-glow-aqua);
+  --t2-canvas-glow-cream: var(--t3-glow-pearl);
+  --t2-canvas-wash: var(--t3-canvas-wash);
+  --t2-canvas: var(--t3-canvas);
+
+  --t2-coastal-canvas:
+    radial-gradient(ellipse 92% 24rem at 90% 0%, #e3eef7, transparent 54%),
+    radial-gradient(ellipse 88% 22rem at 8% 0%, #eff4f8, transparent 52%),
+    linear-gradient(180deg, #fafbfd 0%, #f4f7fa 100%);
+  --t2-coastal-card: linear-gradient(128deg, #ecf2f7 0%, #f7f9fb 50%, #ffffff 100%);
+  --t2-coastal-stage: linear-gradient(155deg, #d9e5ef 0%, #eaeff4 100%);
+  --t2-coastal-pill-bg: #dfecf6;
+  --t2-coastal-pill-ink: #2d6590;
+  --t2-coastal-sec-bg: #eef2f6;
+  --t2-coastal-sec-ink: #485460;
+  --t2-coastal-muted: #66727c;
+  --t2-coastal-tag: #788b9c;
+  --t2-coastal-bead-1: #597894;
+  --t2-coastal-bead-2: #c5d5e2;
+  --t2-coastal-bead-3: #2f3337;
+  --t2-coastal-bead-4: #eef2f5;
+
+  --t2-grabber: var(--t3-grabber);
+  --t2-wallpaper-stage: var(--t3-wallpaper-stage);
+  --t2-heatmap-mint: var(--t3-heatmap-zero);
+  --t2-heatmap-peach: var(--t3-heatmap-mid);
+  --t2-heatmap-coral: var(--t3-heatmap-high);
+  --t2-heatmap-empty: var(--t3-heatmap-empty);
+
+  --t2-surface: var(--t3-surface);
+  --t2-surface-soft: var(--t3-surface-soft);
+  --t2-surface-peach: var(--t3-surface-hero);
+  --t2-well: var(--t3-well);
+  --t2-well-soft: var(--t3-well-soft);
+  --t2-well-hover: var(--t3-well-hover);
+  --t2-well-active: var(--t3-well-active);
+  --t2-track: var(--t3-track);
+  --t2-glass: var(--t3-glass);
+  --t2-glass-border: var(--t3-glass-border);
+  --t2-scrim: var(--t3-scrim);
+  --t2-scrim-strong: var(--t3-scrim-strong);
+
+  --t2-ink: var(--t3-ink);
+  --t2-ink-2: var(--t3-ink-2);
+  --t2-muted: var(--t3-muted);
+  --t2-faint: var(--t3-faint);
+  --t2-line: var(--t3-line);
+  --t2-line-strong: var(--t3-line-strong);
+
+  --t2-accent: var(--t3-accent);
+  --t2-accent-strong: var(--t3-accent-strong);
+  --t2-accent-deep: var(--t3-accent-deep);
+  --t2-accent-soft: var(--t3-accent-soft);
+  --t2-accent-soft-2: var(--t3-accent-soft-2);
+  --t2-accent-border: var(--t3-accent-border);
+  --t2-cta: var(--t3-cta);
+  --t2-cta-press: var(--t3-cta-press);
+  --t2-cta-shadow: var(--t3-cta-shadow);
+  --t2-cta-shadow-sm: var(--t3-cta-shadow-sm);
+  --t2-focus-ring: var(--t3-focus-ring);
+
+  --t2-peach-bg: var(--t3-aqua-bg);
+  --t2-peach-tint: var(--t3-aqua-tint);
+  --t2-peach-ink: var(--t3-aqua-ink);
+  --t2-peach-edge: var(--t3-aqua-edge);
+
+  --t2-mint-bg: var(--t3-mint-bg);
+  --t2-mint-soft: var(--t3-mint-soft);
+  --t2-mint-ink: var(--t3-mint-ink);
+  --t2-mint-edge: var(--t3-mint-edge);
+  --t2-mint-cta: var(--t3-mint-cta);
+  --t2-mint-shadow: var(--t3-mint-shadow);
+
+  --t2-sky-bg: var(--t3-lagoon-bg);
+  --t2-sky-soft: var(--t3-lagoon-soft);
+  --t2-sky-ink: var(--t3-lagoon-ink);
+  --t2-sky-edge: var(--t3-lagoon-edge);
+
+  --t2-butter-bg: var(--t3-pearl-gold-bg);
+  --t2-butter-soft: var(--t3-pearl-gold-soft);
+  --t2-butter-ink: var(--t3-pearl-gold-ink);
+  --t2-butter-edge: var(--t3-pearl-gold-edge);
+  --t2-butter-fill: var(--t3-pearl-gold-fill);
+  --t2-butter-cta: var(--t3-pearl-gold-cta);
+
+  --t2-lavender-bg: var(--t3-nacre-bg);
+  --t2-lavender-ink: var(--t3-nacre-ink);
+  --t2-lavender-edge: var(--t3-nacre-edge);
+
+  --t2-danger: var(--t3-danger);
+  --t2-danger-press: var(--t3-danger-press);
+  --t2-danger-soft: var(--t3-danger-soft);
+  --t2-danger-ink: var(--t3-danger-ink);
+  --t2-danger-shadow: var(--t3-danger-shadow);
+
+  --t2-shadow-card: var(--t3-shadow-card);
+  --t2-shadow-soft: var(--t3-shadow-soft);
+  --t2-shadow-pill: var(--t3-shadow-pill);
+  --t2-shadow-modal: var(--t3-shadow-modal);
+  --t2-shadow-inset: var(--t3-shadow-inset);
+  --t2-drop-ticket: var(--t3-drop-ticket);
+
+  --t2-r-sm: var(--t3-r-sm);
+  --t2-r-md: var(--t3-r-md);
+  --t2-r-lg: var(--t3-r-lg);
+  --t2-r-card: var(--t3-r-card);
+  --t2-r-sheet: var(--t3-r-sheet);
+  --t2-r-pill: var(--t3-r-pill);
+  --t2-font-sans: var(--t3-font-sans);
+
+  /* ---------- 8. Base --hm-* Overrides for Theme 3 ---------- */
+  --hm-brand: var(--t3-accent);
+  --hm-brand-strong: var(--t3-accent-strong);
+  --hm-brand-deep: var(--t3-accent-deep);
+  --hm-brand-soft: var(--t3-accent-soft);
+  --hm-brand-tint: #effbfe;
+  --hm-brand-grad: var(--t3-cta);
+  --hm-brand-grad-press: var(--t3-cta-press);
+
+  --hm-ink: var(--t3-ink);
+  --hm-ink-2: var(--t3-ink-2);
+  --hm-muted: var(--t3-muted);
+  --hm-faint: var(--t3-faint);
+
+  --hm-page: var(--t3-canvas-base);
+  --hm-surface: var(--t3-surface);
+  --hm-surface-2: var(--t3-well);
+  --hm-surface-3: var(--t3-track);
+  --hm-line: var(--t3-line);
+  --hm-line-strong: var(--t3-line-strong);
+
+  --hm-danger: var(--t3-danger);
+  --hm-danger-soft: var(--t3-danger-soft);
+  --hm-danger-ink: var(--t3-danger-ink);
+  --hm-warning: var(--t3-pearl-gold-ink);
+  --hm-warning-soft: var(--t3-pearl-gold-bg);
+  --hm-info: var(--t3-aqua-ink);
+  --hm-info-soft: var(--t3-aqua-bg);
+
+  --hm-e1: var(--t3-shadow-soft);
+  --hm-e2: var(--t3-shadow-card);
+  --hm-e3: var(--t3-shadow-modal);
+  --hm-glow: var(--t3-cta-shadow);
+  --hm-glow-danger: var(--t3-danger-shadow);
+  --hm-focus: var(--t3-focus-ring);
+
+  --hm-r-sm: var(--t3-r-sm);
+  --hm-r-md: var(--t3-r-md);
+  --hm-r-lg: var(--t3-r-lg);
+  --hm-r-xl: var(--t3-r-card);
+  --hm-r-sheet: var(--t3-r-sheet);
+  --hm-r-pill: var(--t3-r-pill);
+}
+
+html[data-ledger-theme="theme-3"],
+html[data-ledger-theme="theme-3"] body {
+  background: var(--t3-canvas-base);
+  color: var(--t3-ink);
+  font-family: var(--t3-font-sans);
+}
+
+html[data-ledger-theme="theme-3"] .tab-window {
+  background: var(--t3-canvas);
+}
+
+html[data-ledger-theme="theme-3"] .switch,
+html[data-ledger-theme="theme-3"] .switch.off {
+  background: var(--t3-track);
+  box-shadow: inset 0 1px 2px rgba(19, 46, 53, .08);
+}
+
+html[data-ledger-theme="theme-3"] .switch[aria-checked="true"] {
+  background: var(--t3-cta);
+  border-color: transparent;
+  box-shadow: none;
+}
+
+html[data-ledger-theme="theme-3"] button:focus-visible,
+html[data-ledger-theme="theme-3"] [role="button"]:focus-visible,
+html[data-ledger-theme="theme-3"] [tabindex]:focus-visible {
+  outline: 2px solid var(--t3-accent);
+  outline-offset: 2px;
+}
+
+html[data-ledger-theme="theme-3"] [tabindex="-1"]:focus,
+html[data-ledger-theme="theme-3"] [tabindex="-1"]:focus-visible {
+  outline: none;
+}
+
+/* ---------- 9. Four Iridescent Sea-Glass Moods (data-t3-finish) ---------- */
+/* Mood 2: 幻彩贝母 (Iridescent Mother-of-Pearl) */
+html[data-ledger-theme="theme-3"][data-t3-finish="pearl"],
+html[data-ledger-theme="theme-3"][data-t3-finish="graphite"] {
+  --t3-glow-aqua: #dcd9ff;
+  --t3-glow-pearl: #d7f2fa;
+  --t3-canvas-wash: linear-gradient(165deg, #ecebff 0%, #f3f8fc 48%, #edf5fb 100%);
+  --t3-surface-hero: linear-gradient(135deg, #eceaff 0%, #f5f9fe 56%, #ffffff 100%);
+  --t3-accent: #5e63b6;
+  --t3-accent-strong: #4a4f9e;
+  --t3-accent-deep: #393d82;
+  --t3-accent-soft: #ecebff;
+  --t3-accent-soft-2: #dfe0ff;
+  --t3-accent-border: rgba(94, 99, 182, .28);
+  --t3-cta: linear-gradient(180deg, #8e94e8 0%, #656bc4 54%, #5056ab 100%);
+  --t3-cta-press: linear-gradient(180deg, #7c82d8 0%, #565cb3 54%, #424899 100%);
+  --t3-cta-shadow: 0 8px 18px -6px rgba(80, 86, 171, .36), inset 0 1.5px 1px rgba(255, 255, 255, .68);
+  --t3-cta-shadow-sm: 0 4px 11px -3px rgba(80, 86, 171, .32), inset 0 1.5px 1px rgba(255, 255, 255, .66);
+  --t3-focus-ring: 0 0 0 3px rgba(94, 99, 182, .18);
+}
+
+/* Mood 3: 薄荷浅滩 (Seafoam Mint Lagoon) */
+html[data-ledger-theme="theme-3"][data-t3-finish="kelp"],
+html[data-ledger-theme="theme-3"][data-t3-finish="glacier"] {
+  --t3-glow-aqua: #c7f5e4;
+  --t3-glow-pearl: #daf4fa;
+  --t3-canvas-wash: linear-gradient(165deg, #e2f8ef 0%, #f1fbf8 50%, #ebf7f6 100%);
+  --t3-surface-hero: linear-gradient(135deg, #e2f9f0 0%, #f2fcf9 56%, #ffffff 100%);
+  --t3-accent: #14967f;
+  --t3-accent-strong: #0f7a67;
+  --t3-accent-deep: #115e50;
+  --t3-accent-soft: #dcf7ee;
+  --t3-accent-soft-2: #c8f2e4;
+  --t3-accent-border: rgba(20, 150, 127, .28);
+  --t3-cta: linear-gradient(180deg, #56dfc2 0%, #20ad93 54%, #148e78 100%);
+  --t3-cta-press: linear-gradient(180deg, #44ceb1 0%, #199981 54%, #0f7865 100%);
+  --t3-cta-shadow: 0 8px 18px -6px rgba(20, 142, 120, .36), inset 0 1.5px 1px rgba(255, 255, 255, .68);
+  --t3-cta-shadow-sm: 0 4px 11px -3px rgba(20, 142, 120, .32), inset 0 1.5px 1px rgba(255, 255, 255, .66);
+  --t3-focus-ring: 0 0 0 3px rgba(20, 150, 127, .18);
+}
+
+/* Mood 4: 珊瑚晚汐 (Sunset Coral-Shell) */
+html[data-ledger-theme="theme-3"][data-t3-finish="coral"],
+html[data-ledger-theme="theme-3"][data-t3-finish="signal"] {
+  --t3-glow-aqua: #ffdce5;
+  --t3-glow-pearl: #d7f3f8;
+  --t3-canvas-wash: linear-gradient(165deg, #fdf0f3 0%, #f4fbfd 52%, #edf7fa 100%);
+  --t3-surface-hero: linear-gradient(135deg, #fff0f4 0%, #f5fcfe 56%, #ffffff 100%);
+  --t3-accent: #d95b72;
+  --t3-accent-strong: #be465c;
+  --t3-accent-deep: #9e3549;
+  --t3-accent-soft: #ffe8ee;
+  --t3-accent-soft-2: #ffd8e2;
+  --t3-accent-border: rgba(217, 91, 114, .28);
+  --t3-cta: linear-gradient(180deg, #ff9cad 0%, #e66880 54%, #cf5068 100%);
+  --t3-cta-press: linear-gradient(180deg, #f2889a 0%, #d4566e 54%, #ba3f57 100%);
+  --t3-cta-shadow: 0 8px 18px -6px rgba(207, 80, 104, .36), inset 0 1.5px 1px rgba(255, 255, 255, .68);
+  --t3-cta-shadow-sm: 0 4px 11px -3px rgba(207, 80, 104, .32), inset 0 1.5px 1px rgba(255, 255, 255, .66);
+  --t3-focus-ring: 0 0 0 3px rgba(217, 91, 114, .18);
+}

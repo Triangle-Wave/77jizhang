@@ -1,4 +1,4 @@
-/* Theme 2 custom form pickers: warm-paper centered modals replacing native WebView select/date/time/month popups. */
+/* Theme 2 custom form pickers: marshmallow centered modals replacing native WebView select/date/time/month popups. */
 
 /* ---------- Closed-state field triggers & hidden native proxies ---------- */
 html[data-ledger-theme="theme-2"] .t2-picker-native {
@@ -22,9 +22,9 @@ html[data-ledger-theme="theme-2"] :is(.wish-date, .wish-account):focus-within {
 }
 
 html[data-ledger-theme="theme-2"] :is(.wish-date, .wish-account):has(.t2-picker-trigger:focus-visible) {
-  outline: 2px solid #b94d33;
+  outline: 2px solid var(--t2-accent);
   outline-offset: -2px;
-  border-radius: var(--hm-r-sm);
+  border-radius: var(--t2-r-sm);
 }
 
 /* Overlay trigger covering existing summary rows (.wish-date, .wish-account) */
@@ -54,7 +54,7 @@ html[data-ledger-theme="theme-2"] :is(.wish-date, .wish-account):has(.t2-picker-
 .t2-picker-trigger.is-overlay[aria-invalid="true"] {
   opacity: 1;
   background: transparent;
-  outline: 2px solid #ad354d;
+  outline: 2px solid var(--t2-danger);
   outline-offset: -2px;
 }
 
@@ -84,7 +84,7 @@ html[data-ledger-theme="theme-2"] :is(.wish-date, .wish-account):has(.t2-picker-
   flex: none;
   inline-size: .78rem;
   block-size: .78rem;
-  color: #968778;
+  color: var(--t2-faint);
   transform: rotate(90deg);
 }
 
@@ -93,34 +93,34 @@ html[data-ledger-theme="theme-2"] .wish-installment-fields .t2-picker-trigger.is
   inline-size: 100%;
   min-block-size: 2.75rem;
   padding: .34rem .62rem .34rem .68rem;
-  border: 1px solid #e5ddd2;
-  border-radius: 12px;
-  background: #faf6ef;
-  color: var(--wish-ink, #171210);
+  border: 1px solid var(--t2-line);
+  border-radius: var(--t2-r-md);
+  background: var(--t2-well);
+  color: var(--wish-ink, var(--t2-ink));
   font-size: .96rem;
   font-weight: 560;
   transition: background-color 140ms ease, border-color 140ms ease, transform 120ms ease;
 }
 
 html[data-ledger-theme="theme-2"] .wish-installment-fields .t2-picker-trigger.is-installment:active:not(:disabled) {
-  background: #f3eadc;
-  border-color: #d6c5b0;
+  background: var(--t2-well-hover);
+  border-color: var(--t2-line-strong);
 }
 
 html[data-ledger-theme="theme-2"] .wish-installment-fields .t2-picker-trigger.is-installment:disabled {
   opacity: .46;
-  background: #f5f2ec;
-  color: #8c8278;
+  background: var(--t2-well);
+  color: var(--t2-muted);
   cursor: default;
 }
 
 html[data-ledger-theme="theme-2"] .wish-installment-fields .t2-picker-trigger.is-installment:focus-visible {
-  outline: 2px solid #b94d33;
+  outline: 2px solid var(--t2-accent);
   outline-offset: 1px;
 }
 
 html[data-ledger-theme="theme-2"] .wish-installment-fields .t2-picker-trigger[aria-invalid="true"] {
-  outline: 2px solid #ad354d;
+  outline: 2px solid var(--t2-danger);
   outline-offset: 0;
 }
 
@@ -142,16 +142,17 @@ html[data-ledger-theme="theme-2"] .account-bank-choice .t2-picker-trigger.is-ban
 
 html[data-ledger-theme="theme-2"] .account-fx-currency-wrap .t2-picker-trigger.is-fx {
   justify-content: space-between;
-  gap: .24rem;
+  gap: .28rem;
   inline-size: auto;
-  min-block-size: 2.2rem;
-  padding: .2rem .52rem .2rem .58rem;
-  border: 1px solid #e1d0bb;
-  border-radius: 10px;
-  background: #fffdf9;
-  color: #3a271b;
-  font-size: .82rem;
-  font-weight: 720;
+  min-block-size: 2.5rem;
+  padding: .24rem .64rem .24rem .74rem;
+  border: 1px solid var(--t2-line);
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-surface);
+  box-shadow: var(--t2-shadow-soft);
+  color: var(--t2-ink);
+  font-size: .84rem;
+  font-weight: 740;
   white-space: nowrap;
 }
 
@@ -169,7 +170,7 @@ html[data-ledger-theme="theme-2"] .wish-flow-field .t2-picker-trigger.is-flow {
   min-block-size: 2.7rem;
   padding: .22em .1em .22em .35em;
   border: 0;
-  border-radius: var(--hm-r-sm);
+  border-radius: var(--t2-r-sm);
   background: transparent;
   font-size: max(15px, .96em);
   font-weight: 560;
@@ -190,7 +191,7 @@ html[data-ledger-theme="theme-2"] .wish-end-target .t2-picker-trigger.is-end-tar
   min-block-size: 2.75rem;
   padding: 0 .1rem 0 .28rem;
   border: 0;
-  border-radius: var(--hm-r-pill);
+  border-radius: var(--t2-r-pill);
   background: transparent;
   color: inherit;
   font-size: inherit;
@@ -210,34 +211,34 @@ html[data-ledger-theme="theme-2"] .t2-picker-trigger.is-box {
   inline-size: 100%;
   min-block-size: 48px;
   padding: 0 14px;
-  border: 1px solid #e4d8c8;
-  border-radius: var(--hm-r-md);
-  background: #faf6ef;
-  color: #2c1a13;
+  border: 1px solid var(--t2-line);
+  border-radius: var(--t2-r-md);
+  background: var(--t2-well);
+  color: var(--t2-ink);
   font-size: 15px;
   font-weight: 550;
 }
 
 html[data-ledger-theme="theme-2"] .t2-picker-trigger.is-box:active:not(:disabled) {
-  background: #f3eadc;
+  background: var(--t2-well-hover);
 }
 
-/* ---------- Shared Warm-Paper Modal Card (#theme-two-picker & #sheet transaction-time) ---------- */
+/* ---------- Shared Marshmallow Modal Card (#theme-two-picker & #sheet transaction-time) ---------- */
 #theme-two-picker,
 #sheet[open]:has(> #sheet-content > .t2-datetime-sheet) {
-  --t2p-paper: #fcf8ef;
-  --t2p-card: #fffdf9;
-  --t2p-well: #f4ece0;
-  --t2p-well-line: #eadfce;
-  --t2p-ink: #2c1a13;
-  --t2p-muted: #695849;
-  --t2p-faint: #9a8877;
-  --t2p-line: #e8dccb;
-  --t2p-accent: #b94d33;
-  --t2p-accent-soft: #fdf2eb;
-  --t2p-accent-border: #dc8668;
-  --t2p-pill-bg: #f8e3d4;
-  --t2p-pill-ink: #963f26;
+  --t2p-paper: var(--t2-surface);
+  --t2p-card: var(--t2-surface);
+  --t2p-well: var(--t2-well);
+  --t2p-well-line: var(--t2-line);
+  --t2p-ink: var(--t2-ink);
+  --t2p-muted: var(--t2-muted);
+  --t2p-faint: var(--t2-faint);
+  --t2p-line: var(--t2-line);
+  --t2p-accent: var(--t2-accent);
+  --t2p-accent-soft: var(--t2-accent-soft);
+  --t2p-accent-border: var(--t2-accent-border);
+  --t2p-pill-bg: var(--t2-accent-soft);
+  --t2p-pill-ink: var(--t2-accent-strong);
   --t2p-wheel-row: 2.5rem;
 }
 
@@ -254,11 +255,11 @@ html[data-ledger-theme="theme-2"] .t2-picker-trigger.is-box:active:not(:disabled
   max-block-size: calc(100dvh - 1.5rem);
   padding: 0;
   border: 0;
-  border-radius: var(--hm-r-sheet);
+  border-radius: var(--t2-r-sheet);
   overflow: hidden;
   background: var(--t2p-paper);
   color: var(--t2p-ink);
-  box-shadow: 0 .85rem 2.25rem -.65rem rgb(70 38 19 / .32);
+  box-shadow: var(--t2-shadow-modal);
   overscroll-behavior: contain;
   backface-visibility: hidden;
 }
@@ -286,7 +287,7 @@ html[data-ledger-theme="theme-2"] .t2-picker-trigger.is-box:active:not(:disabled
 
 #theme-two-picker::backdrop,
 #sheet:has(> #sheet-content > .t2-datetime-sheet)::backdrop {
-  background: rgb(49 35 26 / .38);
+  background: var(--t2-scrim);
   backdrop-filter: none;
   overflow: hidden;
   overscroll-behavior: contain;
@@ -352,16 +353,16 @@ html[data-ledger-theme="theme-2"] .t2-picker-trigger.is-box:active:not(:disabled
   flex: none;
   display: grid;
   place-items: center;
-  inline-size: 1.8rem;
-  block-size: 1.8rem;
+  inline-size: 1.85rem;
+  block-size: 1.85rem;
   min-inline-size: 0;
   min-block-size: 0;
   margin: 0;
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: #f0e8d8;
-  color: #6f5542;
+  background: var(--t2-well);
+  color: var(--t2-ink-2);
   font-size: 1.2rem;
   line-height: 1;
   font-weight: 400;
@@ -378,7 +379,7 @@ html[data-ledger-theme="theme-2"] .t2-picker-trigger.is-box:active:not(:disabled
 
 .t2-picker-close:active:not(:disabled),
 #sheet:has(> #sheet-content > .t2-datetime-sheet) .sheet-heading > .sheet-close:active:not(:disabled) {
-  background: #e4d8c3;
+  background: var(--t2-well-hover);
   filter: none;
 }
 
@@ -391,7 +392,7 @@ html[data-ledger-theme="theme-2"] .t2-picker-trigger.is-box:active:not(:disabled
   overscroll-behavior: contain;
   scroll-padding-block: .35rem 1.125rem;
   scrollbar-width: thin;
-  scrollbar-color: #d8c9b6 transparent;
+  scrollbar-color: var(--t2-line-strong) transparent;
   padding: .2rem 1.125rem 1.125rem;
   border-block-start: 1px solid transparent;
   transition: border-color 140ms ease;
@@ -399,7 +400,7 @@ html[data-ledger-theme="theme-2"] .t2-picker-trigger.is-box:active:not(:disabled
 }
 
 .t2-picker-body.is-scrolled {
-  border-block-start-color: #eadfce;
+  border-block-start-color: var(--t2-line);
 }
 
 /* ---------- 1. Single-Choice Option List ---------- */
@@ -420,16 +421,16 @@ html[data-ledger-theme="theme-2"] .t2-picker-trigger.is-box:active:not(:disabled
   margin: 0;
   padding: .72rem .88rem;
   border: 1px solid var(--t2p-line);
-  border-radius: var(--hm-r-lg);
+  border-radius: var(--t2-r-lg);
   background: var(--t2p-card);
   color: var(--t2p-ink);
-  box-shadow: 0 .18rem .5rem -.32rem rgb(82 50 31 / .14);
+  box-shadow: var(--t2-shadow-soft);
   text-align: start;
 }
 
 .t2-choice-row:active:not(:disabled) {
-  background: #f6ede0;
-  border-color: #d8c6b0;
+  background: var(--t2-accent-soft);
+  border-color: var(--t2-accent-border);
   filter: none;
 }
 
@@ -446,14 +447,14 @@ html[data-ledger-theme="theme-2"] .t2-picker-trigger.is-box:active:not(:disabled
 .t2-choice-row.is-selected {
   border-color: var(--t2p-accent-border);
   background: var(--t2p-accent-soft);
-  box-shadow: inset 0 0 0 .5px var(--t2p-accent-border), 0 .2rem .55rem -.34rem rgb(82 50 31 / .16);
+  box-shadow: inset 0 0 0 .5px var(--t2p-accent-border), var(--t2-shadow-soft);
 }
 
 .t2-choice-bar {
   inline-size: .25rem;
   block-size: 1.18rem;
-  border-radius: var(--hm-r-pill);
-  background: #dccbbf;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-line-strong);
   transition: background-color 140ms ease;
 }
 
@@ -466,18 +467,18 @@ html[data-ledger-theme="theme-2"] .t2-picker-trigger.is-box:active:not(:disabled
   place-items: center;
   inline-size: 2rem;
   block-size: 2rem;
-  border-radius: 10px;
+  border-radius: 50%;
   overflow: hidden;
 }
 
 .t2-choice-icon:has(.account-bank-logo, .fa-credit-card) {
-  --account-symbol-ink: #b84f3b;
+  --account-symbol-ink: var(--t2-accent);
   inline-size: 2.25rem;
   block-size: 2.25rem;
-  border: 1px solid #f0dad0;
-  border-radius: 12px;
-  background: #fcf0ea;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / .8);
+  border: 0;
+  border-radius: 50%;
+  background: var(--t2-peach-bg);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .85);
 }
 
 .t2-choice-icon .account-bank-logo,
@@ -526,9 +527,9 @@ html[data-ledger-theme="theme-2"] .t2-picker-trigger.is-box:active:not(:disabled
 
 .t2-choice-badge {
   padding: .2rem .5rem;
-  border-radius: var(--hm-r-pill);
-  background: #f8ebe0;
-  color: #8f3b24;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-accent-soft);
+  color: var(--t2-accent-strong);
   font-size: .8rem;
   font-weight: 680;
   line-height: 1.2;
@@ -540,7 +541,7 @@ html[data-ledger-theme="theme-2"] .t2-picker-trigger.is-box:active:not(:disabled
   place-items: center;
   inline-size: 1.34rem;
   block-size: 1.34rem;
-  border: 1.5px solid #cfc1af;
+  border: 1.5px solid var(--t2-line-strong);
   border-radius: 50%;
   background: transparent;
   color: transparent;
@@ -596,7 +597,7 @@ html[data-ledger-theme="theme-2"] .t2-picker-trigger.is-box:active:not(:disabled
 
 .t2-grid-current {
   padding: .14rem .52rem;
-  border-radius: var(--hm-r-pill);
+  border-radius: var(--t2-r-pill);
   background: var(--t2p-pill-bg);
   color: var(--t2p-pill-ink);
   font-size: .75rem;
@@ -623,10 +624,10 @@ html[data-ledger-theme="theme-2"] .t2-picker-trigger.is-box:active:not(:disabled
   margin: 0;
   padding: .28rem .16rem;
   border: 1px solid var(--t2p-line);
-  border-radius: 13px;
+  border-radius: var(--t2-r-md);
   background: var(--t2p-card);
   color: var(--t2p-ink);
-  box-shadow: 0 .12rem .34rem -.24rem rgb(82 50 31 / .12);
+  box-shadow: var(--t2-shadow-soft);
 }
 
 .t2-grid-cell b {
@@ -643,23 +644,23 @@ html[data-ledger-theme="theme-2"] .t2-picker-trigger.is-box:active:not(:disabled
 }
 
 .t2-grid-cell:active:not(:disabled) {
-  background: #f5ebe0;
-  border-color: #d8c6b0;
+  background: var(--t2-accent-soft);
+  border-color: var(--t2-accent-border);
   filter: none;
 }
 
 .t2-grid-cell.is-selected {
-  border-color: var(--t2p-accent);
-  background: var(--t2p-accent);
+  border-color: transparent;
+  background: var(--t2-cta);
   color: #fff;
-  box-shadow: 0 .36rem .72rem -.34rem rgb(185 77 51 / .55);
+  box-shadow: var(--t2-cta-shadow-sm);
 }
 
 .t2-grid-cell.is-selected small {
-  color: rgb(255 255 255 / .88);
+  color: rgba(255, 255, 255, .9);
 }
 
-/* ---------- 3. Warm-Paper Chinese Calendar & Month Picker ---------- */
+/* ---------- 3. Cream-Peach Chinese Calendar & Month Picker ---------- */
 .t2-calendar-picker {
   display: grid;
   gap: .68rem;
@@ -673,8 +674,8 @@ html[data-ledger-theme="theme-2"] .t2-picker-trigger.is-box:active:not(:disabled
   flex-wrap: wrap;
   gap: .36rem .45rem;
   padding: .32rem .42rem;
-  border: 1px solid var(--t2p-well-line);
-  border-radius: 1.35rem;
+  border: 0;
+  border-radius: var(--t2-r-pill);
   background: var(--t2p-well);
 }
 
@@ -692,11 +693,11 @@ html[data-ledger-theme="theme-2"] .t2-picker-trigger.is-box:active:not(:disabled
   block-size: 1.95rem;
   margin: 0;
   padding: 0;
-  border: 1px solid #e6dac8;
+  border: 0;
   border-radius: 50%;
   background: var(--t2p-card);
   color: var(--t2p-ink);
-  box-shadow: 0 1px 2px rgb(70 38 19 / .06);
+  box-shadow: var(--t2-shadow-soft);
 }
 
 .t2-cal-nav::before {
@@ -706,7 +707,7 @@ html[data-ledger-theme="theme-2"] .t2-picker-trigger.is-box:active:not(:disabled
 }
 
 .t2-cal-nav:active:not(:disabled) {
-  background: #f5ebe0;
+  background: var(--t2-accent-soft);
   filter: none;
 }
 
@@ -733,7 +734,7 @@ html[data-ledger-theme="theme-2"] .t2-picker-trigger.is-box:active:not(:disabled
   margin: 0;
   padding: .18rem .52rem;
   border: 0;
-  border-radius: var(--hm-r-pill);
+  border-radius: var(--t2-r-pill);
   background: transparent;
   color: var(--t2p-ink);
   font-size: .96rem;
@@ -742,7 +743,7 @@ html[data-ledger-theme="theme-2"] .t2-picker-trigger.is-box:active:not(:disabled
 }
 
 .t2-cal-title-btn:active:not(:disabled) {
-  background: #ebe0cf;
+  background: var(--t2-well-hover);
   filter: none;
 }
 
@@ -764,7 +765,7 @@ html[data-ledger-theme="theme-2"] .t2-picker-trigger.is-box:active:not(:disabled
   margin: 0;
   padding: .26rem .68rem;
   border: 0;
-  border-radius: var(--hm-r-pill);
+  border-radius: var(--t2-r-pill);
   background: var(--t2p-pill-bg);
   color: var(--t2p-pill-ink);
   font-size: .77rem;
@@ -779,7 +780,7 @@ html[data-ledger-theme="theme-2"] .t2-picker-trigger.is-box:active:not(:disabled
 }
 
 .t2-cal-jump:active:not(:disabled) {
-  background: #f1d2bc;
+  background: var(--t2-accent-soft-2);
   filter: none;
 }
 
@@ -806,7 +807,7 @@ html[data-ledger-theme="theme-2"] .t2-picker-trigger.is-box:active:not(:disabled
 }
 
 .t2-cal-weekdays span.is-weekend {
-  color: #9e6750;
+  color: var(--t2-accent);
 }
 
 .t2-cal-days {
@@ -826,12 +827,11 @@ html[data-ledger-theme="theme-2"] .t2-picker-trigger.is-box:active:not(:disabled
   min-block-size: 2.58rem;
   margin: 0;
   padding: .18rem .1rem;
-  border: 1px solid transparent;
-  border-radius: 13px;
+  border: 1px solid var(--t2-line);
+  border-radius: var(--t2-r-sm);
   background: var(--t2p-card);
-  border-color: #efe5d6;
   color: var(--t2p-ink);
-  box-shadow: 0 1px 2px rgb(82 50 31 / .05);
+  box-shadow: 0 1px 2px rgba(145, 102, 82, .05);
 }
 
 .t2-cal-day b {
@@ -851,7 +851,7 @@ html[data-ledger-theme="theme-2"] .t2-picker-trigger.is-box:active:not(:disabled
   background: transparent;
   border-color: transparent;
   box-shadow: none;
-  color: #b0a090;
+  color: var(--t2-faint);
 }
 
 .t2-cal-day.is-outside b {
@@ -863,21 +863,21 @@ html[data-ledger-theme="theme-2"] .t2-picker-trigger.is-box:active:not(:disabled
 }
 
 .t2-cal-day:active:not(:disabled) {
-  background: #f5ebe0;
-  border-color: #d8c6b0;
+  background: var(--t2-accent-soft);
+  border-color: var(--t2-accent-border);
   filter: none;
 }
 
 .t2-cal-day.is-today:not(.is-selected) {
-  border-color: #dfc3ae;
-  background: #fdf6ee;
+  border-color: var(--t2-accent-border);
+  background: var(--t2-accent-soft);
 }
 
 .t2-cal-day.is-selected {
-  border-color: var(--t2p-accent);
-  background: var(--t2p-accent);
+  border-color: transparent;
+  background: var(--t2-cta);
   color: #fff;
-  box-shadow: 0 .36rem .72rem -.34rem rgb(185 77 51 / .55);
+  box-shadow: var(--t2-cta-shadow-sm);
 }
 
 .t2-cal-day.is-selected b {
@@ -885,14 +885,139 @@ html[data-ledger-theme="theme-2"] .t2-picker-trigger.is-box:active:not(:disabled
 }
 
 .t2-cal-day.is-selected small {
-  color: rgb(255 255 255 / .9);
+  color: rgba(255, 255, 255, .92);
 }
 
-/* Month / Year grid sub-view inside Calendar & Month Picker */
+/* Month / Year grid sub-view inside Calendar & Featherlight Form Month Almanac */
+#theme-two-picker[open][data-picker-kind="month"] {
+  inset: auto 0 0 0;
+  margin: auto auto 0;
+  inline-size: min(100%, 27.5rem);
+  border-radius: var(--t2-r-sheet) var(--t2-r-sheet) 0 0;
+  background:
+    radial-gradient(ellipse 86% 6.5rem at 92% 0%, var(--t2-canvas-glow-peach), transparent 70%),
+    radial-gradient(ellipse 80% 6rem at 8% 0%, var(--t2-canvas-glow-cream), transparent 68%),
+    var(--t2-surface);
+}
+
+#theme-two-picker[open][data-picker-kind="month"] .t2-picker-head {
+  padding: 1.25rem 1.08rem .5rem 1.12rem;
+}
+
+#theme-two-picker[open][data-picker-kind="month"] .t2-picker-head::before {
+  content: "";
+  position: absolute;
+  inset-block-start: .52rem;
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  inline-size: 2.25rem;
+  block-size: .25rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-grabber);
+}
+
+#theme-two-picker[open][data-picker-kind="month"] #t2-picker-title {
+  font-size: 1.08rem;
+  font-weight: 780;
+}
+
+#theme-two-picker[open][data-picker-kind="month"] .t2-picker-body {
+  padding: 0 0 calc(1rem + env(safe-area-inset-bottom, 0px));
+}
+
+.t2-month-almanac {
+  display: flex;
+  flex-direction: column;
+  font-variant-numeric: tabular-nums;
+}
+
+.t2-ma-subbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .4rem;
+  padding: .15rem 1.08rem .72rem;
+  border-block-end: 1px solid var(--t2-line);
+}
+
+.t2-ma-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+}
+
+.t2-ma-step {
+  display: grid;
+  place-items: center;
+  inline-size: 1.62rem;
+  block-size: 1.62rem;
+  min-inline-size: 0;
+  min-block-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--t2-glass-border);
+  border-radius: 50%;
+  background: var(--t2-glass);
+  color: var(--t2-ink-2);
+  font-size: .95rem;
+  font-weight: 740;
+  line-height: 1;
+  box-shadow: var(--t2-shadow-soft);
+}
+
+.t2-ma-step:disabled {
+  opacity: .38;
+  box-shadow: none;
+}
+
+.t2-ma-year {
+  padding-inline: .28rem;
+  color: var(--t2-ink);
+  font-size: .98rem;
+  font-weight: 800;
+}
+
+.t2-ma-presets {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .3rem;
+}
+
+.t2-ma-chip {
+  min-inline-size: 0;
+  block-size: 1.56rem;
+  min-block-size: 1.56rem;
+  margin: 0;
+  padding: 0 .6rem;
+  border: 1px solid var(--t2-line);
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-glass);
+  color: var(--t2-ink-2);
+  font-size: .69rem;
+  font-weight: 680;
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow: none;
+}
+
+.t2-ma-chip.is-active {
+  border-color: var(--t2-peach-edge);
+  background: var(--t2-peach-bg);
+  color: var(--t2-accent-strong);
+  font-weight: 740;
+}
+
 .t2-ym-cells {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: .48rem;
+  gap: .42rem;
+}
+
+.t2-ym-cells.is-almanac-form {
+  padding: .68rem 1.08rem .42rem;
+  background: var(--t2-surface);
 }
 
 .t2-ym-cell {
@@ -900,48 +1025,86 @@ html[data-ledger-theme="theme-2"] .t2-picker-trigger.is-box:active:not(:disabled
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: .1rem;
+  gap: .12rem;
   min-inline-size: 0;
-  min-block-size: 3.05rem;
+  min-block-size: 2.95rem;
   margin: 0;
-  padding: .32rem .2rem;
-  border: 1px solid var(--t2p-line);
-  border-radius: 15px;
-  background: var(--t2p-card);
+  padding: .3rem .2rem;
+  border: 0;
+  border-radius: var(--t2-r-md);
+  background: transparent;
   color: var(--t2p-ink);
-  box-shadow: 0 .14rem .4rem -.28rem rgb(82 50 31 / .12);
+  box-shadow: none;
+}
+
+.t2-ym-cell:active:not(:disabled):not(.is-selected) {
+  background: var(--t2-accent-soft);
+}
+
+.t2-ym-cell:disabled {
+  opacity: .35;
 }
 
 .t2-ym-cell b {
-  font-size: .94rem;
-  font-weight: 660;
+  font-size: .9rem;
+  font-weight: 720;
   line-height: 1.15;
 }
 
 .t2-ym-cell small {
   color: var(--t2p-accent);
-  font-size: .64rem;
-  font-weight: 620;
+  font-size: .6rem;
+  font-weight: 680;
   line-height: 1;
 }
 
 .t2-ym-cell.is-current:not(.is-selected) {
-  border-color: #dfc3ae;
-  background: #fdf6ee;
+  background: var(--t2-accent-soft);
+  color: var(--t2-accent-strong);
 }
 
 .t2-ym-cell.is-selected {
-  border-color: var(--t2p-accent);
-  background: var(--t2p-accent);
+  background: var(--t2-cta);
   color: #fff;
-  box-shadow: 0 .38rem .75rem -.35rem rgb(185 77 51 / .55);
+  box-shadow: var(--t2-cta-shadow-sm);
+}
+
+.t2-ym-cell.is-selected b {
+  font-weight: 800;
 }
 
 .t2-ym-cell.is-selected small {
-  color: rgb(255 255 255 / .88);
+  color: rgba(255, 255, 255, .92);
 }
 
-/* ---------- 4. Warm-Paper 24-Hour Time Picker & Date-Time Picker ---------- */
+.t2-ma-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  margin-inline: 1.08rem;
+  padding-block-start: .58rem;
+  border-block-start: 1px solid var(--t2-line);
+  font-size: .7rem;
+}
+
+.t2-ma-foot-meta {
+  color: var(--t2-muted);
+  font-weight: 560;
+}
+
+.t2-ma-foot-meta b {
+  color: var(--t2-ink-2);
+  font-weight: 720;
+}
+
+.t2-ma-foot-hint {
+  color: var(--t2-accent-strong);
+  font-weight: 720;
+  white-space: nowrap;
+}
+
+/* ---------- 4. 24-Hour Time Picker & Date-Time Picker ---------- */
 .t2-time-picker,
 .t2-datetime-picker,
 .t2-datetime-sheet {
@@ -956,9 +1119,9 @@ html[data-ledger-theme="theme-2"] .t2-picker-trigger.is-box:active:not(:disabled
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: .3rem;
   padding: .26rem;
-  border: 1px solid var(--t2p-well-line);
-  border-radius: var(--hm-r-pill);
-  background: var(--t2p-well);
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-track);
 }
 
 .t2-dt-tab {
@@ -969,8 +1132,8 @@ html[data-ledger-theme="theme-2"] .t2-picker-trigger.is-box:active:not(:disabled
   min-block-size: 2.2rem;
   margin: 0;
   padding: .28rem .55rem;
-  border: 1px solid transparent;
-  border-radius: var(--hm-r-pill);
+  border: 0;
+  border-radius: var(--t2-r-pill);
   background: transparent;
   color: var(--t2p-muted);
   font-size: .86rem;
@@ -978,11 +1141,10 @@ html[data-ledger-theme="theme-2"] .t2-picker-trigger.is-box:active:not(:disabled
 }
 
 .t2-dt-tab[aria-selected="true"] {
-  border-color: #e6dac8;
   background: var(--t2p-card);
   color: var(--t2p-accent);
   font-weight: 720;
-  box-shadow: 0 .14rem .36rem -.2rem rgb(70 38 19 / .16);
+  box-shadow: var(--t2-shadow-soft);
 }
 
 /* Hero Time Readout & Presets */
@@ -993,8 +1155,8 @@ html[data-ledger-theme="theme-2"] .t2-picker-trigger.is-box:active:not(:disabled
   flex-wrap: wrap;
   gap: .45rem .6rem;
   padding: .56rem .8rem;
-  border: 1px solid var(--t2p-well-line);
-  border-radius: 18px;
+  border: 0;
+  border-radius: var(--t2-r-lg);
   background: var(--t2p-well);
 }
 
@@ -1006,7 +1168,7 @@ html[data-ledger-theme="theme-2"] .t2-picker-trigger.is-box:active:not(:disabled
 
 .t2-time-period {
   padding: .16rem .48rem;
-  border-radius: var(--hm-r-pill);
+  border-radius: var(--t2-r-pill);
   background: var(--t2p-pill-bg);
   color: var(--t2p-pill-ink);
   font-size: .75rem;
@@ -1043,7 +1205,7 @@ html[data-ledger-theme="theme-2"] .t2-picker-trigger.is-box:active:not(:disabled
   margin: 0;
   padding: .24rem .3rem;
   border: 1px solid var(--t2p-line);
-  border-radius: var(--hm-r-pill);
+  border-radius: var(--t2-r-pill);
   background: var(--t2p-card);
   color: var(--t2p-muted);
   font-size: .82rem;
@@ -1080,10 +1242,10 @@ html[data-ledger-theme="theme-2"] .t2-picker-trigger.is-box:active:not(:disabled
 .t2-wheel-stage {
   position: relative;
   border: 1px solid var(--t2p-line);
-  border-radius: 18px;
+  border-radius: var(--t2-r-lg);
   background: var(--t2p-card);
   overflow: hidden;
-  box-shadow: inset 0 1px 2px rgb(70 38 19 / .04);
+  box-shadow: inset 0 1px 2px rgba(145, 102, 82, .05);
 }
 
 .t2-wheel-stage::before,
@@ -1098,12 +1260,12 @@ html[data-ledger-theme="theme-2"] .t2-picker-trigger.is-box:active:not(:disabled
 
 .t2-wheel-stage::before {
   inset-block-start: 0;
-  background: linear-gradient(180deg, #fffdf9 8%, rgb(255 253 249 / 0));
+  background: linear-gradient(180deg, #ffffff 8%, rgba(255, 255, 255, 0));
 }
 
 .t2-wheel-stage::after {
   inset-block-end: 0;
-  background: linear-gradient(0deg, #fffdf9 8%, rgb(255 253 249 / 0));
+  background: linear-gradient(0deg, #ffffff 8%, rgba(255, 255, 255, 0));
 }
 
 .t2-wheel-lens {
@@ -1112,7 +1274,7 @@ html[data-ledger-theme="theme-2"] .t2-picker-trigger.is-box:active:not(:disabled
   inset-block-start: calc(50% - var(--t2p-wheel-row) / 2);
   block-size: var(--t2p-wheel-row);
   border: 1px solid var(--t2p-accent-border);
-  border-radius: 12px;
+  border-radius: var(--t2-r-sm);
   background: var(--t2p-accent-soft);
   pointer-events: none;
   z-index: 0;
@@ -1144,9 +1306,9 @@ html[data-ledger-theme="theme-2"] .t2-picker-trigger.is-box:active:not(:disabled
   margin: 0;
   padding: 0;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--t2-r-sm);
   background: transparent;
-  color: #8b7968;
+  color: var(--t2-muted);
   font-size: .98rem;
   font-weight: 580;
   scroll-snap-align: center;
@@ -1178,12 +1340,12 @@ html[data-ledger-theme="theme-2"] .t2-picker-trigger.is-box:active:not(:disabled
 
 .t2-picker-actions > button {
   margin: 0;
-  min-block-size: 2.75rem;
+  min-block-size: 2.85rem;
   padding: .42rem .65rem;
   border: 0;
-  border-radius: var(--hm-r-pill);
-  background: #f0e8d8;
-  color: #302018;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-well);
+  color: var(--t2-ink-2);
   font-size: 1rem;
   font-weight: 700;
   line-height: 1.25;
@@ -1192,9 +1354,9 @@ html[data-ledger-theme="theme-2"] .t2-picker-trigger.is-box:active:not(:disabled
 }
 
 .t2-picker-actions > .t2-btn-primary {
-  background: var(--t2p-accent);
+  background: var(--t2-cta);
   color: #fff;
-  box-shadow: 0 .45rem .8rem -.38rem rgb(185 77 51 / .58);
+  box-shadow: var(--t2-cta-shadow-sm);
 }
 
 .t2-picker-actions > button:active:not(:disabled) {

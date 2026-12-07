@@ -1,0 +1,235 @@
+/* theme-tokens.css: Authoritative Cream-Peach Soft Kawaii ("奶油蜜桃软糖风") token layer for Theme 2.
+   Loaded right after foundation/polish-base.css in themes/theme-2/manifest.js.
+   All Theme 2 pages, sheets, pickers, and JS-injected theme-2 styles must consume --t2-* (or mapped --hm-*) tokens.
+   Android 11 WebView compatible: avoids modern color mixing, @layer, CSS nesting, or @property. */
+
+[data-ledger-theme="theme-2"], #first-use {
+  /* ---------- 1. Canvas & Surfaces ---------- */
+  --t2-canvas-base: #fffbf7;
+  --t2-home-canvas: #eff3f7;
+  --t2-canvas-flat: #fffbf6;
+  --t2-canvas-glow-peach: #ffe7e6;
+  --t2-canvas-glow-cream: #fff3de;
+  --t2-canvas-wash: linear-gradient(155deg, #fff8ec 0%, #fffcf9 46%, #fff5f2 100%);
+  --t2-canvas:
+    radial-gradient(ellipse 92% 24rem at 100% 0%, var(--t2-canvas-glow-peach), transparent 52%),
+    radial-gradient(ellipse 88% 22rem at 0% 0%, var(--t2-canvas-glow-cream), transparent 50%),
+    var(--t2-canvas-wash);
+
+  /* Coastal Neutral Palette (for Classic Theme Lookbook & Preview Stage) */
+  --t2-coastal-canvas:
+    radial-gradient(ellipse 92% 24rem at 90% 0%, #e3eef7, transparent 54%),
+    radial-gradient(ellipse 88% 22rem at 8% 0%, #eff4f8, transparent 52%),
+    linear-gradient(180deg, #fafbfd 0%, #f4f7fa 100%);
+  --t2-coastal-card: linear-gradient(128deg, #ecf2f7 0%, #f7f9fb 50%, #ffffff 100%);
+  --t2-coastal-stage: linear-gradient(155deg, #d9e5ef 0%, #eaeff4 100%);
+  --t2-coastal-pill-bg: #dfecf6;
+  --t2-coastal-pill-ink: #2d6590;
+  --t2-coastal-sec-bg: #eef2f6;
+  --t2-coastal-sec-ink: #485460;
+  --t2-coastal-muted: #66727c;
+  --t2-coastal-tag: #788b9c;
+  --t2-coastal-bead-1: #597894;
+  --t2-coastal-bead-2: #c5d5e2;
+  --t2-coastal-bead-3: #2f3337;
+  --t2-coastal-bead-4: #eef2f5;
+  --t2-grabber: #e5ddd7;
+  --t2-wallpaper-stage:
+    radial-gradient(10rem 7.5rem at 15% 15%, rgba(255, 200, 184, .44), transparent 70%),
+    radial-gradient(11rem 8rem at 88% 85%, rgba(196, 222, 255, .42), transparent 70%),
+    linear-gradient(145deg, #fbf0ec 0%, #f5efea 52%, #edf2f8 100%);
+  --t2-heatmap-mint: #55c996;
+  --t2-heatmap-peach: #ffc2b4;
+  --t2-heatmap-coral: #fa6552;
+  --t2-heatmap-empty: #ede7e2;
+
+  --t2-surface: #ffffff;
+  --t2-surface-soft: #fffefd;
+  --t2-surface-peach: linear-gradient(125deg, #fff5e6 0%, #fff0ea 60%, #ffeae8 100%);
+  --t2-well: #f7f4f1;
+  --t2-well-soft: #f9f6f3;
+  --t2-well-hover: #efeae5;
+  --t2-well-active: #e8e1db;
+  --t2-track: #f2ece7;
+  --t2-glass: rgba(255, 255, 255, .86);
+  --t2-glass-border: rgba(255, 255, 255, .92);
+  --t2-scrim: rgba(38, 28, 24, .36);
+  --t2-scrim-strong: rgba(38, 28, 24, .46);
+
+  /* ---------- 2. Ink & Dividers ---------- */
+  --t2-ink: #221b18;
+  --t2-ink-2: #5e534d;
+  --t2-muted: #8c8079;
+  --t2-faint: #b5aba5;
+  --t2-line: rgba(50, 35, 28, .07);
+  --t2-line-strong: rgba(50, 35, 28, .12);
+
+  /* ---------- 3. Coral-Peach Brand & Jelly CTA ---------- */
+  --t2-accent: #ea5e44;
+  --t2-accent-strong: #d94f35;
+  --t2-accent-deep: #c4412a;
+  --t2-accent-soft: #fff0ea;
+  --t2-accent-soft-2: #ffe5db;
+  --t2-accent-border: rgba(250, 118, 92, .32);
+  --t2-cta: linear-gradient(110deg, #ffa062 0%, #fa6552 100%);
+  --t2-cta-press: linear-gradient(110deg, #f29152 0%, #eb5442 100%);
+  --t2-cta-shadow: 0 8px 18px -6px rgba(250, 101, 82, .42), inset 0 1px 0 rgba(255, 255, 255, .36);
+  --t2-cta-shadow-sm: 0 5px 12px -4px rgba(250, 101, 82, .38), inset 0 1px 0 rgba(255, 255, 255, .32);
+  --t2-focus-ring: 0 0 0 3px rgba(250, 101, 82, .16);
+
+  /* ---------- 4. Macaron Five-Color Semantic Palette ---------- */
+  --t2-peach-bg: #ffe4de;
+  --t2-peach-tint: #fff6f2;
+  --t2-peach-ink: #c84b36;
+  --t2-peach-edge: rgba(235, 138, 120, .38);
+
+  --t2-mint-bg: #dcf5ea;
+  --t2-mint-soft: #eefbf4;
+  --t2-mint-ink: #237855;
+  --t2-mint-edge: rgba(88, 185, 142, .36);
+  --t2-mint-cta: linear-gradient(110deg, #4cc793 0%, #2b9b6d 100%);
+  --t2-mint-shadow: 0 6px 14px -5px rgba(43, 155, 109, .38), inset 0 1px 0 rgba(255, 255, 255, .3);
+
+  --t2-sky-bg: #e0efff;
+  --t2-sky-soft: #f0f8ff;
+  --t2-sky-ink: #2f69a6;
+  --t2-sky-edge: rgba(114, 169, 232, .38);
+
+  --t2-butter-bg: #fff0c7;
+  --t2-butter-soft: #fff8e4;
+  --t2-butter-ink: #965f14;
+  --t2-butter-edge: rgba(235, 188, 92, .42);
+  --t2-butter-fill: #f2b43c;
+  --t2-butter-cta: linear-gradient(110deg, #ffda7b 0%, #f5b236 100%);
+
+  --t2-lavender-bg: #efe6ff;
+  --t2-lavender-ink: #6c48a3;
+  --t2-lavender-edge: rgba(164, 134, 218, .38);
+
+  /* ---------- 5. Danger Semantic ---------- */
+  --t2-danger: #f25a55;
+  --t2-danger-press: #df4944;
+  --t2-danger-soft: #ffeae9;
+  --t2-danger-ink: #cc3833;
+  --t2-danger-shadow: 0 8px 18px -6px rgba(242, 90, 85, .42), inset 0 1px 0 rgba(255, 255, 255, .3);
+
+  /* ---------- 6. Elevation, Radii & Typography ---------- */
+  --t2-shadow-card: 0 8px 24px -8px rgba(158, 108, 86, .14), 0 1px 3px rgba(158, 108, 86, .05);
+  --t2-shadow-soft: 0 4px 12px -4px rgba(145, 102, 82, .12);
+  --t2-shadow-pill: 0 4px 12px -4px rgba(145, 102, 82, .16), inset 0 1px 1px rgba(255, 255, 255, .92);
+  --t2-shadow-modal: 0 16px 40px -12px rgba(88, 52, 38, .24), 0 2px 8px rgba(88, 52, 38, .06);
+  --t2-shadow-inset: inset 0 1px 2px rgba(158, 108, 86, .06);
+  --t2-drop-ticket: drop-shadow(0 12px 24px rgba(140, 92, 70, .12));
+
+  --t2-r-sm: 12px;
+  --t2-r-md: 16px;
+  --t2-r-lg: 20px;
+  --t2-r-card: 24px;
+  --t2-r-sheet: 28px;
+  --t2-r-pill: 999px;
+
+  --t2-font-sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, -apple-system, sans-serif;
+
+  /* ---------- 7. Base --hm-* Overrides for Theme 2 ---------- */
+  --hm-brand: var(--t2-accent);
+  --hm-brand-strong: var(--t2-accent-strong);
+  --hm-brand-deep: var(--t2-accent-deep);
+  --hm-brand-soft: var(--t2-accent-soft);
+  --hm-brand-tint: #fff8f5;
+  --hm-brand-grad: var(--t2-cta);
+  --hm-brand-grad-press: var(--t2-cta-press);
+
+  --hm-ink: var(--t2-ink);
+  --hm-ink-2: var(--t2-ink-2);
+  --hm-muted: var(--t2-muted);
+  --hm-faint: var(--t2-faint);
+
+  --hm-page: var(--t2-canvas-base);
+  --hm-surface: var(--t2-surface);
+  --hm-surface-2: var(--t2-well);
+  --hm-surface-3: var(--t2-track);
+  --hm-line: var(--t2-line);
+  --hm-line-strong: var(--t2-line-strong);
+
+  --hm-danger: var(--t2-danger);
+  --hm-danger-soft: var(--t2-danger-soft);
+  --hm-danger-ink: var(--t2-danger-ink);
+  --hm-warning: var(--t2-butter-ink);
+  --hm-warning-soft: var(--t2-butter-bg);
+  --hm-info: var(--t2-sky-ink);
+  --hm-info-soft: var(--t2-sky-bg);
+
+  --hm-e1: var(--t2-shadow-soft);
+  --hm-e2: var(--t2-shadow-card);
+  --hm-e3: var(--t2-shadow-modal);
+  --hm-glow: var(--t2-cta-shadow);
+  --hm-glow-danger: var(--t2-danger-shadow);
+  --hm-focus: var(--t2-focus-ring);
+
+  --hm-r-sm: var(--t2-r-sm);
+  --hm-r-md: var(--t2-r-md);
+  --hm-r-lg: var(--t2-r-lg);
+  --hm-r-xl: var(--t2-r-card);
+  --hm-r-sheet: var(--t2-r-sheet);
+  --hm-r-pill: var(--t2-r-pill);
+}
+
+html[data-ledger-theme="theme-2"],
+html[data-ledger-theme="theme-2"] body {
+  background: var(--t2-canvas-base);
+  color: var(--t2-ink);
+  font-family: var(--t2-font-sans);
+}
+
+html[data-ledger-theme="theme-2"] .tab-window {
+  background: var(--t2-canvas);
+}
+
+html[data-ledger-theme="theme-2"] .switch,
+html[data-ledger-theme="theme-2"] .switch.off {
+  background: var(--t2-track);
+  box-shadow: inset 0 1px 2px rgba(50, 35, 28, .08);
+}
+
+html[data-ledger-theme="theme-2"] .switch[aria-checked="true"] {
+  background: var(--t2-cta);
+  border-color: transparent;
+  box-shadow: none;
+}
+
+html[data-ledger-theme="theme-2"] .empty-state:before {
+  background: var(--t2-accent-soft);
+  box-shadow: inset 0 0 0 1px var(--t2-accent-border);
+  color: var(--t2-accent);
+}
+
+html[data-ledger-theme="theme-2"] button:focus-visible,
+html[data-ledger-theme="theme-2"] [role="button"]:focus-visible,
+html[data-ledger-theme="theme-2"] [tabindex]:focus-visible {
+  outline: 2px solid var(--t2-accent);
+  outline-offset: 2px;
+}
+
+html[data-ledger-theme="theme-2"] [tabindex="-1"]:focus,
+html[data-ledger-theme="theme-2"] [tabindex="-1"]:focus-visible {
+  outline: none;
+}
+
+/* ---------- 8. Top Glow Aura Moods (High-Brightness Pastel, #FFFBF7 Base Preserved) ---------- */
+html[data-ledger-theme="theme-2"][data-t2-aura="mint"] {
+  --t2-canvas-glow-peach: #d9f5e8;
+  --t2-canvas-glow-cream: #e6f9f3;
+  --t2-canvas-wash: linear-gradient(155deg, #f3fcf8 0%, #fffcf9 48%, #f1faf6 100%);
+}
+
+html[data-ledger-theme="theme-2"][data-t2-aura="sky"] {
+  --t2-canvas-glow-peach: #dceeff;
+  --t2-canvas-glow-cream: #ebf4ff;
+  --t2-canvas-wash: linear-gradient(155deg, #f3f9ff 0%, #fffdfd 48%, #f1f7ff 100%);
+}
+
+html[data-ledger-theme="theme-2"][data-t2-aura="lavender"] {
+  --t2-canvas-glow-peach: #ebe2ff;
+  --t2-canvas-glow-cream: #fde8f3;
+  --t2-canvas-wash: linear-gradient(155deg, #f8f4ff 0%, #fffcfd 48%, #faf3ff 100%);
+}

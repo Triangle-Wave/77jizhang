@@ -1,0 +1,294 @@
+/* social-posters.css: Theme-2 ("奶油蜜桃软糖风") Shared Social Poster Bottom Drawer (#sheet[data-sheet-variant="t2-book-poster"]).
+   Inherits bottom-docked drawer shell from ledger-books.css ([data-sheet-variant^="t2-book-"]).
+   Strictly consumes --t2-* tokens. Android 11 WebView compatible (no color-mix, @layer, nesting, @property, or :has). */
+
+#sheet[open][data-sheet-variant="t2-book-poster"] {
+  max-block-size: min(90vh, calc(100% - 1.25rem));
+  max-height: min(90vh, calc(100% - 1.25rem));
+  max-block-size: min(90dvh, calc(100% - 1.25rem));
+  max-height: min(90dvh, calc(100% - 1.25rem));
+}
+
+#sheet[data-sheet-variant="t2-book-poster"] .sheet-heading {
+  padding: 1.05rem 1rem .38rem;
+}
+
+#sheet[data-sheet-variant="t2-book-poster"] > #sheet-content {
+  display: flex;
+  flex-direction: column;
+  gap: .56rem;
+  padding: .1rem 1rem max(.95rem, calc(.72rem + env(safe-area-inset-bottom)));
+}
+
+/* ---------- Top Controls Row: Dual Style Switch + Hide Amount Capsule ---------- */
+#sheet[data-sheet-variant="t2-book-poster"] .sp-top-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .45rem;
+}
+
+#sheet[data-sheet-variant="t2-book-poster"] .sp-style-seg {
+  display: inline-grid;
+  grid-template-columns: repeat(2, minmax(0, auto));
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-track);
+}
+
+#sheet[data-sheet-variant="t2-book-poster"] .sp-style-btn {
+  position: relative;
+  height: 26px;
+  min-height: 26px;
+  padding: 0 .68rem;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  background: transparent;
+  color: var(--t2-muted);
+  font-size: .73rem;
+  font-weight: 660;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+#sheet[data-sheet-variant="t2-book-poster"] .sp-style-btn::before {
+  content: "";
+  position: absolute;
+  inset: -.56rem 0;
+  border-radius: var(--t2-r-pill);
+}
+
+#sheet[data-sheet-variant="t2-book-poster"] .sp-style-btn[aria-pressed="true"] {
+  background: var(--t2-surface);
+  color: var(--t2-accent);
+  font-weight: 760;
+  box-shadow: var(--t2-shadow-soft);
+}
+
+#sheet[data-sheet-variant="t2-book-poster"] .sp-privacy-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: .36rem;
+  height: 32px;
+  min-height: 32px;
+  padding: 0 .6rem;
+  border-radius: var(--t2-r-pill);
+  border: 1px solid var(--t2-accent-border);
+  background: var(--t2-accent-soft);
+  color: var(--t2-accent-strong);
+  font-size: .73rem;
+  font-weight: 720;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+#sheet[data-sheet-variant="t2-book-poster"] .sp-privacy-pill::before {
+  content: "";
+  position: absolute;
+  inset: -.38rem -.12rem;
+  border-radius: var(--t2-r-pill);
+}
+
+#sheet[data-sheet-variant="t2-book-poster"] .sp-privacy-pill[aria-checked="true"] {
+  background: var(--t2-mint-bg);
+  border-color: var(--t2-mint-edge);
+  color: var(--t2-mint-ink);
+}
+
+#sheet[data-sheet-variant="t2-book-poster"] .sp-mini-switch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: 26px;
+  height: 15px;
+  padding: 2px;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-well-active);
+  flex: none;
+}
+
+#sheet[data-sheet-variant="t2-book-poster"] .sp-privacy-pill[aria-checked="true"] .sp-mini-switch {
+  background: var(--t2-mint-cta);
+  justify-content: flex-end;
+}
+
+#sheet[data-sheet-variant="t2-book-poster"] .sp-mini-switch i {
+  display: block;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--t2-surface);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .18);
+}
+
+/* ---------- Centered Poster Stage (~70% Drawer Area) ---------- */
+#sheet[data-sheet-variant="t2-book-poster"] .sp-poster-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .42rem;
+  min-block-size: min(58.5vh, 31.2rem);
+  min-block-size: min(58.5dvh, 31.2rem);
+  padding: .46rem .58rem .64rem;
+  border-radius: var(--t2-r-lg);
+  border: 1px solid var(--t2-line);
+  background: radial-gradient(circle at 50% 44%, var(--t2-accent-soft) 0%, var(--t2-well) 100%);
+  touch-action: pan-y;
+}
+
+#sheet[data-sheet-variant="t2-book-poster"] .sp-poster-stage[data-tone="mint"] {
+  background: radial-gradient(circle at 50% 44%, var(--t2-mint-soft) 0%, var(--t2-well) 100%);
+}
+
+#sheet[data-sheet-variant="t2-book-poster"] .sp-poster-canvas {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: min(52vh, 27.6rem);
+  max-height: min(52dvh, 27.6rem);
+  aspect-ratio: 3 / 4;
+  border-radius: var(--t2-r-md);
+  box-shadow: var(--t2-shadow-modal);
+}
+
+/* Discreet Per-Capita Peer Stepper inside Book Stage (above canvas, never overlapping) */
+#sheet[data-sheet-variant="t2-book-poster"] .sp-pax-chip {
+  align-self: flex-end;
+  display: inline-flex;
+  align-items: center;
+  gap: .22rem;
+  height: 24px;
+  padding: 0 .28rem 0 .48rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-glass);
+  border: 1px solid var(--t2-glass-border);
+  box-shadow: var(--t2-shadow-soft);
+  color: var(--t2-ink-2);
+  font-size: .68rem;
+  font-weight: 700;
+  white-space: nowrap;
+  flex: none;
+}
+
+#sheet[data-sheet-variant="t2-book-poster"] .sp-pax-btn {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  min-width: 20px;
+  min-height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--t2-well);
+  color: var(--t2-ink);
+  font-size: .78rem;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+}
+
+#sheet[data-sheet-variant="t2-book-poster"] .sp-pax-btn::before {
+  content: "";
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+}
+
+#sheet[data-sheet-variant="t2-book-poster"] .sp-pax-btn:disabled {
+  opacity: .38;
+  cursor: default;
+}
+
+#sheet[data-sheet-variant="t2-book-poster"] .sp-pax-btn:not(:disabled):active {
+  background: var(--t2-accent-soft);
+  color: var(--t2-accent);
+}
+
+/* ---------- Restrained 42px Dual Bottom Capsules ---------- */
+#sheet[data-sheet-variant="t2-book-poster"] .sp-drawer-actions {
+  flex: none;
+  display: flex;
+  gap: .625rem;
+}
+
+#sheet[data-sheet-variant="t2-book-poster"] .sp-action-btn {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .36rem;
+  height: 42px;
+  min-height: 42px;
+  max-height: 42px;
+  padding: 0 .85rem;
+  border-radius: var(--t2-r-pill);
+  font-size: .84rem;
+  font-weight: 740;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+#sheet[data-sheet-variant="t2-book-poster"] .sp-action-btn.is-secondary {
+  border: 1px solid var(--t2-line);
+  background: var(--t2-well);
+  color: var(--t2-ink-2);
+}
+
+#sheet[data-sheet-variant="t2-book-poster"] .sp-action-btn.is-secondary:active {
+  background: var(--t2-well-hover);
+}
+
+#sheet[data-sheet-variant="t2-book-poster"] .sp-action-btn.is-primary {
+  border: 0;
+  background: var(--t2-cta);
+  box-shadow: var(--t2-cta-shadow-sm);
+  color: var(--t2-surface);
+}
+
+#sheet[data-sheet-variant="t2-book-poster"] .sp-action-btn.is-primary:active {
+  background: var(--t2-cta-press);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #sheet[data-sheet-variant="t2-book-poster"] .sp-action-btn,
+  #sheet[data-sheet-variant="t2-book-poster"] .sp-privacy-pill,
+  #sheet[data-sheet-variant="t2-book-poster"] .sp-style-btn {
+    transition: transform 140ms cubic-bezier(.2, .8, .2, 1);
+  }
+  #sheet[data-sheet-variant="t2-book-poster"] .sp-action-btn:active,
+  #sheet[data-sheet-variant="t2-book-poster"] .sp-privacy-pill:active {
+    transform: scale(.97);
+  }
+}
+
+@media (max-height: 700px) {
+  #sheet[data-sheet-variant="t2-book-poster"] .sp-poster-stage {
+    min-block-size: min(46vh, 22rem);
+    min-block-size: min(46dvh, 22rem);
+    padding: .45rem;
+  }
+  #sheet[data-sheet-variant="t2-book-poster"] .sp-poster-canvas {
+    max-height: min(42vh, 20rem);
+    max-height: min(42dvh, 20rem);
+  }
+}
+
+@media (max-width: 21.5rem) {
+  #sheet[data-sheet-variant="t2-book-poster"] .sp-style-btn {
+    padding: 0 .52rem;
+    font-size: .69rem;
+  }
+  #sheet[data-sheet-variant="t2-book-poster"] .sp-privacy-pill {
+    padding: 0 .48rem;
+    font-size: .69rem;
+  }
+}

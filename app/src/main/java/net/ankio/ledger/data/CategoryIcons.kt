@@ -9,6 +9,7 @@ import android.net.Uri
 import android.util.Base64
 import android.util.Log
 import net.ankio.ledger.core.Direction
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -20,6 +21,7 @@ import kotlin.math.roundToInt
 internal class CategoryIcons(private val context: Context) {
     companion object {
         const val ASSETS = "web/themes/theme-2/assets/category-icons"
+        const val ASSETS_THEME_THREE = "web/themes/theme-3/assets/category-icons"
         const val MAX_PHOTO_TEXT = 220_000
         const val PHOTO_PREFIX = "photo:"
         private const val SIZE = 192
@@ -45,6 +47,7 @@ internal class CategoryIcons(private val context: Context) {
     }
 
     private fun prefs(book: String) = context.getSharedPreferences("category-icons-${checkedBook(book)}", Context.MODE_PRIVATE)
+    private fun orderPrefs(book: String) = context.getSharedPreferences("category-order-${checkedBook(book)}", Context.MODE_PRIVATE)
     private fun billPrefs(book: String) = context.getSharedPreferences("bill-icons-${checkedBook(book)}", Context.MODE_PRIVATE)
     private fun checkedBook(book: String) = book.also { require(bookPattern.matches(it)) { "账本标识无效" } }
     private fun key(category: CustomCategory) = "${category.direction.name.lowercase()}:${category.name}"
@@ -56,7 +59,25 @@ internal class CategoryIcons(private val context: Context) {
     fun state(book: String): JSONObject {
         val choices = JSONObject()
         prefs(book).all.forEach { (key, value) -> choices.put(key, value as String) }
-        return JSONObject().put("book", book).put("choices", choices)
+        val order = JSONObject()
+        val orderStore = orderPrefs(book)
+        Direction.entries.forEach { dir ->
+            val dirKey = dir.name.lowercase()
+            val raw = orderStore.getString(dirKey, null)
+            if (!raw.isNullOrBlank()) {
+                runCatching { JSONArray(raw) }.getOrNull()?.let { order.put(dirKey, it) }
+            }
+        }
+        return JSONObject().put("book", book).put("choices", choices).put("order", order)
+    }
+
+    @Synchronized
+    fun saveOrder(book: String, direction: Direction, orderedNames: List<String>) {
+        val clean = orderedNames.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+        val arr = JSONArray(clean).toString()
+        check(orderPrefs(book).edit().putString(direction.name.lowercase(), arr).commit()) {
+            "分类排序保存失败"
+        }
     }
 
     fun isBundledIcon(id: String) = id in library
@@ -81,8 +102,14 @@ internal class CategoryIcons(private val context: Context) {
             val file = photoFile(book, reference.removePrefix(PHOTO_PREFIX))
             return file.takeIf(File::isFile)?.inputStream()?.use { Drawable.createFromStream(it, file.name) }
         }
-        val path = "$ASSETS/$reference.png"
-        return context.assets.open(path).use { Drawable.createFromStream(it, path) }
+        val themeId = net.ankio.ledger.ui.theme.AppAppearance.current(context).id
+        val assetsDir = when (themeId) {
+            "theme-3" -> ASSETS_THEME_THREE
+            "theme-2", "classic", "theme-0" -> ASSETS
+            else -> "web/themes/$themeId/assets/category-icons"
+        }
+        val path = "$assetsDir/$reference.png"
+        return net.ankio.ledger.ui.theme.ThemePackManager.openThemeStream(context, path).use { Drawable.createFromStream(it, path) }
     }
 
     fun preview(uri: Uri): String {

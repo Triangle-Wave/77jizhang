@@ -11,8 +11,8 @@
   border-radius: 0;
   overflow: hidden;
   overscroll-behavior: contain;
-  background: #f7f2e9;
-  color: #2b2018;
+  background: var(--t2-canvas);
+  color: var(--t2-ink);
   animation: none;
 }
 #detailDialog.system-flow:has(.recognition-guide)::before { content: none; }
@@ -24,9 +24,9 @@
 }
 #detailDialog.system-flow:has(.recognition-guide) #detailContent { block-size: 100%; }
 .recognition-guide {
-  --guide-ink: #2b2018;
-  --guide-muted: #69574a;
-  --guide-accent: #b94d33;
+  --guide-ink: var(--t2-ink);
+  --guide-muted: var(--t2-muted);
+  --guide-accent: var(--t2-accent);
   --guide-edge: 1rem;
   display: flex;
   flex-direction: column;
@@ -83,9 +83,10 @@ body:has(.workspace .mobile-active:is([data-nav-tab], #goal-detail, #screenshot-
 }
 .recognition-guide-card {
   padding-inline: .95rem;
-  border-radius: var(--hm-r-xl);
-  background: var(--hm-surface);
-  box-shadow: 0 .36rem 1.1rem -.42rem #60452730;
+  border: 1px solid var(--t2-glass-border);
+  border-radius: var(--t2-r-card);
+  background: var(--t2-surface);
+  box-shadow: var(--t2-shadow-card);
 }
 .recognition-guide-intro {
   display: grid;
@@ -103,34 +104,34 @@ body:has(.workspace .mobile-active:is([data-nav-tab], #goal-detail, #screenshot-
   min-block-size: 5.6rem;
   padding-block: .83rem;
 }
-.recognition-guide-row + .recognition-guide-row { border-block-start: 1px solid #47312117; }
+.recognition-guide-row + .recognition-guide-row { border-block-start: 1px solid var(--t2-line); }
 .recognition-guide-icon {
   display: grid;
   place-items: center;
   inline-size: clamp(2.65rem, 12.8vw, 3.25rem);
   aspect-ratio: 1;
-  border: 1px solid #624d3420;
+  border: 1px solid rgba(255, 255, 255, .92);
   border-radius: 50%;
   font-size: 1.16rem;
 }
-.recognition-guide-icon.is-purpose { background: #fbedd2; color: #95672d; }
-.recognition-guide-icon.is-access { background: #e8f0ff; color: #4778b8; }
-.recognition-guide-icon.is-background { background: #eeeafa; color: #7b60aa; }
+.recognition-guide-icon.is-purpose { background: var(--t2-butter-bg); color: var(--t2-butter-ink); }
+.recognition-guide-icon.is-access { background: var(--t2-sky-bg); color: var(--t2-sky-ink); }
+.recognition-guide-icon.is-background { background: var(--t2-lavender-bg); color: var(--t2-lavender-ink); }
 .recognition-guide-copy { min-inline-size: 0; overflow-wrap: break-word; }
 .recognition-guide-copy h3 { margin: 0; font-size: clamp(.94rem, 4.2vw, 1.07rem); line-height: 1.22; }
 .recognition-guide-copy p { margin: .24rem 0 0; color: var(--guide-muted); font-size: .85rem; line-height: 1.42; }
 .recognition-guide-copy small { display: block; margin-block-start: .32rem; color: var(--guide-muted); font-size: .75rem; }
 .recognition-guide-state {
-  padding: .25rem .48rem;
-  border-radius: var(--hm-r-pill);
-  color: #6b5a4b;
-  background: #f1ece4;
+  padding: .25rem .56rem;
+  border-radius: var(--t2-r-pill);
+  color: var(--t2-ink-2);
+  background: var(--t2-well);
   text-align: center;
   font-size: .75rem;
   line-height: 1.22;
 }
-.recognition-guide-state.is-access { background: #f4e4d1; color: #5d361f; }
-#detailDialog .recognition-guide-message { margin: .75rem .12rem 0; color: #74432c; }
+.recognition-guide-state.is-access { background: var(--t2-peach-bg); color: var(--t2-peach-ink); }
+#detailDialog .recognition-guide-message { margin: .75rem .12rem 0; color: var(--t2-accent); }
 .recognition-guide-footer {
   flex: none;
   display: grid;
@@ -151,7 +152,7 @@ body:has(.workspace .mobile-active:is([data-nav-tab], #goal-detail, #screenshot-
   inline-size: min(100%, 27rem);
   min-block-size: 3rem;
   padding: .55rem .85rem;
-  border-radius: var(--hm-r-pill);
+  border-radius: var(--t2-r-pill);
   background: transparent;
   color: white;
   font-size: .98rem;
@@ -164,9 +165,10 @@ body:has(.workspace .mobile-active:is([data-nav-tab], #goal-detail, #screenshot-
   z-index: -1;
   border-radius: inherit;
   pointer-events: none;
-  background: var(--guide-accent);
+  background: var(--t2-cta);
+  box-shadow: var(--t2-cta-shadow);
 }
-.recognition-guide-open:active::before { background: #a0402a; }
+.recognition-guide-open:active::before { background: var(--t2-cta-press); }
 @media (max-width: 22.5rem) {
   .recognition-guide { --guide-edge: .75rem; }
   .recognition-guide-card { padding-inline: .75rem; }

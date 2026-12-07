@@ -231,4 +231,75 @@ class NextGenGrowthFlowTest {
             app.deleteDatabase(dbName)
         }
     }
+
+    @Test
+    fun reimbursementSummaryReturnsPendingAndSettledBatchesWhenRequested() {
+        val dbName = "reimburse-summary-${UUID.randomUUID()}.db"
+        val zone = ZoneId.systemDefault()
+        val prevMonthMs = LocalDateTime.of(2026, 10, 12, 14, 0).atZone(zone).toInstant().toEpochMilli()
+        val currMonthMs = LocalDateTime.of(2026, 11, 18, 10, 30).atZone(zone).toInstant().toEpochMilli()
+        val nowMs = LocalDateTime.of(2026, 11, 24, 11, 0).atZone(zone).toInstant().toEpochMilli()
+
+        try {
+            LedgerStore(app, dbName).use { store ->
+                val prevSettled = store.saveEdited(
+                    LedgerRecord(
+                        capture = Capture(Source.OCR, "com.eg.android.AlipayGphone", "支付宝", prevMonthMs),
+                        bill = ParsedBill(18_000L, Direction.EXPENSE, "往月高铁", "交通", prevMonthMs, "TX-OLD-1", true, "", true),
+                        state = RecordState.POSTED,
+                        reimburseStatus = "PENDING",
+                        excludeFromBudget = true,
+                    ),
+                )
+                store.settleReimbursements(listOf(prevSettled.id), "10月车费报销", nowMs = prevMonthMs + 86_400_000L)
+
+                val currSettled = store.saveEdited(
+                    LedgerRecord(
+                        capture = Capture(Source.OCR, "com.tencent.mm", "微信支付", currMonthMs - 86_400_000L),
+                        bill = ParsedBill(6_500L, Direction.EXPENSE, "客户午餐", "餐饮", currMonthMs - 86_400_000L, "TX-CURR-1", true, "", true),
+                        state = RecordState.POSTED,
+                        reimburseStatus = "PENDING",
+                        excludeFromBudget = true,
+                    ),
+                )
+                store.settleReimbursements(listOf(currSettled.id), "11月招待报销", nowMs = nowMs - 3_600_000L)
+
+                store.saveEdited(
+                    LedgerRecord(
+                        capture = Capture(Source.OCR, "com.tencent.mm", "微信支付", currMonthMs),
+                        bill = ParsedBill(485_000L, Direction.EXPENSE, "纪念旅行", "娱乐", currMonthMs, "TX-PEND-1", true, "", true),
+                        state = RecordState.POSTED,
+                        reimburseStatus = "PENDING",
+                        excludeFromBudget = true,
+                    ),
+                )
+
+                val light = store.reimbursementSummary(null, filterByBook = false, nowMs = nowMs, zone = zone)
+                assertEquals(1, light.pendingCount)
+                assertEquals(485_000L, light.pendingAmountCents)
+                assertEquals(1, light.settledMonthCount)
+                assertEquals(6_500L, light.settledMonthAmountCents)
+                assertTrue(light.settledItems.isEmpty())
+
+                val full = store.reimbursementSummary(
+                    null,
+                    filterByBook = false,
+                    nowMs = nowMs,
+                    zone = zone,
+                    includeSettledItems = true,
+                )
+                assertEquals(1, full.pendingCount)
+                assertEquals("TX-PEND-1", full.items.single().transactionId)
+                assertEquals(2, full.settledTotalCount)
+                assertEquals(24_500L, full.settledTotalAmountCents)
+                assertEquals(2, full.settledItems.size)
+                assertEquals("客户午餐", full.settledItems[0].merchant)
+                assertEquals("11月招待报销", full.settledItems[0].reimbursedNote)
+                assertEquals("往月高铁", full.settledItems[1].merchant)
+                assertEquals("10月车费报销", full.settledItems[1].reimbursedNote)
+            }
+        } finally {
+            app.deleteDatabase(dbName)
+        }
+    }
 }

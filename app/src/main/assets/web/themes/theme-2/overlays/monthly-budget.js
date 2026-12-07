@@ -205,7 +205,7 @@ window.LedgerMonthlyBudget = (() => {
   }
 
   function chooseBudgetMonth() {
-    child('选择预算月份', LedgerThemes.picker("month", {forPlans: false, month: editor.period}));
+    child('选择预算月份', LedgerThemes.picker("month", {forPlans: false, scene: 'budget', month: editor.period}));
     const input = $('month-picker');
     input.required = true;
     input.setAttribute('aria-label', '预算月份');

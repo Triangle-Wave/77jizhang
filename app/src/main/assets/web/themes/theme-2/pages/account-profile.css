@@ -1,17 +1,14 @@
 .native-app #account-profile {
-  --account-paper: #fffdf9;
-  --account-ground: #f6f2e9;
-  --account-ink: #241913;
-  --account-muted: #736354;
-  --account-well: #faf3e8;
-  --account-line: #eadfce;
-  --account-card-radius: 1.05rem;
+  --account-paper: var(--t2-surface);
+  --account-ground: var(--t2-canvas-flat);
+  --account-ink: var(--t2-ink);
+  --account-muted: var(--t2-muted);
+  --account-well: var(--t2-well);
+  --account-line: var(--t2-line);
+  --account-card-radius: var(--t2-r-card);
   padding: max(var(--home-status-inset, 0px), .35rem) clamp(1rem, 6.45vw, 1.7rem) max(1.5rem, env(safe-area-inset-bottom));
   color: var(--account-ink);
-  background:
-    radial-gradient(ellipse 90% 20rem at 100% 0%, #f9e6dc, transparent 62%),
-    radial-gradient(ellipse 85% 22rem at 0% 2%, #f6edd6, transparent 60%),
-    var(--account-ground);
+  background: var(--t2-canvas);
   overscroll-behavior: contain;
 }
 .account-profile-header { display: flex; align-items: center; padding: 0; }
@@ -22,10 +19,10 @@
   min-block-size: 2.75rem;
   padding: 0 .1rem;
   margin-inline-start: -1rem;
-  border-radius: 99rem;
+  border-radius: var(--t2-r-pill);
   color: var(--account-ink);
 }
-#account-profile-back:active { background: rgb(74 46 28 / .08); }
+#account-profile-back:active { background: var(--t2-well); }
 #account-profile-back svg { inline-size: 1.1rem; block-size: 1.1rem; }
 .account-profile-identity {
   display: flex;
@@ -43,7 +40,7 @@
   object-fit: cover;
   border: .25rem solid var(--account-paper);
   border-radius: 50%;
-  box-shadow: 0 .25rem .65rem rgb(96 64 38 / .18);
+  box-shadow: var(--t2-shadow-soft);
 }
 #account-profile-name {
   max-inline-size: 100%;
@@ -56,20 +53,21 @@
 }
 #account-profile-age {
   margin: 0;
-  padding: .19rem .58rem;
-  border: 1px solid #e3d3be;
-  border-radius: 99rem;
-  color: #6d5744;
-  background: #efe4d4;
+  padding: .19rem .64rem;
+  border: 1px solid var(--t2-glass-border);
+  border-radius: var(--t2-r-pill);
+  color: var(--t2-ink-2);
+  background: var(--t2-glass);
+  box-shadow: var(--t2-shadow-soft);
   font-size: .77rem;
   line-height: 1.18;
 }
 .account-profile-cards { display: grid; gap: .68rem; }
 .account-profile-cards > :is(article, dl) {
   min-inline-size: 0;
-  border: 1px solid var(--account-line);
+  border: 1px solid var(--t2-glass-border);
   border-radius: var(--account-card-radius);
-  box-shadow: 0 .35rem .9rem -.4rem rgb(96 64 38 / .16);
+  box-shadow: var(--t2-shadow-card);
 }
 .account-profile-cards h2 { margin: 0; font-size: 1.03rem; font-weight: 700; line-height: 1.24; }
 .account-profile-membership {
@@ -137,9 +135,9 @@
   flex: none;
   inline-size: 2.45rem;
   aspect-ratio: 1;
-  border-radius: .67rem;
-  background: #faece2;
-  color: #b94d33;
+  border-radius: var(--t2-r-sm);
+  background: var(--t2-peach-bg);
+  color: var(--t2-accent);
 }
 .account-profile-cloud svg { inline-size: 1.45rem; block-size: 1.45rem; }
 #account-profile-cloud-check[hidden] { display: none; }
@@ -153,9 +151,9 @@
 }
 #account-profile-sync { margin-inline-start: auto; }
 #account-profile-sync .account-profile-pill {
-  border: 1px solid #e4d3be;
-  background: #f5ebe0;
-  color: #5c422e;
+  border: 1px solid var(--t2-line);
+  background: var(--t2-well);
+  color: var(--t2-ink-2);
   font-weight: 640;
 }
 #account-profile-sync .account-profile-pill svg { inline-size: .92rem; block-size: .92rem; }
@@ -173,8 +171,8 @@
   margin-block-start: .48rem;
   padding: .68rem .82rem;
   min-block-size: 3.28rem;
-  border: 1px solid #ede0ce;
-  border-radius: .85rem;
+  border: 1px solid var(--t2-line);
+  border-radius: var(--t2-r-md);
   background: var(--account-well);
 }
 .account-profile-stat p, #account-profile-sync-error { margin: 0; }
@@ -192,10 +190,10 @@
   font-weight: 750;
   letter-spacing: -.025em;
   font-variant-numeric: tabular-nums;
-  color: #241913;
+  color: var(--t2-ink);
 }
 #account-profile-count-loading { color: var(--account-muted); font-size: .83rem; }
-#account-profile-sync-error, #account-profile-count-error { color: #b4362c; font-size: .82rem; overflow-wrap: break-word; }
+#account-profile-sync-error, #account-profile-count-error { color: var(--t2-danger-ink); font-size: .82rem; overflow-wrap: break-word; }
 #account-profile-sync-error { margin-block-start: .37rem; }
 .account-profile-device {
   display: flex;
@@ -223,8 +221,8 @@
   inline-size: 100%;
   margin-block-start: 1.25rem;
   padding: .52rem .8rem;
-  border-radius: 99rem;
-  color: #9e3b26;
+  border-radius: var(--t2-r-pill);
+  color: var(--t2-danger-ink);
   font-size: 1rem;
   font-weight: 660;
 }
@@ -233,10 +231,10 @@
   position: absolute;
   z-index: -1;
   inset: .24rem 0;
-  border: 1px solid #e5d5c1;
+  border: 1px solid var(--t2-peach-edge);
   border-radius: inherit;
-  background: var(--account-paper);
-  box-shadow: 0 .25rem .6rem -.3rem rgb(96 64 38 / .14);
+  background: var(--t2-danger-soft);
+  box-shadow: var(--t2-shadow-soft);
 }
 #account-profile button:active:not(:disabled) { opacity: .78; }
 
@@ -255,9 +253,9 @@
   flex: none;
   inline-size: 2.45rem;
   aspect-ratio: 1;
-  border-radius: .67rem;
-  background: #faeed9;
-  color: #8c5a1e;
+  border-radius: var(--t2-r-sm);
+  background: var(--t2-butter-bg);
+  color: var(--t2-butter-ink);
   font-size: 1.05rem;
 }
 #account-recovery-title { margin: 0; font-size: .98rem; line-height: 1.3; font-weight: 600; }
@@ -270,20 +268,20 @@
 }
 #account-recovery-btn { margin-inline-start: auto; flex: none; }
 #account-recovery-btn .account-profile-pill {
-  border: 1px solid #e4d3be;
-  background: #f5ebe0;
-  color: #5c422e;
+  border: 1px solid var(--t2-line);
+  background: var(--t2-well);
+  color: var(--t2-ink-2);
   font-weight: 640;
 }
 #account-recovery-btn:disabled { opacity: .58; }
-#account-recovery-error { margin: .37rem 0 0; color: #b4362c; font-size: .82rem; overflow-wrap: break-word; }
+#account-recovery-error { margin: .37rem 0 0; color: var(--t2-danger-ink); font-size: .82rem; overflow-wrap: break-word; }
 
 .recovery-issued-sheet, .recovery-reset-form, .recovery-confirm-sheet { display: grid; gap: .68rem; }
 .recovery-code-box {
   padding: .92rem 1rem;
-  border: 1px dashed #c49b56;
-  border-radius: .75rem;
-  background: #fcf6ea;
+  border: 1px dashed var(--t2-butter-edge);
+  border-radius: var(--t2-r-md);
+  background: var(--t2-butter-bg);
   text-align: center;
 }
 #recovery-issued-code {
@@ -291,13 +289,13 @@
   font-size: clamp(1rem, 4.4vw, 1.2rem);
   font-weight: 700;
   letter-spacing: .06em;
-  color: #462d0e;
+  color: var(--t2-ink);
   user-select: all;
   overflow-wrap: anywhere;
 }
 .recovery-issued-warn {
   margin: 0;
-  color: #7c561d;
+  color: var(--t2-butter-ink);
   font-size: .82rem;
   line-height: 1.45;
 }

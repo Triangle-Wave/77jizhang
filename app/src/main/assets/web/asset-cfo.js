@@ -175,6 +175,12 @@ window.LedgerAssetCfo = (() => {
   function renderHomeWealth() {
     const host = $('home-wealth-card');
     if (!host) return;
+    if (Boolean(window.LedgerThemes?.isExtended?.())) {
+      host.hidden = true;
+      host.replaceChildren();
+      host._cachedHtml = '';
+      return;
+    }
     if (!accounts.length) {
       const html = `<div class="home-wealth-empty">
         <div class="home-wealth-empty-copy">
@@ -318,11 +324,13 @@ window.LedgerAssetCfo = (() => {
         <div class="assets-alloc-bar is-bucket" aria-hidden="true">${nonZero.map(item =>
           `<span data-bucket="${item.key}" style="--alloc-w:${item.pct.toFixed(2)}%"></span>`
         ).join('')}</div>
-        <div class="assets-alloc-legend is-bucket">${nonZero.map(item => {
-          const pctText = item.pct < 0.1 ? '<0.1%' : `${item.pct.toFixed(1)}%`;
-          return `<button type="button" class="assets-alloc-chip${bucketFilter === item.key ? ' is-active' : ''}" data-bucket-filter="${item.key}">
+        <div class="assets-alloc-legend is-bucket">${breakdown.items.map(item => {
+          const pctText = item.amountCents <= 0 ? '0%' : item.pct < 1 ? '<1%' : `${Math.round(item.pct)}%`;
+          const shortName = item.label.slice(0, 2);
+          const isT2 = LedgerThemes.isExtended();
+          return `<button type="button" class="assets-alloc-chip${bucketFilter === item.key ? ' is-active' : ''}${item.amountCents <= 0 ? ' is-zero' : ''}" data-bucket-filter="${item.key}">
             <i data-bucket="${item.key}" aria-hidden="true"></i>
-            <span>${escapeText(item.label)}</span>
+            <span>${escapeText(isT2 ? shortName : item.label)}</span>
             <b>${pctText}</b>
           </button>`;
         }).join('')}</div>
@@ -379,22 +387,27 @@ window.LedgerAssetCfo = (() => {
     }
     slot.hidden = false;
     const runway = resolveRunway();
+    const isT2 = LedgerThemes.isExtended();
+    const sparkSvg = '<svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor" aria-hidden="true"><path d="M12 2.5 14.5 9.5 21.5 12 14.5 14.5 12 21.5 9.5 14.5 2.5 12 9.5 9.5Z"/></svg>';
+    const label = isT2
+      ? `<span class="assets-runway-label"><span class="assets-runway-orb" aria-hidden="true">${sparkSvg}</span><span>自由生活跑道</span></span>`
+      : '<span class="assets-runway-label">自由生活跑道 <i class="fa-regular fa-circle-question" aria-hidden="true"></i></span>';
 
     if (assetsHidden) {
       slot.innerHTML = `<button type="button" class="assets-runway-bar" data-open-runway aria-label="查看自由生活跑道说明">
-        <span class="assets-runway-label">自由生活跑道 <i class="fa-regular fa-circle-question" aria-hidden="true"></i></span>
+        ${label}
         <span class="assets-runway-readout"><strong>****</strong></span>
       </button>`;
     } else if (!runway || runway.basis === 'NONE' || !runway.monthlyBurnCents) {
       slot.innerHTML = `<button type="button" class="assets-runway-bar is-locked" data-open-runway>
-        <span class="assets-runway-label">自由生活跑道 <i class="fa-regular fa-circle-question" aria-hidden="true"></i></span>
-        <span class="assets-runway-unlock">记几笔日常开销或设置月预算，即可解锁 ›</span>
+        ${label}
+        <span class="assets-runway-unlock">${isT2 ? '记账解锁 ›' : '记几笔日常开销或设置月预算，即可解锁 ›'}</span>
       </button>`;
     } else {
       const monthsText = formatRunwayMonths(runway.months) || '0.0 个月';
       const isEstimate = runway.basis !== 'PAST_3M';
       slot.innerHTML = `<button type="button" class="assets-runway-bar" data-open-runway>
-        <span class="assets-runway-label">自由生活跑道 <i class="fa-regular fa-circle-question" aria-hidden="true"></i></span>
+        ${label}
         <span class="assets-runway-readout">
           <strong>${escapeText(monthsText)}</strong>
           ${isEstimate ? '<em>估算</em>' : ''}
@@ -505,25 +518,41 @@ window.LedgerAssetCfo = (() => {
   function renderReminderChip() {
     const slot = $('assets-reminder-slot');
     if (!slot) return;
-    if (!accounts.length || assetsHidden) {
+    const isT2 = LedgerThemes.isExtended();
+    if (!accounts.length || (!isT2 && assetsHidden)) {
       slot.hidden = true;
       slot.innerHTML = '';
       return;
     }
     const rem = currentReminderState();
-    let statusText;
-    if (rem.frequency === 'BIWEEKLY') {
-      statusText = `每两周周五 20:00${rem.notificationsAllowed ? '' : ' · 待开启通知'}`;
-    } else if (rem.frequency === 'MONTHLY') {
-      statusText = `每月 ${rem.dayOfMonth} 日 20:00${rem.notificationsAllowed ? '' : ' · 待开启通知'}`;
-    } else {
-      statusText = '未开启';
-    }
     slot.hidden = false;
-    slot.innerHTML = `<button type="button" class="assets-reminder-bar" data-open-checkup-reminder>
-      <span><i class="fa-regular fa-bell" aria-hidden="true"></i> 定期盘点提醒</span>
-      <span class="assets-reminder-status">${escapeText(statusText)} <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></span>
-    </button>`;
+    if (isT2) {
+      let compactLabel;
+      if (rem.frequency === 'BIWEEKLY') {
+        compactLabel = rem.notificationsAllowed ? '双周提醒' : '提醒待授权';
+      } else if (rem.frequency === 'MONTHLY') {
+        compactLabel = rem.notificationsAllowed ? `每月${rem.dayOfMonth}日提醒` : '提醒待授权';
+      } else {
+        compactLabel = '盘点提醒';
+      }
+      const bellSvg = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 20a2 2 0 0 1-3.4 0"/></svg>';
+      slot.innerHTML = `<button type="button" class="assets-reminder-pill${rem.frequency !== 'OFF' ? ' is-active' : ''}" data-open-checkup-reminder aria-label="定期盘点提醒设置：${escapeText(compactLabel)}">
+        ${bellSvg}<span>${escapeText(compactLabel)}</span><span aria-hidden="true">›</span>
+      </button>`;
+    } else {
+      let statusText;
+      if (rem.frequency === 'BIWEEKLY') {
+        statusText = `每两周周五 20:00${rem.notificationsAllowed ? '' : ' · 待开启通知'}`;
+      } else if (rem.frequency === 'MONTHLY') {
+        statusText = `每月 ${rem.dayOfMonth} 日 20:00${rem.notificationsAllowed ? '' : ' · 待开启通知'}`;
+      } else {
+        statusText = '未开启';
+      }
+      slot.innerHTML = `<button type="button" class="assets-reminder-bar" data-open-checkup-reminder>
+        <span><i class="fa-regular fa-bell" aria-hidden="true"></i> 定期盘点提醒</span>
+        <span class="assets-reminder-status">${escapeText(statusText)} <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></span>
+      </button>`;
+    }
     const btn = slot.querySelector('[data-open-checkup-reminder]');
     if (btn) btn.onclick = () => openCheckupReminderSheet();
   }
@@ -663,10 +692,214 @@ window.LedgerAssetCfo = (() => {
     }
   }
 
-  function syncAssetsPage(netCents) {
+  function formatCompactSettingsNet(cents) {
+    const abs = Math.abs(Number(cents || 0)) / 100;
+    const sign = cents < 0 ? '-' : '';
+    if (abs >= 100_000_000) return `${sign}¥${(abs / 100_000_000).toFixed(2).replace(/\.?0+$/, '')}亿`;
+    if (abs >= 10_000) return `${sign}¥${(abs / 10_000).toFixed(2).replace(/\.?0+$/, '')}万`;
+    return `${sign}¥${money(Math.abs(cents))}`;
+  }
+
+  function syncSettingsAssetsShowcase(netCents) {
+    const subEl = $('profile-assets-sub');
+    const netEl = $('profile-assets-net');
+    const badgeEl = $('profile-assets-badge');
+    if (!subEl && !netEl && !badgeEl) return;
+
+    const now = Date.now();
+    const lastUpdatedAt = assetPulse?.lastUpdatedAt || 0;
+    const lastCheckupAt = assetPulse?.lastCheckupAt || 0;
+    const daysSinceUpdate = lastUpdatedAt > 0 ? Math.max(0, Math.floor((now - lastUpdatedAt) / 86_400_000)) : 999;
+    const daysSinceCheckup = lastCheckupAt > 0 ? Math.max(0, Math.floor((now - lastCheckupAt) / 86_400_000)) : daysSinceUpdate;
+
+    if (!accounts.length) {
+      if (subEl) subEl.textContent = '建立银行卡、理财与外币财富金库';
+      if (netEl) netEl.textContent = '去建档';
+      if (badgeEl) badgeEl.hidden = true;
+      return;
+    }
+
+    if (netEl) {
+      netEl.textContent = assetsHidden ? '••••' : formatCompactSettingsNet(netCents);
+    }
+
+    if (subEl) {
+      if (assetsHidden) {
+        subEl.textContent = `${accounts.length} 个账户 · 防窥隐藏保护中`;
+      } else {
+        const rw = resolveRunway();
+        const rwTxt = rw && rw.basis !== 'NONE' && rw.monthlyBurnCents ? formatRunwayMonths(rw.months) : null;
+        subEl.textContent = rwTxt
+          ? `${accounts.length} 个账户 · 自由跑道 ${rwTxt}`
+          : `${accounts.length} 个账户 · 余额独立核算`;
+      }
+    }
+
+    if (badgeEl) {
+      if (!lastUpdatedAt || daysSinceUpdate >= 7) {
+        badgeEl.hidden = false;
+        badgeEl.dataset.tone = 'peach';
+        badgeEl.textContent = lastUpdatedAt > 0 ? `${daysSinceCheckup}天待盘点` : '待首盘';
+      } else if (daysSinceCheckup === 0) {
+        badgeEl.hidden = false;
+        badgeEl.dataset.tone = 'mint';
+        badgeEl.textContent = '今日已盘';
+      } else {
+        badgeEl.hidden = true;
+      }
+    }
+  }
+
+  function syncQuickFilterRail() {
+    const rail = $('assets-quick-rail');
+    const countPill = $('assets-count-pill');
+    if (countPill) {
+      countPill.hidden = !accounts.length;
+      countPill.textContent = accounts.length ? `${accounts.length} 户` : '';
+    }
+    if (!rail) return;
+    if (!accounts.length) {
+      rail.hidden = true;
+      rail.innerHTML = '';
+      return;
+    }
+    rail.hidden = false;
+    const counts = { LIQUID: 0, STEADY: 0, GROWTH: 0, RESERVE: 0, DEBT: 0 };
+    for (const acct of accounts) {
+      const b = accountBucketOf(acct);
+      if (b in counts) counts[b]++;
+    }
+    const curType = typeof assetFilter === 'string' ? assetFilter : 'all';
+    const items = [
+      { key: 'ALL', label: `全部 ${accounts.length}`, active: !bucketFilter && curType === 'all' },
+      { key: 'LIQUID', label: `活钱 ${counts.LIQUID}`, active: bucketFilter === 'LIQUID', show: counts.LIQUID > 0 },
+      { key: 'STEADY', label: `稳健 ${counts.STEADY}`, active: bucketFilter === 'STEADY', show: counts.STEADY > 0 },
+      { key: 'GROWTH', label: `投资 ${counts.GROWTH}`, active: bucketFilter === 'GROWTH', show: counts.GROWTH > 0 },
+      { key: 'RESERVE', label: `固产 ${counts.RESERVE}`, active: bucketFilter === 'RESERVE', show: counts.RESERVE > 0 },
+      { key: 'DEBT', label: `负债 ${counts.DEBT}`, active: !bucketFilter && curType === 'debt', show: counts.DEBT > 0 },
+    ].filter(x => x.key === 'ALL' || x.show || x.active);
+
+    rail.innerHTML = items.map(item =>
+      `<button type="button" class="assets-rail-pill${item.active ? ' is-active' : ''}" data-rail-filter="${item.key}" aria-pressed="${String(item.active)}">${escapeText(item.label)}</button>`
+    ).join('');
+
+    rail.querySelectorAll('[data-rail-filter]').forEach(btn => {
+      btn.onclick = () => {
+        const k = btn.dataset.railFilter;
+        if (k === 'ALL') {
+          bucketFilter = '';
+          if (typeof filterAssetAccounts === 'function') filterAssetAccounts('all');
+          drawAssets();
+        } else if (k === 'DEBT') {
+          bucketFilter = '';
+          if (typeof filterAssetAccounts === 'function') {
+            filterAssetAccounts(curType === 'debt' ? 'all' : 'debt');
+          }
+        } else {
+          const nextBucket = bucketFilter === k ? '' : k;
+          bucketFilter = nextBucket;
+          if (typeof filterAssetAccounts === 'function' && curType !== 'all') {
+            assetFilter = 'all';
+          }
+          drawAssets();
+        }
+      };
+    });
+  }
+
+  function syncAssetsPage(netCents, assetsCents = 0, debtCents = 0) {
     bindAssetsControls();
     renderRunwayBanner();
     renderReminderChip();
+    syncSettingsAssetsShowcase(netCents);
+    syncQuickFilterRail();
+
+    const summaryDebt = $('assets-summary-debt');
+    if (summaryDebt) {
+      summaryDebt.textContent = assetsHidden ? '****' : (debtCents > 0 ? `-¥${money(debtCents)}` : '¥0.00');
+      summaryDebt.classList.toggle('has-debt', !assetsHidden && debtCents > 0);
+    }
+    const assetsEl = $('assets');
+    if (assetsEl) assetsEl.classList.toggle('is-zero-accounts', accounts.length === 0);
+    const earmarkedEl = $('assets-earmarked');
+    if (earmarkedEl) {
+      const earmarkedTotal = accounts.reduce((s, a) => s + (a.type === 'LIABILITY' ? 0 : Math.max(0, Number(a.earmarkedCents || 0))), 0);
+      earmarkedEl.classList.toggle('has-earmark', !assetsHidden && earmarkedTotal > 0);
+    }
+    if (LedgerThemes.isExtended() && !assetsHidden) {
+      const dispEl = $('assets-disposable');
+      if (dispEl && dispEl.textContent.startsWith('¥')) {
+        const rawTxt = dispEl.textContent.slice(1);
+        const dotIdx = rawTxt.indexOf('.');
+        if (dotIdx > 0) {
+          dispEl.innerHTML = `<span class="assets-cur">¥</span>${escapeText(rawTxt.slice(0, dotIdx))}<span class="assets-dec">${escapeText(rawTxt.slice(dotIdx))}</span>`;
+        }
+      }
+    }
+    const heroSub = $('assets-hero-sub');
+    if (heroSub) {
+      heroSub.textContent = assetsHidden
+        ? '已开启防窥隐藏 · 金额与跑道脱敏保护中'
+        : (accounts.length ? '已扣心愿专款 · 余额独立核算' : '添加银行卡或理财，开启私人财富追踪');
+    }
+
+    const now = Date.now();
+    const lastUpdatedAt = assetPulse?.lastUpdatedAt || 0;
+    const lastCheckupAt = assetPulse?.lastCheckupAt || 0;
+    const daysSinceUpdate = lastUpdatedAt > 0 ? Math.max(0, Math.floor((now - lastUpdatedAt) / 86_400_000)) : 999;
+    const daysSinceCheckup = lastCheckupAt > 0 ? Math.max(0, Math.floor((now - lastCheckupAt) / 86_400_000)) : daysSinceUpdate;
+    const needsCheckup = accounts.length > 0 && (!lastUpdatedAt || daysSinceUpdate >= 7);
+
+    const checkupDot = $('assets-checkup-dot');
+    if (checkupDot) checkupDot.hidden = !needsCheckup;
+
+    const stageDelta = $('assets-stage-delta');
+    if (stageDelta) {
+      if (!accounts.length) {
+        stageDelta.hidden = true;
+      } else if (assetsHidden) {
+        stageDelta.hidden = false;
+        stageDelta.dataset.tone = 'masked';
+        stageDelta.textContent = '已开启防窥隐藏';
+      } else if (assetPulse && assetPulse.previousNetWorthCents !== null && assetPulse.previousNetWorthCents !== undefined) {
+        const diff = netCents - assetPulse.previousNetWorthCents;
+        stageDelta.hidden = false;
+        if (diff > 0) {
+          stageDelta.dataset.tone = 'up';
+          stageDelta.textContent = `▲ +¥${money(diff)}`;
+        } else if (diff < 0) {
+          stageDelta.dataset.tone = 'down';
+          stageDelta.textContent = `▼ -¥${money(Math.abs(diff))}`;
+        } else {
+          stageDelta.dataset.tone = 'flat';
+          stageDelta.textContent = '较上次持平';
+        }
+      } else {
+        stageDelta.hidden = false;
+        stageDelta.dataset.tone = 'flat';
+        stageDelta.textContent = `${accounts.length} 户守护中`;
+      }
+    }
+
+    const plinth = $('assets-pulse-plinth');
+    const pulseLabel = $('assets-pulse-label');
+    const pulseCta = $('assets-pulse-cta');
+    if (plinth && pulseLabel && pulseCta) {
+      plinth.hidden = false;
+      if (!accounts.length) {
+        plinth.dataset.due = 'true';
+        pulseLabel.textContent = '0 户 · 待建档';
+        pulseCta.textContent = '＋ 去建户 ›';
+        plinth.onclick = () => openAccountAdd('assets');
+      } else {
+        plinth.dataset.due = String(needsCheckup);
+        pulseLabel.textContent = lastUpdatedAt > 0
+          ? (daysSinceCheckup === 0 ? '今日已核清' : `距上次盘点 ${daysSinceCheckup} 天`)
+          : '尚未做过盘点';
+        pulseCta.textContent = needsCheckup ? '3分钟核对 ›' : '极速盘点 ›';
+        plinth.onclick = () => openAssetCheckup('assets');
+      }
+    }
 
     const checkupBtn = $('start-asset-checkup');
     if (checkupBtn) checkupBtn.hidden = !accounts.length;
@@ -678,6 +911,9 @@ window.LedgerAssetCfo = (() => {
     const independentTag = $('assets-independent-tag');
     if (!modeSwitch || !overviewBody || !trendPanel) return;
 
+    if ($('assets-summary-net')) {
+      modeSwitch.closest('.assets-overview').dataset.view = !assetsHidden && accounts.length ? assetsViewMode : 'overview';
+    }
     if (assetsHidden || !accounts.length) {
       if (assetsHidden && assetsViewMode === 'trend') assetsViewMode = 'overview';
       modeSwitch.hidden = true;
@@ -773,9 +1009,10 @@ window.LedgerAssetCfo = (() => {
       activePointIndex = Math.max(0, points.length - 1);
     }
 
+    const isT2 = LedgerThemes.isExtended();
     const W = 320, H = 136;
-    const padL = 8, padR = 8, padT = 19, padB = 22;
-    const plotW = W - padL - padR;
+    const padL = 8, plotL = isT2 ? 44 : 8, padR = 8, padT = 18, padB = 22;
+    const plotW = W - plotL - padR;
     const plotH = H - padT - padB;
 
     const values = [];
@@ -796,7 +1033,7 @@ window.LedgerAssetCfo = (() => {
       vMax += pad;
     }
 
-    const xAt = idx => points.length <= 1 ? padL + plotW / 2 : padL + (idx / (points.length - 1)) * plotW;
+    const xAt = idx => points.length <= 1 ? plotL + plotW / 2 : plotL + (idx / (points.length - 1)) * plotW;
     const yAt = val => padT + (1 - (val - vMin) / (vMax - vMin)) * plotH;
 
     const netCoords = points.map((pt, i) => [xAt(i), yAt(pt.netCents)]);
@@ -811,28 +1048,36 @@ window.LedgerAssetCfo = (() => {
     const assetsPath = showAuxAssets && assetsCoords.length > 1 ? buildSmoothPath(assetsCoords) : '';
     const debtPath = showAuxDebt && debtCoords.length > 1 ? buildSmoothPath(debtCoords) : '';
 
-    const activeCoord = netCoords[activePointIndex] || [W / 2, H / 2];
+    const activeCoord = netCoords[activePointIndex] || [plotL + plotW / 2, H / 2];
     const startLabel = points.length ? formatChartDate(points[0].at, sameDayPoints) : '';
     const endLabel = points.length > 1 ? formatChartDate(points[points.length - 1].at, sameDayPoints) : '当前基线';
 
-    panel.innerHTML = `<div class="assets-trend-legend" role="group" aria-label="曲线指标">
-        <span class="assets-legend-main"><i aria-hidden="true"></i>净资产</span>
-        <button type="button" class="assets-legend-toggle" data-aux="assets" aria-pressed="${String(showAuxAssets)}"><i data-line="assets" aria-hidden="true"></i>总资产</button>
-        <button type="button" class="assets-legend-toggle" data-aux="debt" aria-pressed="${String(showAuxDebt)}"><i data-line="debt" aria-hidden="true"></i>总负债</button>
-      </div>
+    const legendHtml = `<div class="assets-trend-legend" role="group" aria-label="曲线指标">
+        <span class="assets-legend-main"><i aria-hidden="true"></i>${isT2 ? '净值' : '净资产'}</span>
+        <button type="button" class="assets-legend-toggle" data-aux="assets" aria-pressed="${String(showAuxAssets)}"><i data-line="assets" aria-hidden="true"></i>${isT2 ? '资产' : '总资产'}</button>
+        <button type="button" class="assets-legend-toggle" data-aux="debt" aria-pressed="${String(showAuxDebt)}"><i data-line="debt" aria-hidden="true"></i>${isT2 ? '负债' : '总负债'}</button>
+      </div>`;
+    const rangesHtml = `<div class="assets-trend-ranges" role="group" aria-label="时间跨度">
+        ${RANGE_OPTIONS.map(([key, label]) =>
+          `<button type="button" data-chart-range="${key}" aria-pressed="${String(key === chartRange)}">${isT2 ? label.replace(/\s+/g, '') : label}</button>`
+        ).join('')}
+      </div>`;
+
+    panel.innerHTML = `${isT2 ? '' : legendHtml}
       <div class="assets-trend-stage">
         <svg id="assets-trend-svg" class="assets-trend-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="净资产趋势曲线">
           <defs>
             <linearGradient id="assets-net-shade" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#c95843" stop-opacity=".30"/>
-              <stop offset="100%" stop-color="#c95843" stop-opacity=".02"/>
+              <stop offset="0%" stop-color="${isT2 ? '#fa6552' : '#c95843'}" stop-opacity=".28"/>
+              <stop offset="100%" stop-color="${isT2 ? '#fa6552' : '#c95843'}" stop-opacity=".01"/>
             </linearGradient>
           </defs>
-          <line class="assets-chart-grid" x1="${padL}" y1="${padT}" x2="${W - padR}" y2="${padT}"/>
-          <line class="assets-chart-grid" x1="${padL}" y1="${(padT + plotH / 2).toFixed(1)}" x2="${W - padR}" y2="${(padT + plotH / 2).toFixed(1)}"/>
-          <line class="assets-chart-grid" x1="${padL}" y1="${baselineY}" x2="${W - padR}" y2="${baselineY}"/>
-          <text class="assets-chart-axis-text" x="${W - padR}" y="${padT - 5}" text-anchor="end">${escapeText(formatCompactAxis(vMax))}</text>
-          ${points.length === 1 ? `<line class="assets-chart-single-guide" x1="${padL}" y1="${activeCoord[1].toFixed(1)}" x2="${W - padR}" y2="${activeCoord[1].toFixed(1)}"/>` : ''}
+          <line class="assets-chart-grid" x1="${plotL}" y1="${padT}" x2="${W - padR}" y2="${padT}"/>
+          <line class="assets-chart-grid" x1="${plotL}" y1="${(padT + plotH / 2).toFixed(1)}" x2="${W - padR}" y2="${(padT + plotH / 2).toFixed(1)}"/>
+          <line class="assets-chart-grid" x1="${plotL}" y1="${baselineY}" x2="${W - padR}" y2="${baselineY}"/>
+          <text class="assets-chart-axis-text" x="${isT2 ? padL : W - padR}" y="${isT2 ? padT + 3 : padT - 5}" text-anchor="${isT2 ? 'start' : 'end'}">${escapeText(formatCompactAxis(vMax))}</text>
+          ${isT2 ? `<text class="assets-chart-axis-text" x="${padL}" y="${(padT + plotH).toFixed(1)}" text-anchor="start">${escapeText(formatCompactAxis(vMin))}</text>` : ''}
+          ${points.length === 1 ? `<line class="assets-chart-single-guide" x1="${plotL}" y1="${activeCoord[1].toFixed(1)}" x2="${W - padR}" y2="${activeCoord[1].toFixed(1)}"/>` : ''}
           ${areaPath ? `<path class="assets-chart-area" d="${areaPath}" fill="url(#assets-net-shade)"/>` : ''}
           ${assetsPath ? `<path class="assets-chart-aux-assets" d="${assetsPath}"/>` : ''}
           ${debtPath ? `<path class="assets-chart-aux-debt" d="${debtPath}"/>` : ''}
@@ -840,16 +1085,12 @@ window.LedgerAssetCfo = (() => {
           <line id="assets-chart-cursor" class="assets-chart-cursor" x1="${activeCoord[0].toFixed(1)}" y1="${padT}" x2="${activeCoord[0].toFixed(1)}" y2="${baselineY}"/>
           <circle id="assets-chart-halo" class="assets-chart-halo" cx="${activeCoord[0].toFixed(1)}" cy="${activeCoord[1].toFixed(1)}" r="7"/>
           <circle id="assets-chart-dot" class="assets-chart-dot" cx="${activeCoord[0].toFixed(1)}" cy="${activeCoord[1].toFixed(1)}" r="3.6"/>
-          <text class="assets-chart-x-label" x="${padL}" y="${H - 4}" text-anchor="start">${escapeText(startLabel)}</text>
-          <text class="assets-chart-x-label" x="${W - padR}" y="${H - 4}" text-anchor="end">${escapeText(endLabel)}</text>
+          <text class="assets-chart-x-label" x="${plotL}" y="${H - 4}" text-anchor="start">${escapeText(startLabel)}</text>
+          <text class="assets-chart-x-label is-end" x="${W - padR}" y="${H - 4}" text-anchor="end">${escapeText(endLabel)}</text>
         </svg>
         ${points.length <= 1 ? '<p class="assets-trend-baseline-tip">已建立初始资产基线，下次盘点或调账后自动连成趋势曲线</p>' : ''}
       </div>
-      <div class="assets-trend-ranges" role="group" aria-label="时间跨度">
-        ${RANGE_OPTIONS.map(([key, label]) =>
-          `<button type="button" data-chart-range="${key}" aria-pressed="${String(key === chartRange)}">${label}</button>`
-        ).join('')}
-      </div>`;
+      ${isT2 ? `<div class="assets-trend-foot">${rangesHtml}${legendHtml}</div>` : rangesHtml}`;
 
     const updateReadout = idx => {
       if (!points.length) return;
@@ -857,7 +1098,15 @@ window.LedgerAssetCfo = (() => {
       activePointIndex = clamped;
       const pt = points[clamped];
       const prev = clamped > 0 ? points[clamped - 1] : null;
-      $('net-amount').textContent = formatYuan(pt.netCents);
+      const rawNet = formatYuan(pt.netCents);
+      if (isT2 && rawNet.includes('¥') && rawNet.includes('.')) {
+        const sign = pt.netCents < 0 ? '-' : '';
+        const digits = money(Math.abs(pt.netCents));
+        const dotIdx = digits.indexOf('.');
+        $('net-amount').innerHTML = `${sign}<span class="assets-cur">¥</span>${escapeText(digits.slice(0, dotIdx))}<span class="assets-dec">${escapeText(digits.slice(dotIdx))}</span>`;
+      } else {
+        $('net-amount').textContent = rawNet;
+      }
       if (readout) {
         readout.hidden = false;
         $('assets-chart-date').textContent = formatChartDate(pt.at, sameDayPoints);
@@ -897,7 +1146,7 @@ window.LedgerAssetCfo = (() => {
         if (rect.width <= 0) return;
         const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
         const svgX = ratio * W;
-        const idx = Math.round(((svgX - padL) / plotW) * (points.length - 1));
+        const idx = Math.round(((svgX - plotL) / plotW) * (points.length - 1));
         updateReadout(idx);
       };
       svg.addEventListener('pointerdown', e => pickFromEvent(e));
@@ -1002,15 +1251,16 @@ window.LedgerAssetCfo = (() => {
       const remaining = activeList.length - visibleList.length;
 
       section.innerHTML = `<div class="account-history-head">
-          <h3>近期变动记录</h3>
-          ${collapsedCount > 0 ? `<button type="button" class="account-history-filter" data-history-toggle-all>${showAllRecords ? '精简无变化' : `显示全部 (${rawItems.length})`}</button>` : `<span>共 ${rawItems.length} 条</span>`}
+          <h3>近期变动时间轴</h3>
+          ${collapsedCount > 0 ? `<button type="button" class="account-history-filter" data-history-toggle-all>${showAllRecords ? '精简无变化' : `显示全部 (${rawItems.length})`}</button>` : `<span class="account-history-count">共 ${rawItems.length} 条</span>`}
         </div>
         <ul class="account-history-list">
-          ${visibleList.map(item => {
+          ${visibleList.map((item, idx) => {
             const tag = EVENT_LABELS[item.eventType] || '记录';
             const badge = formatAccountDeltaBadge(item, isDebt);
             const balanceText = assetsHidden ? '****' : `¥${money(item.amountCents)}`;
-            return `<li class="account-history-item">
+            return `<li class="account-history-item${idx === 0 ? ' is-latest' : ''}">
+              <span class="account-history-dot${idx === 0 ? ' is-fill' : ''}" aria-hidden="true"></span>
               <div class="account-history-left">
                 <div class="account-history-meta">
                   <time>${escapeText(formatShortDateTime(item.at))}</time>
@@ -1100,7 +1350,7 @@ window.LedgerAssetCfo = (() => {
     }));
     checkupSession = {
       book,
-      returnPage: fromPage === 'home' ? 'home' : 'assets',
+      returnPage: ['home', 'global-search'].includes(fromPage) ? fromPage : 'assets',
       queue,
       index: 0,
       checked: new Map(),
@@ -1113,6 +1363,36 @@ window.LedgerAssetCfo = (() => {
     $('asset-checkup-title').focus({ preventScroll: true });
   }
 
+  function syncCheckupLiveRibbon(liveCents) {
+    const ribbonEl = $('asset-checkup-live-ribbon');
+    if (!ribbonEl || !checkupSession) return;
+    const { queue, index, checked } = checkupSession;
+    const total = queue.length;
+    const curAcct = queue[index];
+    let netDeltaCents = 0;
+    let changedCnt = 0;
+    for (const q of queue) {
+      const isCurrentLive = curAcct && q.id === curAcct.id && liveCents !== undefined && !Number.isNaN(liveCents);
+      const draft = checked.get(q.id);
+      if (!isCurrentLive && !draft) continue;
+      const cents = isCurrentLive ? liveCents : draft.cents;
+      const rawDiff = cents - q.amountCents;
+      if (rawDiff !== 0) changedCnt++;
+      netDeltaCents += q.type === 'LIABILITY' ? -rawDiff : rawDiff;
+    }
+    const sparkSvg = '<svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor" aria-hidden="true"><path d="M12 2.5 14.5 9.5 21.5 12 14.5 14.5 12 21.5 9.5 14.5 2.5 12 9.5 9.5Z"/></svg>';
+    if (checked.size === 0 && changedCnt === 0) {
+      ribbonEl.innerHTML = `<span class="chk-ribbon-lead">${sparkSvg}<span>逐卡核对实际余额 · 无变化点左键秒过</span></span><span class="chk-ribbon-pill">共 ${total} 户</span>`;
+    } else {
+      const tone = netDeltaCents > 0 ? 'up' : netDeltaCents < 0 ? 'down' : 'flat';
+      const deltaTxt = netDeltaCents === 0 ? '本批净值持平' : `本批实时 ${formatSignedYuan(netDeltaCents)}`;
+      const leadTxt = checked.size > 0
+        ? `已核对 <b>${checked.size}</b> 户（${changedCnt ? `${changedCnt} 户变动` : '均一致'}）`
+        : `当前试算 · <b>${changedCnt}</b> 户待更新`;
+      ribbonEl.innerHTML = `<span class="chk-ribbon-lead">${sparkSvg}<span>${leadTxt}</span></span><span class="chk-ribbon-pill" data-tone="${tone}">${escapeText(deltaTxt)}</span>`;
+    }
+  }
+
   function updateCheckupDifference(cents) {
     if (!checkupSession) return;
     const acct = checkupSession.queue[checkupSession.index];
@@ -1121,8 +1401,75 @@ window.LedgerAssetCfo = (() => {
     $('asset-checkup-original').textContent = '¥' + money(acct.amountCents);
     const diffEl = $('asset-checkup-difference');
     const delta = cents === undefined ? null : cents - acct.amountCents;
-    diffEl.textContent = delta === null ? '—' : delta === 0 ? '无变化' : formatSignedYuan(delta);
-    diffEl.classList.toggle('positive', (!debt && delta > 0) || (debt && delta < 0));
+    const good = delta !== null && ((!debt && delta > 0) || (debt && delta < 0));
+    const warn = delta !== null && ((!debt && delta < 0) || (debt && delta > 0));
+    if (LedgerThemes.isExtended()) {
+      diffEl.textContent = delta === null ? '待输入' : delta === 0 ? '与上次一致' : `${good ? '▲ ' : '▼ '}${formatSignedYuan(delta)}`;
+      diffEl.dataset.tone = delta === null || delta === 0 ? 'flat' : good ? 'good' : 'warn';
+    } else {
+      diffEl.textContent = delta === null ? '—' : delta === 0 ? '无变化' : formatSignedYuan(delta);
+    }
+    diffEl.classList.toggle('positive', Boolean(good));
+    diffEl.classList.toggle('negative', Boolean(warn));
+    syncCheckupLiveRibbon(cents);
+  }
+
+  function renderCheckupQuickChips(acct, parsed) {
+    const host = $('asset-checkup-quick-chips');
+    if (!host) return;
+    const fxOpen = !$('checkup-fx-panel')?.hidden;
+    const amountInput = $('asset-checkup-amount');
+    const qtyInput = $('checkup-fx-qty');
+    const code = $('checkup-fx-currency')?.value || parsed.fx?.code || 'USDT';
+
+    if (fxOpen && qtyInput) {
+      const origQty = parsed.fx?.qty || '';
+      const hasQty = Boolean((qtyInput.value || '').trim() || origQty);
+      host.innerHTML = `${hasQty ? `<button type="button" data-chk-chip="fx-live">⚡ 按实时重算</button>` : ''}
+        ${origQty ? `<button type="button" data-chk-chip="fx-reset">恢复 ${escapeText(origQty)} ${escapeText(code)}</button>` : ''}
+        <button type="button" data-chk-chip="fx-add-100">+100 ${escapeText(code)}</button>
+        <button type="button" data-chk-chip="fx-add-500">+500 ${escapeText(code)}</button>
+        <button type="button" data-chk-chip="fx-close">直接改 ¥</button>`;
+    } else {
+      host.innerHTML = `<button type="button" data-chk-chip="rmb-reset">恢复原值</button>
+        <button type="button" data-chk-chip="rmb-add-100">+¥100</button>
+        <button type="button" data-chk-chip="rmb-add-1000">+¥1,000</button>
+        <button type="button" data-chk-chip="rmb-zero">清零</button>`;
+    }
+
+    host.querySelectorAll('[data-chk-chip]').forEach(btn => {
+      btn.onclick = () => {
+        const act = btn.dataset.chkChip;
+        if (act === 'fx-live') {
+          if (!qtyInput.value.trim() && parsed.fx?.qty) qtyInput.value = parsed.fx.qty;
+          checkupFx.applyLiveNow?.();
+        } else if (act === 'fx-reset' && parsed.fx) {
+          qtyInput.value = parsed.fx.qty;
+          qtyInput.dispatchEvent(new Event('input'));
+        } else if (act === 'fx-add-100' || act === 'fx-add-500') {
+          const step = act === 'fx-add-100' ? 100 : 500;
+          const cur = Number(String(qtyInput.value || '0').replace(/,/g, '')) || 0;
+          qtyInput.value = String(Math.round((cur + step) * 10000) / 10000);
+          qtyInput.dispatchEvent(new Event('input'));
+        } else if (act === 'fx-close') {
+          $('checkup-fx-toggle')?.click();
+          renderCheckupQuickChips(acct, parsed);
+          amountInput?.focus();
+        } else if (act === 'rmb-reset') {
+          amountInput.value = money(acct.amountCents);
+          checkupAmountField.reset();
+        } else if (act === 'rmb-add-100' || act === 'rmb-add-1000') {
+          const addCents = act === 'rmb-add-100' ? 10_000 : 100_000;
+          const cur = window.LedgerAccountFx.parseAccountAmount(amountInput.value);
+          const base = cur.error ? acct.amountCents : cur.cents;
+          amountInput.value = money(Math.min(99_999_999_999, base + addCents));
+          checkupAmountField.reset();
+        } else if (act === 'rmb-zero') {
+          amountInput.value = '0.00';
+          checkupAmountField.reset();
+        }
+      };
+    });
   }
 
   function renderCheckupCard() {
@@ -1134,23 +1481,76 @@ window.LedgerAssetCfo = (() => {
     const group = accountAssetGroup(acct);
     const bucketKey = accountBucketOf(acct);
     const bucketLabel = window.LedgerAccountFx?.ACCOUNT_BUCKET_META?.[bucketKey]?.label;
+    const isT2 = LedgerThemes.isExtended();
 
     $('asset-checkup-step').textContent = `${index + 1} / ${total}`;
     $('asset-checkup-bar').style.width = `${((index + 1) / total) * 100}%`;
 
+    const lampsEl = $('asset-checkup-lamps');
+    if (lampsEl) {
+      lampsEl.innerHTML = queue.map((q, i) => {
+        const cls = checked.has(q.id) && i !== index ? ' is-done' : i === index ? ' is-cur' : '';
+        return `<span class="chk-lamp${cls}"></span>`;
+      }).join('');
+    }
+
+    const ribbonEl = $('asset-checkup-live-ribbon');
+    if (ribbonEl) {
+      let netDeltaCents = 0;
+      let changedCnt = 0;
+      for (const q of queue) {
+        const draft = checked.get(q.id);
+        if (!draft) continue;
+        const rawDiff = draft.cents - q.amountCents;
+        if (rawDiff !== 0) changedCnt++;
+        netDeltaCents += q.type === 'LIABILITY' ? -rawDiff : rawDiff;
+      }
+      const sparkSvg = '<svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor" aria-hidden="true"><path d="M12 2.5 14.5 9.5 21.5 12 14.5 14.5 12 21.5 9.5 14.5 2.5 12 9.5 9.5Z"/></svg>';
+      if (checked.size === 0) {
+        ribbonEl.innerHTML = `<span class="chk-ribbon-lead">${sparkSvg}<span>逐卡核对实际余额 · 无变化点左键秒过</span></span><span class="chk-ribbon-pill">共 ${total} 户</span>`;
+      } else {
+        const tone = netDeltaCents > 0 ? 'up' : netDeltaCents < 0 ? 'down' : 'flat';
+        const deltaTxt = netDeltaCents === 0 ? '本批净值持平' : `本批实时 ${formatSignedYuan(netDeltaCents)}`;
+        ribbonEl.innerHTML = `<span class="chk-ribbon-lead">${sparkSvg}<span>已核对 <b>${checked.size}</b> 户（${changedCnt ? `${changedCnt} 户更新` : '均一致'}）</span></span><span class="chk-ribbon-pill" data-tone="${tone}">${escapeText(deltaTxt)}</span>`;
+      }
+    }
+
+    const ghost1 = $('asset-checkup-ghost-1');
+    const ghost2 = $('asset-checkup-ghost-2');
+    if (ghost1) {
+      const nextAcct = queue[index + 1];
+      ghost1.hidden = !nextAcct;
+      if (nextAcct) {
+        ghost1.innerHTML = `<span>下一张 (${index + 2}/${total})：${escapeText(nextAcct.name)}</span><span class="chk-ghost-amt">上次 ${nextAcct.type === 'LIABILITY' ? '-' : ''}¥${money(nextAcct.amountCents)}</span>`;
+      }
+    }
+    if (ghost2) {
+      ghost2.hidden = index + 2 >= total;
+    }
+
     const earlyBtn = $('asset-checkup-finish-early');
     earlyBtn.hidden = checked.size === 0;
-    if (checked.size > 0) earlyBtn.textContent = `完成(${checked.size})`;
+    if (checked.size > 0) earlyBtn.textContent = isT2 ? `先存已核(${checked.size})` : `完成(${checked.size})`;
 
-    $('asset-checkup-prev').hidden = index === 0;
+    const prevBtn = $('asset-checkup-prev');
+    if (prevBtn) {
+      if (isT2) {
+        prevBtn.hidden = false;
+        prevBtn.disabled = index === 0;
+      } else {
+        prevBtn.hidden = index === 0;
+      }
+    }
+
     $('asset-checkup-icon').innerHTML = `<span class="assets-row-icon" data-kind="${escapeText(acct.kind)}" data-group="${group}">${accountSymbol(acct.kind)}</span>`;
     $('asset-checkup-name').textContent = acct.name;
     const badge = $('asset-checkup-badge');
-    badge.textContent = debt ? '负债' : (bucketLabel || assetGroupTitles[group] || '资产');
+    badge.textContent = debt ? '信用负债' : (bucketLabel || assetGroupTitles[group] || '资产');
     badge.dataset.debt = String(debt);
+    badge.dataset.bucket = bucketKey;
 
     const daysAgo = acct.lastAt > 0 ? Math.max(0, Math.floor((Date.now() - acct.lastAt) / 86_400_000)) : null;
-    const timeText = daysAgo === null ? '首次核对' : daysAgo === 0 ? '今日已记录' : `${daysAgo} 天前`;
+    const timeText = daysAgo === null ? '首次核对' : daysAgo === 0 ? '今日已核对' : `${daysAgo} 天前`;
     $('asset-checkup-last').textContent = `上次记录：${timeText} · ¥${money(acct.amountCents)}`;
     $('asset-checkup-amount-label').textContent = debt ? '当前实际欠款' : '当前实际余额';
 
@@ -1164,33 +1564,108 @@ window.LedgerAssetCfo = (() => {
     window.LedgerAccountFx.writeAccountError($('asset-checkup-error'), '');
 
     checkupFx.reset();
+    window.LedgerLiveFx?.refresh?.(false);
     if (parsed.fx) {
-      const remembered = window.LedgerAccountFx.loadFxRates()[parsed.fx.code];
-      const nextRate = remembered ? String(remembered) : parsed.fx.rate;
-      checkupFx.openWith({ code: parsed.fx.code, qty: parsed.fx.qty, rate: nextRate });
+      checkupFx.openWith({ code: parsed.fx.code, qty: parsed.fx.qty, rate: parsed.fx.rate });
       const hint = $('checkup-fx-hint');
-      if (hint && Number(nextRate) !== Number(parsed.fx.rate) && !savedDraft) {
-        hint.textContent = `上次持仓 ${parsed.fx.qty} ${parsed.fx.code} @ ${parsed.fx.rate}；已填入记忆汇率 ${nextRate}`;
+      const liveNow = window.LedgerLiveFx?.rateFor?.(parsed.fx.code) || window.LedgerAccountFx.loadFxRates()[parsed.fx.code];
+      if (hint && liveNow && Math.abs(Number(liveNow) - Number(parsed.fx.rate)) > 0.0005 && !savedDraft) {
+        const fmtLive = window.LedgerLiveFx?.formatRate ? window.LedgerLiveFx.formatRate(liveNow) : String(liveNow);
+        hint.textContent = `上次持仓 ${parsed.fx.qty} ${parsed.fx.code} @ ${parsed.fx.rate}；点下方「⚡ 按实时重算」应用今日 ¥${fmtLive}`;
       }
     } else {
       const pref = typeof accountPreferredFx === 'function' ? accountPreferredFx(acct.kind) : '';
       if (pref) {
-        const rate = String(window.LedgerAccountFx.loadFxRates()[pref] || 7.25);
-        $('checkup-fx-currency').value = pref;
-        $('checkup-fx-rate').value = rate;
-        $('checkup-fx-panel').hidden = false;
-        $('checkup-fx-toggle').setAttribute('aria-pressed', 'true');
-        const hint = $('checkup-fx-hint');
-        if (hint) hint.textContent = `输入 ${pref} 数量与汇率，自动折算人民币并同步备注`;
+        const liveRate = window.LedgerLiveFx?.rateFor?.(pref) || window.LedgerAccountFx.loadFxRates()[pref] || 7.24;
+        checkupFx.openWith({ code: pref, qty: '', rate: String(liveRate) }, { useLiveRate: true });
       }
     }
 
+    let checkupSyncedSession = savedDraft?.cryptoSyncResult || null;
+    const renderCheckupCryptoBar = () => {
+      window.LedgerLiveFx?.mountCryptoSyncBar?.({
+        barEl: $('checkup-crypto-sync-bar'),
+        kind: acct.kind,
+        accountUid: acct.uid,
+        sessionResult: checkupSyncedSession,
+        onApplyValuation: res => {
+          checkupSyncedSession = res;
+          $('asset-checkup-amount').value = money(res.totalCnyCents);
+          checkupAmountField.reset();
+          if (res.singleFx && res.singleFx.code) {
+            checkupFx.openWith({ code: res.singleFx.code, qty: res.singleFx.qty, rate: res.singleFx.rate }, { useLiveRate: true });
+          } else {
+            checkupFx.reset();
+            if (res.summaryNote) $('asset-checkup-note').value = res.summaryNote;
+          }
+          renderCheckupQuickChips(acct, parsed);
+          renderCheckupCryptoBar();
+        },
+        onSessionClear: () => {
+          checkupSyncedSession = null;
+        },
+      });
+    };
+    renderCheckupCryptoBar();
+
     checkupAmountField.reset();
     updateCheckupDifference(activeCents);
+    renderCheckupQuickChips(acct, parsed);
+
+    const fxToggleBtn = $('checkup-fx-toggle');
+    if (fxToggleBtn && isT2 && !fxToggleBtn._quickHooked) {
+      fxToggleBtn._quickHooked = true;
+      fxToggleBtn.addEventListener('click', () => {
+        if (!checkupSession) return;
+        const curAcct = checkupSession.queue[checkupSession.index];
+        if (!curAcct) return;
+        const curDraft = checkupSession.checked.get(curAcct.id);
+        const curParsed = window.LedgerAccountFx.parseFxNote(curDraft ? curDraft.description : curAcct.description);
+        renderCheckupQuickChips(curAcct, curParsed);
+      });
+    }
+
+    const queueCard = $('asset-checkup-queue-card');
+    if (queueCard) {
+      const remCnt = Math.max(0, total - checked.size - (checked.has(acct.id) ? 0 : 1));
+      queueCard.innerHTML = `<div class="chk-queue-head">
+          <span>本轮盘点队列进度</span>
+          <span class="chk-queue-rem">${remCnt > 0 ? `剩余 ${remCnt} 户` : '最后一户'}</span>
+        </div>
+        <div class="chk-queue-pills">${queue.map((q, idx) => {
+          const isCur = idx === index;
+          const d = checked.get(q.id);
+          if (isCur) {
+            return `<button type="button" class="chk-q-chip is-cur" data-jump-idx="${idx}">● ${escapeText(q.name)} 核对中</button>`;
+          }
+          if (d) {
+            const rawDiff = d.cents - q.amountCents;
+            const netImpact = q.type === 'LIABILITY' ? -rawDiff : rawDiff;
+            const suffix = rawDiff === 0 ? '一致' : formatSignedYuan(netImpact);
+            const cls = netImpact > 0 ? 'is-up' : netImpact < 0 ? 'is-down' : 'is-done';
+            return `<button type="button" class="chk-q-chip ${cls}" data-jump-idx="${idx}">✓ ${escapeText(q.name)} ${escapeText(suffix)}</button>`;
+          }
+          return `<button type="button" class="chk-q-chip is-pending" data-jump-idx="${idx}">${escapeText(q.name)}</button>`;
+        }).join('')}</div>`;
+      queueCard.querySelectorAll('[data-jump-idx]').forEach(chip => {
+        chip.onclick = () => {
+          const targetIdx = Number(chip.dataset.jumpIdx);
+          if (Number.isFinite(targetIdx) && targetIdx >= 0 && targetIdx < total && targetIdx !== checkupSession.index) {
+            checkupSession.index = targetIdx;
+            renderCheckupCard();
+          }
+        };
+      });
+    }
 
     const isLast = index === total - 1;
-    $('asset-checkup-unchanged').textContent = isLast ? '无变化，完成' : '无变化，下一个';
-    $('asset-checkup-confirm').textContent = isLast ? '完成盘点' : '确认更新，下一个';
+    if (isT2) {
+      $('asset-checkup-unchanged').textContent = isLast ? '✓ 无变化，完成' : '✓ 无变化，下一张';
+      $('asset-checkup-confirm').textContent = isLast ? '完成盘点 ✓' : '更新余额，下一张 ›';
+    } else {
+      $('asset-checkup-unchanged').textContent = isLast ? '无变化，完成' : '无变化，下一个';
+      $('asset-checkup-confirm').textContent = isLast ? '完成盘点' : '确认更新，下一个';
+    }
   }
 
   function stepPreviousCard() {
@@ -1284,7 +1759,12 @@ window.LedgerAssetCfo = (() => {
     $('asset-checkup-finish-early').hidden = true;
     $('asset-checkup-step').textContent = '已完成';
     $('asset-checkup-bar').style.width = '100%';
+    const lampsEl = $('asset-checkup-lamps');
+    if (lampsEl && checkupSession?.queue) {
+      lampsEl.innerHTML = checkupSession.queue.map(() => '<span class="chk-lamp is-done"></span>').join('');
+    }
 
+    const isT2 = LedgerThemes.isExtended();
     const netDiff = summary.afterNetCents - summary.beforeNetCents;
     const pctText = summary.beforeNetCents > 0 && netDiff !== 0
       ? ` (${netDiff > 0 ? '+' : ''}${((netDiff * 100) / summary.beforeNetCents).toFixed(2)}%)`
@@ -1295,45 +1775,159 @@ window.LedgerAssetCfo = (() => {
     const diffTone = netDiff > 0 ? 'up' : netDiff < 0 ? 'down' : 'flat';
 
     const topChanged = (summary.deltas || []).filter(d => d.deltaCents !== 0).slice(0, 3);
+    const rec = summary.reconciliation;
+    const recGap = rec ? Number(rec.unexplainedGapCents || 0) : 0;
+    const recGapLabel = !rec ? '' : Math.abs(recGap) <= 1000
+      ? '账实基本吻合'
+      : recGap < 0
+      ? `未记流出/回撤 ${formatYuan(Math.abs(recGap))}`
+      : `含投资浮盈/未记收入 ${formatSignedYuan(recGap)}`;
+    const recMarkup = rec ? `
+        <div class="checkup-reconcile-box" id="checkup-reconcile-box">
+          <div class="checkup-reconcile-head">
+            <h3>账实差额只读透视（近 ${rec.daysSpan} 天）</h3>
+            <span class="checkup-reconcile-badge" data-tone="${Math.abs(recGap) <= 1000 ? 'ok' : recGap < 0 ? 'warn' : 'up'}">${escapeText(recGapLabel)}</span>
+          </div>
+          <dl class="checkup-reconcile-grid">
+            <div><dt>期间账本结余</dt><dd>${escapeText(formatSignedYuan(rec.ledgerSurplusCents))}</dd></div>
+            <div><dt>实际净值变动</dt><dd>${escapeText(formatSignedYuan(rec.actualNetDeltaCents))}</dd></div>
+            <div><dt>市值/未记差额</dt><dd class="${recGap >= 0 ? 'is-pos' : 'is-neg'}">${escapeText(formatSignedYuan(recGap))}</dd></div>
+          </dl>
+          ${recGap < -1000 ? '<button type="button" class="checkup-reconcile-action" id="checkup-reconcile-quick">去补记 / 导账单 ›</button>' : ''}
+        </div>` : '';
 
     const report = $('asset-checkup-report');
     report.hidden = false;
-    report.innerHTML = `<article class="checkup-report-card">
-        <div class="checkup-report-hero">
-          <span class="checkup-report-kicker">本期盘点战报</span>
-          <strong class="checkup-report-net">${escapeText(formatYuan(summary.afterNetCents))}</strong>
-          <span class="checkup-report-diff" data-tone="${diffTone}">${escapeText(diffBadge)}</span>
-          <p class="checkup-report-meta">已核对 ${summary.checkedCount} 个账户 · ${summary.changedCount} 个余额更新</p>
-        </div>
-        <dl class="checkup-report-totals">
-          <div><dt>盘点后总资产</dt><dd>¥${money(summary.afterAssetsCents)}</dd></div>
-          <div><dt>盘点后总负债</dt><dd>¥${money(summary.afterDebtCents)}</dd></div>
-        </dl>
-        <div class="checkup-report-top">
-          <h3>${topChanged.length ? '变动最大的账户' : '核对明细'}</h3>
-          ${topChanged.length ? `<ul class="checkup-report-list">${topChanged.map(d => {
-            const impact = d.netImpactCents;
-            const tone = impact > 0 ? 'good' : 'warn';
-            return `<li>
-              <span class="assets-row-icon" data-kind="${escapeText(d.kind)}" data-group="${d.type === 'LIABILITY' ? 'debt' : accountAssetGroup(d)}">${accountSymbol(d.kind)}</span>
-              <div class="checkup-report-item-copy">
-                <strong>${escapeText(d.name)}</strong>
-                <small>¥${money(d.beforeCents)} → ¥${money(d.afterCents)}</small>
-              </div>
-              <span class="checkup-report-impact" data-tone="${tone}">${escapeText(formatSignedYuan(impact))}</span>
-            </li>`;
-          }).join('')}</ul>` : '<p class="checkup-report-unchanged">全部已核账户均与上次记录一致，账实相符。</p>'}
-        </div>
-        <button type="button" class="checkup-poster-cta" id="checkup-share-poster">
-          <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
-          <span>生成晒单战报卡（默认隐藏金额）</span>
-        </button>
-      </article>
-      <footer class="checkup-report-actions">
-        <button type="button" class="asset-checkup-btn-secondary" id="checkup-view-trend">查看资产走势</button>
-        <button type="button" class="asset-checkup-btn-primary" id="checkup-done-assets">返回我的资产</button>
-      </footer>`;
 
+    if (isT2) {
+      const rw = resolveRunway();
+      const rwTxt = formatRunwayMonths(rw?.months) || '待解锁';
+      const breakdown = computeBucketBreakdown();
+      const nonZeroBuckets = breakdown.items.filter(i => i.amountCents > 0);
+      const liquidSteadyPct = breakdown.items
+        .filter(i => i.key === 'LIQUID' || i.key === 'STEADY')
+        .reduce((s, i) => s + i.pct, 0);
+      const celebrateArt = `${window.LedgerThemes?.asset?.('') || 'themes/theme-2/assets/'}assets-checkup-clay.webp`;
+      const sparkSvg = '<svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor" aria-hidden="true"><path d="M12 2.5 14.5 9.5 21.5 12 14.5 14.5 12 21.5 9.5 14.5 2.5 12 9.5 9.5Z"/></svg>';
+      const todayIso = localTime(Date.now()).slice(0, 10).replace(/-/g, '.');
+
+      report.innerHTML = `<div class="checkup-report-scroll">
+          <article class="checkup-ticket-shell">
+            <div class="checkup-ticket-stage">
+              <div class="checkup-ticket-hero-grid">
+                <div>
+                  <span class="checkup-report-kicker">${todayIso} · 本期资产盘点战报</span>
+                  <strong class="checkup-report-net">${escapeText(formatYuan(summary.afterNetCents))}</strong>
+                  <span class="checkup-report-diff" data-tone="${diffTone}">${escapeText(diffBadge)}</span>
+                </div>
+                <img class="checkup-celebrate-art" src="${celebrateArt}" alt="" width="144" height="144" decoding="async" draggable="false"/>
+              </div>
+              <dl class="assets-summary-pair assets-metrics-strip checkup-metrics-strip">
+                <div><dt>盘点后总资产</dt><dd>¥${money(summary.afterAssetsCents)}</dd></div>
+                <div><dt>盘点后总负债</dt><dd>${summary.afterDebtCents > 0 ? `-¥${money(summary.afterDebtCents)}` : '¥0.00'}</dd></div>
+                <div><dt>最新自由跑道</dt><dd class="is-coral">${escapeText(rwTxt)}</dd></div>
+              </dl>
+            </div>
+            ${rec ? `<div class="assets-cockpit-seam" aria-hidden="true"><span class="assets-seam-line"></span></div><div class="checkup-ticket-dock">${recMarkup}</div>` : ''}
+          </article>
+
+          <section class="checkup-top-sec">
+            <header class="checkup-top-head">
+              <h3>${topChanged.length ? '本期变动最大账户' : '核对明细'}</h3>
+              <span>${summary.checkedCount} 户已核 · ${summary.changedCount} 户更新</span>
+            </header>
+            <div class="checkup-top-card">
+              ${topChanged.length ? `<ul class="checkup-report-list">${topChanged.map(d => {
+                const impact = d.netImpactCents;
+                const tone = impact > 0 ? 'good' : 'warn';
+                return `<li>
+                  <span class="assets-row-icon" data-kind="${escapeText(d.kind)}" data-group="${d.type === 'LIABILITY' ? 'debt' : accountAssetGroup(d)}">${accountSymbol(d.kind)}</span>
+                  <div class="checkup-report-item-copy">
+                    <strong>${escapeText(d.name)}</strong>
+                    <small>¥${money(d.beforeCents)} → ¥${money(d.afterCents)}</small>
+                  </div>
+                  <span class="checkup-report-impact" data-tone="${tone}">${escapeText(formatSignedYuan(impact))}</span>
+                </li>`;
+              }).join('')}</ul>` : '<p class="checkup-report-unchanged">全部已核账户均与上次记录一致，账实相符。</p>'}
+            </div>
+          </section>
+
+          ${nonZeroBuckets.length ? `<div class="checkup-buckets-strip">
+            <div class="checkup-buckets-head">
+              <span>盘点后四笔钱最新配比</span>
+              <strong>流动安全垫占比 ${liquidSteadyPct.toFixed(1)}%</strong>
+            </div>
+            <div class="assets-alloc-bar is-bucket" aria-hidden="true">${nonZeroBuckets.map(item =>
+              `<span data-bucket="${item.key}" style="--alloc-w:${item.pct.toFixed(2)}%"></span>`
+            ).join('')}</div>
+          </div>` : ''}
+
+          <div class="checkup-share-strip">
+            <div class="checkup-share-copy">
+              <span class="checkup-share-check" aria-hidden="true">✓</span>
+              <div>
+                <strong>默认隐去金额 · 仅晒比例与跑道</strong>
+                <small>生成 1080P 离线打卡手账卡</small>
+              </div>
+            </div>
+            <button type="button" class="checkup-poster-pill" id="checkup-share-poster">${sparkSvg}<span>晒战报 ›</span></button>
+          </div>
+        </div>
+        <footer class="checkup-report-actions">
+          <button type="button" class="asset-checkup-btn-secondary" id="checkup-view-trend">查看净值曲线</button>
+          <button type="button" class="asset-checkup-btn-primary" id="checkup-done-assets">完成并返回资产</button>
+        </footer>`;
+    } else {
+      report.innerHTML = `<article class="checkup-report-card">
+          <div class="checkup-report-hero">
+            <span class="checkup-report-kicker">本期盘点战报</span>
+            <strong class="checkup-report-net">${escapeText(formatYuan(summary.afterNetCents))}</strong>
+            <span class="checkup-report-diff" data-tone="${diffTone}">${escapeText(diffBadge)}</span>
+            <p class="checkup-report-meta">已核对 ${summary.checkedCount} 个账户 · ${summary.changedCount} 个余额更新</p>
+          </div>
+          <dl class="checkup-report-totals">
+            <div><dt>盘点后总资产</dt><dd>¥${money(summary.afterAssetsCents)}</dd></div>
+            <div><dt>盘点后总负债</dt><dd>¥${money(summary.afterDebtCents)}</dd></div>
+          </dl>
+          <div class="checkup-report-top">
+            <h3>${topChanged.length ? '变动最大的账户' : '核对明细'}</h3>
+            ${topChanged.length ? `<ul class="checkup-report-list">${topChanged.map(d => {
+              const impact = d.netImpactCents;
+              const tone = impact > 0 ? 'good' : 'warn';
+              return `<li>
+                <span class="assets-row-icon" data-kind="${escapeText(d.kind)}" data-group="${d.type === 'LIABILITY' ? 'debt' : accountAssetGroup(d)}">${accountSymbol(d.kind)}</span>
+                <div class="checkup-report-item-copy">
+                  <strong>${escapeText(d.name)}</strong>
+                  <small>¥${money(d.beforeCents)} → ¥${money(d.afterCents)}</small>
+                </div>
+                <span class="checkup-report-impact" data-tone="${tone}">${escapeText(formatSignedYuan(impact))}</span>
+              </li>`;
+            }).join('')}</ul>` : '<p class="checkup-report-unchanged">全部已核账户均与上次记录一致，账实相符。</p>'}
+          </div>
+          ${recMarkup}
+          <button type="button" class="checkup-poster-cta" id="checkup-share-poster">
+            <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
+            <span>生成晒单战报卡（默认隐藏金额）</span>
+          </button>
+        </article>
+        <footer class="checkup-report-actions">
+          <button type="button" class="asset-checkup-btn-secondary" id="checkup-view-trend">查看资产走势</button>
+          <button type="button" class="asset-checkup-btn-primary" id="checkup-done-assets">返回我的资产</button>
+        </footer>`;
+    }
+
+    const reconcileQuick = $('checkup-reconcile-quick');
+    if (reconcileQuick) {
+      reconcileQuick.onclick = () => {
+        checkupSession = null;
+        if (window.NextGenGrowth?.openSmartEntryDialog) {
+          go('home', null, false);
+          window.NextGenGrowth.openSmartEntryDialog('smart');
+        } else {
+          go('import', null, false);
+        }
+      };
+    }
     $('checkup-share-poster').onclick = () => {
       window.LedgerCfoGrowth?.openCheckupPoster(summary);
     };

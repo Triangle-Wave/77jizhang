@@ -1,8 +1,8 @@
-/* Theme 2 Unified Warm-Paper Modals (#sheet), Controls & Toasts */
+/* Theme 2 Unified Cream-Peach Marshmallow Modals (#sheet), Controls & Toasts */
 
 /* Hide the frosted bottom pill while any modal dialog is open so Android WebView compositor
    cannot paint the fixed backdrop-filter layer over top-layer ::backdrop scrims. */
-body:has(#sheet[open], #detailDialog[open]) #primary-navigation {
+body:has(dialog[open]) #primary-navigation {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -10,18 +10,24 @@ body:has(#sheet[open], #detailDialog[open]) #primary-navigation {
   backdrop-filter: none;
 }
 
-/* ---------- 1. Centered Warm-Paper Modal Shell ---------- */
-#sheet[open]:not(.capture-viewer):not([data-manual]):not([data-sheet-variant="category-icon-picker"]):not([data-sheet-variant="account-balance"]):not([data-sheet-variant="account-review"]):not([data-sheet-variant="theme-two-stats-detail"]):not([data-sheet-variant="wish-deposit"]):not([data-sheet-variant="wish-fulfill"]):not([data-sheet-variant="wish-terminate"]):not([data-sheet-variant="wish-record"]):not(:has(> #sheet-content > :is(.action-confirm-art, .month-grid-picker, .selection-list, .stats-detail-panel, .t2-datetime-sheet))) {
-  --warm-sheet-paper: #fcf8ef;
-  --warm-sheet-card: #fffdf9;
-  --warm-sheet-well: #faf6ef;
-  --warm-sheet-ink: #2c1a13;
-  --warm-sheet-body: #4a3a2d;
-  --warm-sheet-muted: #695849;
-  --warm-sheet-faint: #9a8877;
-  --warm-sheet-line: #e8dccb;
-  --warm-sheet-input-line: #e4d8c8;
-  --warm-sheet-accent: #b94d33;
+dialog::backdrop {
+  background: var(--t2-scrim);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* ---------- 1. Centered Marshmallow Modal Shell ---------- */
+#sheet[open]:not(.capture-viewer):not([data-manual]):not([data-sheet-variant="category-icon-picker"]):not([data-sheet-variant="account-balance"]):not([data-sheet-variant="account-review"]):not([data-sheet-variant="theme-two-stats-detail"]):not([data-sheet-variant="theme-two-merchant-profile"]):not([data-sheet-variant="wish-deposit"]):not([data-sheet-variant="wish-fulfill"]):not([data-sheet-variant="wish-terminate"]):not([data-sheet-variant="wish-record"]):not([data-sheet-variant^="t2-book-"]):not(:has(> #sheet-content > :is(.action-confirm-art, .month-grid-picker, .selection-list, .stats-detail-panel, .t2-datetime-sheet))) {
+  --warm-sheet-paper: var(--t2-surface);
+  --warm-sheet-card: var(--t2-surface);
+  --warm-sheet-well: var(--t2-well);
+  --warm-sheet-ink: var(--t2-ink);
+  --warm-sheet-body: var(--t2-ink-2);
+  --warm-sheet-muted: var(--t2-muted);
+  --warm-sheet-faint: var(--t2-faint);
+  --warm-sheet-line: var(--t2-line);
+  --warm-sheet-input-line: var(--t2-line);
+  --warm-sheet-accent: var(--t2-accent);
   display: flex;
   flex-direction: column;
   inset: 0;
@@ -35,26 +41,26 @@ body:has(#sheet[open], #detailDialog[open]) #primary-navigation {
   max-height: calc(100dvh - 1.5rem);
   padding: 0;
   border: 0;
-  border-radius: var(--hm-r-sheet);
+  border-radius: var(--t2-r-sheet);
   overflow: hidden;
   background: var(--warm-sheet-paper);
   color: var(--warm-sheet-ink);
-  box-shadow: 0 .85rem 2.25rem -.65rem rgb(70 38 19 / .32);
+  box-shadow: var(--t2-shadow-modal);
   overscroll-behavior: contain;
 }
 
-#sheet.fluid-pending:not(.capture-viewer):not([data-manual]):not([data-sheet-variant="category-icon-picker"]):not([data-sheet-variant="account-balance"]):not([data-sheet-variant="account-review"]):not([data-sheet-variant="theme-two-stats-detail"]):not([data-sheet-variant="wish-deposit"]):not([data-sheet-variant="wish-fulfill"]):not([data-sheet-variant="wish-terminate"]):not([data-sheet-variant="wish-record"]):not(:has(> #sheet-content > :is(.action-confirm-art, .month-grid-picker, .selection-list, .stats-detail-panel, .t2-datetime-sheet))) {
+#sheet.fluid-pending:not(.capture-viewer):not([data-manual]):not([data-sheet-variant="category-icon-picker"]):not([data-sheet-variant="account-balance"]):not([data-sheet-variant="account-review"]):not([data-sheet-variant="theme-two-stats-detail"]):not([data-sheet-variant="theme-two-merchant-profile"]):not([data-sheet-variant="wish-deposit"]):not([data-sheet-variant="wish-fulfill"]):not([data-sheet-variant="wish-terminate"]):not([data-sheet-variant="wish-record"]):not([data-sheet-variant^="t2-book-"]):not(:has(> #sheet-content > :is(.action-confirm-art, .month-grid-picker, .selection-list, .stats-detail-panel, .t2-datetime-sheet))) {
   visibility: visible;
   opacity: 0;
 }
 
-#sheet:not(.capture-viewer):not([data-manual]):not([data-sheet-variant="category-icon-picker"]):not([data-sheet-variant="account-balance"]):not([data-sheet-variant="account-review"]):not([data-sheet-variant="theme-two-stats-detail"]):not([data-sheet-variant="wish-deposit"]):not([data-sheet-variant="wish-fulfill"]):not([data-sheet-variant="wish-terminate"]):not([data-sheet-variant="wish-record"]):not(:has(> #sheet-content > :is(.action-confirm-art, .month-grid-picker, .selection-list, .stats-detail-panel, .t2-datetime-sheet)))::backdrop {
-  background: rgb(49 35 26 / .38);
+#sheet:not(.capture-viewer):not([data-manual]):not([data-sheet-variant="category-icon-picker"]):not([data-sheet-variant="account-balance"]):not([data-sheet-variant="account-review"]):not([data-sheet-variant="theme-two-stats-detail"]):not([data-sheet-variant="theme-two-merchant-profile"]):not([data-sheet-variant="wish-deposit"]):not([data-sheet-variant="wish-fulfill"]):not([data-sheet-variant="wish-terminate"]):not([data-sheet-variant="wish-record"]):not([data-sheet-variant^="t2-book-"]):not(:has(> #sheet-content > :is(.action-confirm-art, .month-grid-picker, .selection-list, .stats-detail-panel, .t2-datetime-sheet)))::backdrop {
+  background: var(--t2-scrim);
   overflow: hidden;
   overscroll-behavior: contain;
 }
 
-#sheet:not(.capture-viewer):not([data-manual]):not([data-sheet-variant="category-icon-picker"]):not([data-sheet-variant="account-balance"]):not([data-sheet-variant="account-review"]):not([data-sheet-variant="theme-two-stats-detail"]):not([data-sheet-variant="wish-deposit"]):not([data-sheet-variant="wish-fulfill"]):not([data-sheet-variant="wish-terminate"]):not([data-sheet-variant="wish-record"]):not(:has(> #sheet-content > :is(.action-confirm-art, .month-grid-picker, .selection-list, .stats-detail-panel, .t2-datetime-sheet))) .sheet-heading {
+#sheet:not(.capture-viewer):not([data-manual]):not([data-sheet-variant="category-icon-picker"]):not([data-sheet-variant="account-balance"]):not([data-sheet-variant="account-review"]):not([data-sheet-variant="theme-two-stats-detail"]):not([data-sheet-variant="theme-two-merchant-profile"]):not([data-sheet-variant="wish-deposit"]):not([data-sheet-variant="wish-fulfill"]):not([data-sheet-variant="wish-terminate"]):not([data-sheet-variant="wish-record"]):not([data-sheet-variant^="t2-book-"]):not(:has(> #sheet-content > :is(.action-confirm-art, .month-grid-picker, .selection-list, .stats-detail-panel, .t2-datetime-sheet))) .sheet-heading {
   position: relative;
   flex: none;
   display: flex;
@@ -67,12 +73,12 @@ body:has(#sheet[open], #detailDialog[open]) #primary-navigation {
   background: transparent;
 }
 
-#sheet:not(.capture-viewer):not([data-manual]):not([data-sheet-variant="category-icon-picker"]):not([data-sheet-variant="account-balance"]):not([data-sheet-variant="account-review"]):not([data-sheet-variant="theme-two-stats-detail"]):not([data-sheet-variant="wish-deposit"]):not([data-sheet-variant="wish-fulfill"]):not([data-sheet-variant="wish-terminate"]):not([data-sheet-variant="wish-record"]):not(:has(> #sheet-content > :is(.action-confirm-art, .month-grid-picker, .selection-list, .stats-detail-panel, .t2-datetime-sheet))) .sheet-heading::before {
+#sheet:not(.capture-viewer):not([data-manual]):not([data-sheet-variant="category-icon-picker"]):not([data-sheet-variant="account-balance"]):not([data-sheet-variant="account-review"]):not([data-sheet-variant="theme-two-stats-detail"]):not([data-sheet-variant="theme-two-merchant-profile"]):not([data-sheet-variant="wish-deposit"]):not([data-sheet-variant="wish-fulfill"]):not([data-sheet-variant="wish-terminate"]):not([data-sheet-variant="wish-record"]):not([data-sheet-variant^="t2-book-"]):not(:has(> #sheet-content > :is(.action-confirm-art, .month-grid-picker, .selection-list, .stats-detail-panel, .t2-datetime-sheet))) .sheet-heading::before {
   content: none;
 }
 
-#sheet:not(.capture-viewer):not([data-manual]):not([data-sheet-variant="category-icon-picker"]):not([data-sheet-variant="account-balance"]):not([data-sheet-variant="account-review"]):not([data-sheet-variant="theme-two-stats-detail"]):not([data-sheet-variant="wish-deposit"]):not([data-sheet-variant="wish-fulfill"]):not([data-sheet-variant="wish-terminate"]):not([data-sheet-variant="wish-record"]):not(:has(> #sheet-content > :is(.action-confirm-art, .month-grid-picker, .selection-list, .stats-detail-panel, .t2-datetime-sheet))) #sheet-title {
-  color: #2c1a13;
+#sheet:not(.capture-viewer):not([data-manual]):not([data-sheet-variant="category-icon-picker"]):not([data-sheet-variant="account-balance"]):not([data-sheet-variant="account-review"]):not([data-sheet-variant="theme-two-stats-detail"]):not([data-sheet-variant="theme-two-merchant-profile"]):not([data-sheet-variant="wish-deposit"]):not([data-sheet-variant="wish-fulfill"]):not([data-sheet-variant="wish-terminate"]):not([data-sheet-variant="wish-record"]):not([data-sheet-variant^="t2-book-"]):not(:has(> #sheet-content > :is(.action-confirm-art, .month-grid-picker, .selection-list, .stats-detail-panel, .t2-datetime-sheet))) #sheet-title {
+  color: var(--t2-ink);
   font-size: clamp(1.0625rem, 4.9vw, 1.22rem);
   font-weight: 740;
   line-height: 1.28;
@@ -80,14 +86,14 @@ body:has(#sheet[open], #detailDialog[open]) #primary-navigation {
   overflow-wrap: anywhere;
 }
 
-#sheet:not(.capture-viewer):not([data-manual]):not([data-sheet-variant="category-icon-picker"]):not([data-sheet-variant="account-balance"]):not([data-sheet-variant="account-review"]):not([data-sheet-variant="theme-two-stats-detail"]):not([data-sheet-variant="wish-deposit"]):not([data-sheet-variant="wish-fulfill"]):not([data-sheet-variant="wish-terminate"]):not([data-sheet-variant="wish-record"]):not(:has(> #sheet-content > :is(.action-confirm-art, .month-grid-picker, .selection-list, .stats-detail-panel, .t2-datetime-sheet))) .sheet-heading > .sheet-close {
+#sheet:not(.capture-viewer):not([data-manual]):not([data-sheet-variant="category-icon-picker"]):not([data-sheet-variant="account-balance"]):not([data-sheet-variant="account-review"]):not([data-sheet-variant="theme-two-stats-detail"]):not([data-sheet-variant="theme-two-merchant-profile"]):not([data-sheet-variant="wish-deposit"]):not([data-sheet-variant="wish-fulfill"]):not([data-sheet-variant="wish-terminate"]):not([data-sheet-variant="wish-record"]):not([data-sheet-variant^="t2-book-"]):not(:has(> #sheet-content > :is(.action-confirm-art, .month-grid-picker, .selection-list, .stats-detail-panel, .t2-datetime-sheet))) .sheet-heading > .sheet-close {
   position: relative;
   inset: auto;
   flex: none;
-  inline-size: 1.8rem;
-  block-size: 1.8rem;
-  width: 1.8rem;
-  height: 1.8rem;
+  inline-size: 1.85rem;
+  block-size: 1.85rem;
+  width: 1.85rem;
+  height: 1.85rem;
   min-inline-size: 0;
   min-block-size: 0;
   min-width: 0;
@@ -97,30 +103,30 @@ body:has(#sheet[open], #detailDialog[open]) #primary-navigation {
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: #f0e8d8;
-  color: #6f5542;
+  background: var(--t2-well);
+  color: var(--t2-ink-2);
   font-size: 1.2rem;
   line-height: 1;
 }
 
-#sheet:not(.capture-viewer):not([data-manual]):not([data-sheet-variant="category-icon-picker"]):not([data-sheet-variant="account-balance"]):not([data-sheet-variant="account-review"]):not([data-sheet-variant="theme-two-stats-detail"]):not([data-sheet-variant="wish-deposit"]):not([data-sheet-variant="wish-fulfill"]):not([data-sheet-variant="wish-terminate"]):not([data-sheet-variant="wish-record"]):not(:has(> #sheet-content > :is(.action-confirm-art, .month-grid-picker, .selection-list, .stats-detail-panel, .t2-datetime-sheet))) .sheet-heading > .sheet-close::before {
+#sheet:not(.capture-viewer):not([data-manual]):not([data-sheet-variant="category-icon-picker"]):not([data-sheet-variant="account-balance"]):not([data-sheet-variant="account-review"]):not([data-sheet-variant="theme-two-stats-detail"]):not([data-sheet-variant="theme-two-merchant-profile"]):not([data-sheet-variant="wish-deposit"]):not([data-sheet-variant="wish-fulfill"]):not([data-sheet-variant="wish-terminate"]):not([data-sheet-variant="wish-record"]):not([data-sheet-variant^="t2-book-"]):not(:has(> #sheet-content > :is(.action-confirm-art, .month-grid-picker, .selection-list, .stats-detail-panel, .t2-datetime-sheet))) .sheet-heading > .sheet-close::before {
   content: "";
   position: absolute;
   inset: -.5rem;
   border-radius: 50%;
 }
 
-#sheet:not(.capture-viewer):not([data-manual]):not([data-sheet-variant="category-icon-picker"]):not([data-sheet-variant="account-balance"]):not([data-sheet-variant="account-review"]):not([data-sheet-variant="theme-two-stats-detail"]):not([data-sheet-variant="wish-deposit"]):not([data-sheet-variant="wish-fulfill"]):not([data-sheet-variant="wish-terminate"]):not([data-sheet-variant="wish-record"]):not(:has(> #sheet-content > :is(.action-confirm-art, .month-grid-picker, .selection-list, .stats-detail-panel, .t2-datetime-sheet))) .sheet-heading > .sheet-close:active:not(:disabled) {
-  background: #e4d8c3;
+#sheet:not(.capture-viewer):not([data-manual]):not([data-sheet-variant="category-icon-picker"]):not([data-sheet-variant="account-balance"]):not([data-sheet-variant="account-review"]):not([data-sheet-variant="theme-two-stats-detail"]):not([data-sheet-variant="theme-two-merchant-profile"]):not([data-sheet-variant="wish-deposit"]):not([data-sheet-variant="wish-fulfill"]):not([data-sheet-variant="wish-terminate"]):not([data-sheet-variant="wish-record"]):not([data-sheet-variant^="t2-book-"]):not(:has(> #sheet-content > :is(.action-confirm-art, .month-grid-picker, .selection-list, .stats-detail-panel, .t2-datetime-sheet))) .sheet-heading > .sheet-close:active:not(:disabled) {
+  background: var(--t2-well-hover);
 }
 
-#sheet:not(.capture-viewer):not([data-manual]):not([data-sheet-variant="category-icon-picker"]):not([data-sheet-variant="account-balance"]):not([data-sheet-variant="account-review"]):not([data-sheet-variant="theme-two-stats-detail"]):not([data-sheet-variant="wish-deposit"]):not([data-sheet-variant="wish-fulfill"]):not([data-sheet-variant="wish-terminate"]):not([data-sheet-variant="wish-record"]):not(:has(> #sheet-content > :is(.action-confirm-art, .month-grid-picker, .selection-list, .stats-detail-panel, .t2-datetime-sheet))) > #sheet-content {
+#sheet:not(.capture-viewer):not([data-manual]):not([data-sheet-variant="category-icon-picker"]):not([data-sheet-variant="account-balance"]):not([data-sheet-variant="account-review"]):not([data-sheet-variant="theme-two-stats-detail"]):not([data-sheet-variant="theme-two-merchant-profile"]):not([data-sheet-variant="wish-deposit"]):not([data-sheet-variant="wish-fulfill"]):not([data-sheet-variant="wish-terminate"]):not([data-sheet-variant="wish-record"]):not([data-sheet-variant^="t2-book-"]):not(:has(> #sheet-content > :is(.action-confirm-art, .month-grid-picker, .selection-list, .stats-detail-panel, .t2-datetime-sheet))) > #sheet-content {
   flex: 1 1 auto;
   min-block-size: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  scrollbar-color: #d8c9b6 transparent;
+  scrollbar-color: var(--t2-line-strong) transparent;
   padding: .15rem 1.125rem 1.15rem;
 }
 
@@ -138,15 +144,15 @@ body:has(#sheet[open], #detailDialog[open]) #primary-navigation {
   max-height: calc(100dvh - 1.5rem);
   padding: 0;
   border: 0;
-  border-radius: var(--hm-r-sheet);
+  border-radius: var(--t2-r-sheet);
   overflow: hidden;
-  background: #fcf8ef;
-  color: #2c1a13;
-  box-shadow: 0 .85rem 2.25rem -.65rem rgb(70 38 19 / .32);
+  background: var(--t2-surface);
+  color: var(--t2-ink);
+  box-shadow: var(--t2-shadow-modal);
 }
 
 #sheet.capture-viewer::backdrop {
-  background: rgb(49 35 26 / .44);
+  background: var(--t2-scrim-strong);
 }
 
 #sheet.capture-viewer .sheet-heading {
@@ -166,7 +172,7 @@ body:has(#sheet[open], #detailDialog[open]) #primary-navigation {
 }
 
 #sheet.capture-viewer #sheet-title {
-  color: #2c1a13;
+  color: var(--t2-ink);
   font-size: clamp(1rem, 4.7vw, 1.16rem);
   font-weight: 740;
 }
@@ -174,8 +180,8 @@ body:has(#sheet[open], #detailDialog[open]) #primary-navigation {
 #sheet.capture-viewer .sheet-heading > .sheet-close {
   position: relative;
   flex: none;
-  inline-size: 1.8rem;
-  block-size: 1.8rem;
+  inline-size: 1.85rem;
+  block-size: 1.85rem;
   min-inline-size: 0;
   min-block-size: 0;
   margin: 0;
@@ -183,8 +189,8 @@ body:has(#sheet[open], #detailDialog[open]) #primary-navigation {
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: #f0e8d8;
-  color: #6f5542;
+  background: var(--t2-well);
+  color: var(--t2-ink-2);
   font-size: 1.2rem;
 }
 
@@ -205,27 +211,28 @@ body:has(#sheet[open], #detailDialog[open]) #primary-navigation {
 
 #sheet.capture-viewer .capture-page .capture-full,
 #sheet.capture-viewer .capture-full {
-  background: #f4ece0;
-  border: 1px solid #eadfce;
-  border-radius: var(--hm-r-md);
+  background: var(--t2-well);
+  border: 1px solid var(--t2-line);
+  border-radius: var(--t2-r-md);
 }
 
 #sheet.capture-viewer .capture-navigation > button {
-  background: #f0e8d8;
-  color: #6b4e38;
+  background: var(--t2-well);
+  color: var(--t2-ink-2);
+  border-radius: var(--t2-r-pill);
 }
 
 #sheet.capture-viewer .capture-navigation > span,
 #sheet.capture-viewer .capture-caption,
 #sheet.capture-viewer .capture-original {
-  color: #695849;
+  color: var(--t2-muted);
 }
 
 #sheet.capture-viewer .shot-gallery-controls > button {
-  border: 1px solid #e2d3be;
-  border-radius: var(--hm-r-pill);
-  background: #f3eadc;
-  color: #3a271b;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-well);
+  color: var(--t2-ink-2);
   font-weight: 640;
 }
 
@@ -237,7 +244,7 @@ button:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
-  outline: 2px solid #b94d33;
+  outline: 2px solid var(--t2-accent);
   outline-offset: 2px;
 }
 
@@ -248,12 +255,12 @@ textarea:focus-visible {
 
 #sheet .sheet-heading > .sheet-close:focus-visible {
   outline: 0;
-  box-shadow: 0 0 0 2px #fcf8ef, 0 0 0 3.5px rgb(185 77 51 / .38);
+  box-shadow: 0 0 0 2px var(--t2-surface), 0 0 0 3.5px rgba(234, 94, 68, .38);
 }
 
 #sheet .sheet-copy {
   margin: 0;
-  color: #59483a;
+  color: var(--t2-ink-2);
   font-size: .875rem;
   line-height: 1.62;
 }
@@ -264,13 +271,13 @@ textarea:focus-visible {
 
 #sheet .sheet-copy b,
 #sheet .sheet-copy strong {
-  color: #2c1a13;
+  color: var(--t2-ink);
 }
 
 #sheet :is(#account-form label, .plan-form label:not(.payment-record-choice), .book-editor-form label, .recovery-reset-form label, #shot-edit-form label, .vip-redeem-form label, .support-form label.support-field-label) {
   display: block;
   margin: .62rem 0 .28rem;
-  color: #4a3a2d;
+  color: var(--t2-ink-2);
   font-size: .84rem;
   font-weight: 640;
 }
@@ -281,36 +288,36 @@ textarea:focus-visible {
 
 #sheet :is(.month-input, .support-textarea, .support-select) {
   margin: 0;
-  border: 1px solid #e4d8c8;
-  border-radius: var(--hm-r-md);
-  background-color: #faf6ef;
-  color: #2c1a13;
+  border: 1px solid var(--t2-line);
+  border-radius: var(--t2-r-md);
+  background-color: var(--t2-well);
+  color: var(--t2-ink);
   font-size: .95rem;
   box-shadow: none;
 }
 
 #sheet :is(.month-input, .support-textarea)::placeholder {
-  color: #9a8877;
+  color: var(--t2-faint);
   opacity: 1;
 }
 
 #sheet :is(.month-input, .support-textarea):focus,
 #sheet :is(.month-input, .support-textarea):focus-visible {
   outline: none;
-  border-color: #b94d33;
-  background-color: #fffdf9;
-  box-shadow: 0 0 0 3px rgb(185 77 51 / .14);
+  border-color: var(--t2-accent);
+  background-color: var(--t2-surface);
+  box-shadow: var(--t2-focus-ring);
 }
 
 #sheet :is(.month-input, .support-textarea)[aria-invalid="true"] {
-  border-color: #cf5648;
-  background-color: #fff8f7;
-  box-shadow: 0 0 0 3px rgb(207 86 72 / .14);
+  border-color: var(--t2-danger);
+  background-color: #fff6f6;
+  box-shadow: 0 0 0 3px rgba(242, 90, 85, .14);
 }
 
 #sheet :is(.account-field-error, .shot-error) {
   margin: .42rem 0 0;
-  color: #b4362c;
+  color: var(--t2-danger-ink);
   font-size: .82rem;
   font-weight: 560;
   line-height: 1.45;
@@ -322,17 +329,17 @@ textarea:focus-visible {
 
 #sheet .raw-text {
   padding: .75rem .85rem;
-  border: 1px solid #e8dccb;
-  border-radius: var(--hm-r-md);
-  background: #fffdf9;
-  color: #4a3a2d;
+  border: 1px solid var(--t2-line);
+  border-radius: var(--t2-r-md);
+  background: var(--t2-well);
+  color: var(--t2-ink-2);
   font-size: .82rem;
   line-height: 1.62;
 }
 
 #sheet .settings-help h3 {
   margin: .95rem 0 .28rem;
-  color: #2c1a13;
+  color: var(--t2-ink);
   font-size: .95rem;
   font-weight: 720;
 }
@@ -343,21 +350,21 @@ textarea:focus-visible {
 
 #sheet .settings-help p {
   margin: 0;
-  color: #5c4b3d;
+  color: var(--t2-ink-2);
   font-size: .85rem;
   line-height: 1.62;
 }
 
 #sheet .export-progress {
-  color: #2c1a13;
+  color: var(--t2-ink);
 }
 
 #sheet .export-progress .recognition-spinner {
-  border-color: #e6d6c2;
-  border-top-color: #b94d33;
+  border-color: var(--t2-track);
+  border-top-color: var(--t2-accent);
 }
 
-/* ---------- 4. Warm Card Option Rows (.sheet-row) ---------- */
+/* ---------- 4. Marshmallow Card Option Rows (.sheet-row) ---------- */
 #sheet .sheet-row {
   display: flex;
   align-items: center;
@@ -367,15 +374,15 @@ textarea:focus-visible {
   min-block-size: 3.2rem;
   margin: 0;
   padding: .72rem .9rem;
-  border: 1px solid #e8dccb;
-  border-radius: var(--hm-r-lg);
-  background: #fffdf9;
+  border: 1px solid var(--t2-line);
+  border-radius: var(--t2-r-lg);
+  background: var(--t2-surface);
   background-image: none;
-  color: #2c1a13;
+  color: var(--t2-ink);
   font-size: .94rem;
   font-weight: 600;
   text-align: start;
-  box-shadow: 0 .16rem .45rem -.3rem rgb(82 50 31 / .12);
+  box-shadow: var(--t2-shadow-soft);
 }
 
 #sheet .sheet-row + .sheet-row {
@@ -388,14 +395,14 @@ textarea:focus-visible {
 }
 
 #sheet button.sheet-row:active:not(:disabled) {
-  background-color: #f6ede0;
-  border-color: #d8c6b0;
+  background-color: var(--t2-accent-soft);
+  border-color: var(--t2-accent-border);
   filter: none;
 }
 
 #sheet .sheet-row > span:first-child > b {
   display: block;
-  color: #2c1a13;
+  color: var(--t2-ink);
   font-weight: 680;
 }
 
@@ -403,19 +410,19 @@ textarea:focus-visible {
 #sheet .sheet-row small {
   display: block;
   margin-top: .14rem;
-  color: #695849;
+  color: var(--t2-muted);
   font-size: .78rem;
   font-weight: 450;
   line-height: 1.4;
 }
 
 #sheet .sheet-row > :last-child:not(span:first-child) {
-  color: #8c7662;
+  color: var(--t2-muted);
   flex: none;
 }
 
 #sheet .sheet-row > strong:last-child {
-  color: #2c1a13;
+  color: var(--t2-ink);
   font-variant-numeric: tabular-nums;
 }
 
@@ -429,7 +436,7 @@ textarea:focus-visible {
 }
 
 #sheet #payment-confirm-form .payment-record-choice {
-  color: #4a3a2d;
+  color: var(--t2-ink-2);
   font-size: .88rem;
   font-weight: 560;
 }
@@ -443,23 +450,23 @@ textarea:focus-visible {
 #sheet .category-picker .direction-choices {
   margin: 0 0 .2rem;
   padding: .22rem;
-  border: 1px solid #e6d8c5;
-  border-radius: var(--hm-r-pill);
-  background: #efe5d6;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-track);
   box-shadow: none;
 }
 
 #sheet .category-picker .direction-choices > button {
-  border-radius: var(--hm-r-pill);
-  color: #695849;
+  border-radius: var(--t2-r-pill);
+  color: var(--t2-muted);
   font-weight: 600;
 }
 
 #sheet .category-picker .direction-choices > button.active {
-  background: #fffdf9;
-  color: #b94d33;
+  background: var(--t2-surface);
+  color: var(--t2-accent);
   font-weight: 720;
-  box-shadow: 0 .14rem .36rem -.16rem rgb(82 50 31 / .18);
+  box-shadow: var(--t2-shadow-soft);
 }
 
 #sheet .category-picker .sheet-row[data-category] {
@@ -469,10 +476,10 @@ textarea:focus-visible {
 }
 
 #sheet .category-picker .sheet-row[data-category] > span:last-child {
-  color: #b94d33;
+  color: var(--t2-accent);
 }
 
-/* ---------- 5. Warm Pill Action Buttons ---------- */
+/* ---------- 5. Jelly Pill Action Buttons ---------- */
 #sheet .sheet-actions {
   display: flex;
   gap: .56rem;
@@ -482,12 +489,12 @@ textarea:focus-visible {
 #sheet .sheet-actions > button {
   flex: 1 1 0;
   min-inline-size: 0;
-  min-block-size: 2.75rem;
+  min-block-size: 2.85rem;
   padding: .5rem .72rem;
-  border: 1px solid #e2d3be;
-  border-radius: var(--hm-r-pill);
-  background: #f3eadc;
-  color: #3a271b;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-well);
+  color: var(--t2-ink-2);
   font-size: .92rem;
   font-weight: 680;
   line-height: 1.25;
@@ -496,7 +503,7 @@ textarea:focus-visible {
 }
 
 #sheet .sheet-actions > button:active:not(:disabled) {
-  background: #e9dcc7;
+  background: var(--t2-well-hover);
   filter: none;
 }
 
@@ -505,46 +512,46 @@ textarea:focus-visible {
 #sheet .support-new-btn.primary,
 #sheet .book-create-btn.primary {
   border: 0;
-  border-radius: var(--hm-r-pill);
-  background: linear-gradient(108deg, #f58f58, #de5f47);
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-cta);
   color: #fff;
   font-weight: 720;
-  box-shadow: 0 .34rem .7rem -.26rem rgb(214 88 62 / .46), inset 0 1px 0 rgb(255 255 255 / .28);
-  text-shadow: 0 1px 1px rgb(135 45 24 / .2);
+  box-shadow: var(--t2-cta-shadow);
+  text-shadow: 0 1px 1px rgba(175, 48, 28, .18);
 }
 
 #sheet .sheet-actions > button.primary:active:not(:disabled),
 #sheet:is([data-sheet-variant="export-bills"], [data-sheet-variant="ops-notice"]) .sheet-actions > button.primary:active:not(:disabled),
 #sheet .support-new-btn.primary:active:not(:disabled),
 #sheet .book-create-btn.primary:active:not(:disabled) {
-  background: linear-gradient(108deg, #ea824c, #cf533c);
+  background: var(--t2-cta-press);
   filter: none;
-  box-shadow: 0 .22rem .48rem -.2rem rgb(214 88 62 / .42);
+  box-shadow: var(--t2-cta-shadow-sm);
 }
 
 #sheet .sheet-actions > .danger {
   border: 0;
-  border-radius: var(--hm-r-pill);
-  background: #df6854;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-danger);
   color: #fff;
   font-weight: 720;
-  box-shadow: 0 .34rem .7rem -.26rem rgb(223 104 84 / .48);
+  box-shadow: var(--t2-danger-shadow);
   text-shadow: none;
 }
 
 #sheet .sheet-actions > .danger:active:not(:disabled) {
-  background: #cb5744;
+  background: var(--t2-danger-press);
   filter: none;
 }
 
 #sheet .sheet-actions > #discard-edits {
-  border: 1px solid #f0cfc8;
-  background: #fdede9;
-  color: #b23b2c;
+  border: 0;
+  background: var(--t2-danger-soft);
+  color: var(--t2-danger-ink);
 }
 
 #sheet .sheet-actions > #discard-edits:active:not(:disabled) {
-  background: #f8ddd6;
+  background: #ffd9d7;
 }
 
 #sheet .load-more-records {
@@ -552,10 +559,10 @@ textarea:focus-visible {
   margin: .85rem auto .15rem;
   min-block-size: 2.65rem;
   padding: .46rem 1.25rem;
-  border: 1px solid #e2d3be;
-  border-radius: var(--hm-r-pill);
-  background: #f3eadc;
-  color: #5c422e;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-well);
+  color: var(--t2-ink-2);
   font-size: .86rem;
   font-weight: 660;
 }
@@ -563,30 +570,30 @@ textarea:focus-visible {
 /* ---------- 6. Feature Sheet Refinements ---------- */
 /* Multi-book sheets */
 #sheet .book-list-item.active {
-  border-color: #c85b3f;
-  background: #fbf2ea;
+  border-color: var(--t2-accent-border);
+  background: var(--t2-accent-soft);
 }
 
 #sheet .book-item-icon {
-  background: #f8e6da;
-  color: #b94d33;
+  background: var(--t2-peach-bg);
+  color: var(--t2-peach-ink);
 }
 
 #sheet .book-item-check,
 #sheet .book-pick-tail {
-  color: #b94d33;
+  color: var(--t2-accent);
 }
 
 #sheet .book-create-btn.primary > small {
-  color: rgb(255 250 244 / .92);
+  color: rgba(255, 255, 255, .92);
   font-weight: 640;
 }
 
 #sheet .book-batch-entry-btn {
-  border-color: #e2cbb4;
-  border-radius: var(--hm-r-pill);
-  background: #f6ede0;
-  color: #7a3b22;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-accent-soft);
+  color: var(--t2-accent-strong);
 }
 
 #sheet .book-delete-entry {
@@ -596,10 +603,10 @@ textarea:focus-visible {
   inline-size: 100%;
   min-block-size: 2.75rem;
   margin-top: .15rem;
-  border: 1px solid #f0cfc8;
-  border-radius: var(--hm-r-pill);
-  background: #fdede9;
-  color: #b23b2c;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-danger-soft);
+  color: var(--t2-danger-ink);
   font-size: .9rem;
   font-weight: 680;
 }
@@ -607,26 +614,26 @@ textarea:focus-visible {
 /* Export bills sheet */
 #sheet .export-formats legend,
 #sheet .export-format small {
-  color: #695849;
+  color: var(--t2-muted);
 }
 
 #sheet .export-format {
-  background: #faf5ee;
-  border: 1px solid #e7dac8;
-  border-radius: var(--hm-r-lg);
+  background: var(--t2-well);
+  border: 1px solid var(--t2-line);
+  border-radius: var(--t2-r-lg);
 }
 
 #sheet .export-format:has(input:checked) {
-  background: #fbf0e7;
-  border-color: #d6856a;
+  background: var(--t2-accent-soft);
+  border-color: var(--t2-accent-border);
 }
 
 #sheet .export-format input {
-  accent-color: #b94d33;
+  accent-color: var(--t2-accent);
 }
 
 #sheet .export-format b {
-  color: #2c1a13;
+  color: var(--t2-ink);
 }
 
 /* Support ticket sheets: preserve compact checkbox size (<40px) & 320px action grid */
@@ -638,7 +645,7 @@ textarea:focus-visible {
   min-inline-size: 1.05rem;
   min-block-size: 1.05rem;
   flex: 0 0 1.05rem;
-  accent-color: #b94d33;
+  accent-color: var(--t2-accent);
 }
 
 #sheet .support-detail-actions {
@@ -655,10 +662,10 @@ textarea:focus-visible {
   margin-top: .55rem;
   min-block-size: 2.4rem;
   padding: .38rem 1rem;
-  border: 1px solid #e2d3be;
-  border-radius: var(--hm-r-pill);
-  background: #f3eadc;
-  color: #5c422e;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-well);
+  color: var(--t2-ink-2);
   font-weight: 660;
 }
 
@@ -667,7 +674,7 @@ textarea:focus-visible {
   border: 1px solid #cfa264;
   background: linear-gradient(113deg, #e1a553, #f8d8a0 53%, #f6a150);
   color: #492b14;
-  box-shadow: 0 .28rem .62rem -.22rem rgb(184 134 62 / .42), inset 0 1px 0 rgb(255 255 255 / .4);
+  box-shadow: 0 .28rem .62rem -.22rem rgba(184, 134, 62, .42), inset 0 1px 0 rgba(255, 255, 255, .4);
   text-shadow: none;
 }
 
@@ -679,30 +686,118 @@ textarea:focus-visible {
 #sheet[data-sheet-variant="vip-redeem"] .month-input:focus,
 #sheet[data-sheet-variant="vip-redeem"] .month-input:focus-visible {
   border-color: #b88940;
-  box-shadow: 0 0 0 3px rgb(184 137 64 / .16);
+  box-shadow: 0 0 0 3px rgba(184, 137, 64, .16);
 }
 
-/* ---------- 7. Global Warm Toasts & Undo Bar ---------- */
+/* ---------- 7. Global Toasts & Undo Bar ---------- */
 .toast {
-  background: rgb(42 27 19 / .92);
-  color: #fffaf3;
-  box-shadow: 0 12px 28px -8px rgb(42 27 19 / .36);
+  background: rgba(34, 27, 24, .92);
+  color: #ffffff;
+  box-shadow: 0 12px 28px -8px rgba(34, 27, 24, .34);
 }
 
 .delete-undo {
-  background: rgb(42 27 19 / .92);
-  color: #fffaf3;
-  box-shadow: 0 12px 28px -8px rgb(42 27 19 / .36);
+  background: rgba(34, 27, 24, .92);
+  color: #ffffff;
+  box-shadow: 0 12px 28px -8px rgba(34, 27, 24, .34);
 }
 
 .delete-undo > span:before {
-  color: rgb(255 245 234 / .65);
+  color: rgba(255, 255, 255, .65);
 }
 
 .delete-undo button {
-  color: #ffb38a;
+  color: #ffa87a;
 }
 
 .delete-undo button:active:not(:disabled) {
-  background: rgb(255 179 138 / .16);
+  background: rgba(255, 168, 122, .16);
+}
+
+/* ---------- 8. Shared Frameless Subcategory Pills & Pickers ---------- */
+.manual-sub-scroll {
+  display: flex;
+  align-items: center;
+  gap: .38rem;
+  padding-inline-end: 1.15rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x;
+  -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 1.25rem), transparent 100%);
+  mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 1.25rem), transparent 100%);
+}
+
+.manual-sub-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.manual-sub-pill {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: auto;
+  min-inline-size: 0;
+  block-size: 29px;
+  min-block-size: 29px;
+  max-block-size: 32px;
+  padding: 0 11px;
+  border: 1px solid var(--t2-line);
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-well);
+  color: var(--t2-ink-2);
+  font-size: 12.5px;
+  font-weight: 580;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.manual-sub-pill.is-active {
+  background: var(--t2-peach-bg);
+  border-color: var(--t2-peach-edge);
+  color: var(--t2-accent-strong);
+  font-weight: 700;
+}
+
+.record-inline-sub-ribbon {
+  margin: .38rem .95rem .18rem;
+  padding: .42rem 0;
+  border-top: 1px solid var(--t2-line);
+  border-bottom: 1px solid var(--t2-line);
+}
+
+.record-inline-sub-ribbon[hidden],
+.mp-recat-subs[hidden] {
+  display: none;
+}
+
+.quick-cat-sub-ribbon {
+  margin: .62rem 0 0;
+  padding: .46rem 0 .06rem;
+  border-top: 1px solid var(--t2-line);
+}
+
+.mp-recat-subs {
+  margin: .52rem 0 0;
+  padding: .44rem 0;
+  border-top: 1px solid var(--t2-line);
+  border-bottom: 1px solid var(--t2-line);
+}
+
+.category-picker .record-picker-item + .record-picker-item {
+  border-top: 1px solid var(--t2-line);
+}
+
+.category-picker .record-picker-item .sheet-row {
+  border-top: 0;
+  border-bottom: 0;
+}
+
+.category-picker .record-picker-subs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .34rem;
+  padding: 0 .35rem .56rem 2.65rem;
 }

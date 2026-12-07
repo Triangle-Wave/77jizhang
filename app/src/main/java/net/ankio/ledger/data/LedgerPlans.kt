@@ -116,6 +116,33 @@ internal class LedgerPlans(private val store: LedgerStore, private val bookUid: 
     internal fun budgetConfigForMonth(month: String, db: SQLiteDatabase = store.readableDatabase): Pair<Long, Boolean>? =
         budgetForMonth(db, month)?.let { it.amount to it.warnAt80 }
 
+    internal fun budgetCategoryLimitsForMonth(month: String, db: SQLiteDatabase = store.readableDatabase): Map<String, Long> =
+        budgetLimits(db, budgetForMonth(db, month))
+
+    private fun hasOwnBudgetRow(db: SQLiteDatabase, month: String): Boolean {
+        val sql = if (cleanBookUid == null) {
+            "SELECT 1 FROM monthly_budgets WHERE month=? LIMIT 1"
+        } else {
+            "SELECT 1 FROM book_monthly_budgets WHERE book_uid=? AND month=? LIMIT 1"
+        }
+        val args = if (cleanBookUid == null) arrayOf(month) else arrayOf(cleanBookUid, month)
+        return db.rawQuery(sql, args).use { it.moveToFirst() }
+    }
+
+    private fun fallbackCarryBefore(db: SQLiteDatabase, month: String): Budget? {
+        val sql = if (cleanBookUid == null) {
+            "SELECT month,amount,carry_forward,warn_at_80 FROM monthly_budgets WHERE month<? ORDER BY month DESC LIMIT 1"
+        } else {
+            "SELECT month,amount,carry_forward,warn_at_80 FROM book_monthly_budgets WHERE book_uid=? AND month<? ORDER BY month DESC LIMIT 1"
+        }
+        val args = if (cleanBookUid == null) arrayOf(month) else arrayOf(cleanBookUid, month)
+        return db.rawQuery(sql, args).use { row ->
+            if (!row.moveToFirst()) return@use null
+            Budget(row.getString(0), row.getLong(1), row.getInt(2) == 1, row.getInt(3) == 1)
+                .takeIf { it.carryForward }
+        }
+    }
+
     private fun budgetForMonth(db: SQLiteDatabase, month: String): Budget? {
         val sql = if (cleanBookUid == null) {
             "SELECT month,amount,carry_forward,warn_at_80 FROM monthly_budgets WHERE month<=? ORDER BY month DESC LIMIT 1"
@@ -148,19 +175,59 @@ internal class LedgerPlans(private val store: LedgerStore, private val bookUid: 
         val window = read.window(month)
         val db = store.readableDatabase
         val budget = budgetForMonth(db, month)
+        val hasOwnBudget = hasOwnBudgetRow(db, month)
+        val inheritedFromMonth = budget?.month?.takeIf { it != month }
+        val fallbackCarry = fallbackCarryBefore(db, month)
         val limits = JSONArray()
         for ((name, amount) in budgetLimits(db, budget)) limits.put(JSONObject().put("name", name).put("amount", amount))
         val totals = read.budgetCategoryTotals(window).filter { it.direction == Direction.EXPENSE.name }
         val expenses = JSONArray()
         for (row in totals) expenses.put(JSONObject().put("name", row.name).put("amount", row.amount))
-        val settingsMonth = java.time.YearMonth.from(
+        val settingsMonth = YearMonth.from(
             java.time.Instant.ofEpochMilli(window.start).atZone(java.time.ZoneId.systemDefault()),
         ).toString()
         val settingsInstallment = LedgerInstallments.monthlyAmortizationSummary(store, cleanBookUid, settingsMonth)
         val effectiveSpent = (totals.sumOf { it.amount } + settingsInstallment.budgetDeltaCents).coerceAtLeast(0L)
+
+        val prevMonthStr = YearMonth.parse(settingsMonth).minusMonths(1).toString()
+        val prevWindow = read.window(prevMonthStr)
+        val prevTotals = read.budgetCategoryTotals(prevWindow).filter { it.direction == Direction.EXPENSE.name }
+        val prevExpenses = JSONArray()
+        for (row in prevTotals) prevExpenses.put(JSONObject().put("name", row.name).put("amount", row.amount))
+        val prevInstallment = LedgerInstallments.monthlyAmortizationSummary(store, cleanBookUid, prevMonthStr)
+        val prevEffectiveSpent = (prevTotals.sumOf { it.amount } + prevInstallment.budgetDeltaCents).coerceAtLeast(0L)
+
+        var excludedCount = 0
+        var excludedCents = 0L
+        db.rawQuery(
+            """SELECT COUNT(*), COALESCE(SUM(r.amount), 0) FROM records r
+               WHERE r.state='POSTED' AND r.direction='EXPENSE'
+                 AND COALESCE(r.exclude_from_budget, 0)=1
+                 AND r.occurred_at>=? AND r.occurred_at<?
+                 AND COALESCE(r.book_uid, '')=?
+                 AND NOT EXISTS(SELECT 1 FROM record_deletions d WHERE d.record_id=r.id)""",
+            arrayOf(window.start.toString(), window.end.toString(), cleanBookUid.orEmpty()),
+        ).use { c ->
+            if (c.moveToFirst()) {
+                excludedCount = c.getInt(0)
+                excludedCents = c.getLong(1).coerceAtLeast(0L)
+            }
+        }
+        val notificationsAllowed = runCatching { BudgetAlertNotifier.isNotificationAllowed(store.widgetContext()) }.getOrDefault(true)
+
         return JSONObject().put("amount", budget?.amount ?: JSONObject.NULL)
             .put("carryForward", budget?.carryForward ?: false).put("warnAt80", budget?.warnAt80 ?: true)
+            .put("hasOwnBudget", hasOwnBudget)
+            .put("inheritedFromMonth", inheritedFromMonth ?: JSONObject.NULL)
+            .put("fallbackCarryMonth", fallbackCarry?.month ?: JSONObject.NULL)
+            .put("fallbackCarryAmount", fallbackCarry?.amount ?: JSONObject.NULL)
             .put("limits", limits).put("expenses", expenses).put("spent", effectiveSpent)
+            .put("prevMonth", prevMonthStr)
+            .put("prevSpent", prevEffectiveSpent)
+            .put("prevExpenses", prevExpenses)
+            .put("excludedCount", excludedCount)
+            .put("excludedCents", excludedCents)
+            .put("notificationsAllowed", notificationsAllowed)
             .put(
                 "installmentAmortization",
                 JSONObject()
@@ -226,7 +293,7 @@ internal class LedgerPlans(private val store: LedgerStore, private val bookUid: 
         runCatching { BudgetAlertNotifier.reconcileBook(store.widgetContext(), store, cleanBookUid, month) }
     }
 
-    fun clearBudget(month: String) {
+    fun clearBudget(month: String, stopCarryForward: Boolean = true) {
         LedgerReadView(store, cleanBookUid).window(month)
         val db = store.writableDatabase
         db.beginTransaction()
@@ -237,6 +304,19 @@ internal class LedgerPlans(private val store: LedgerStore, private val bookUid: 
             } else {
                 db.delete("book_monthly_budget_category_limits", "book_uid=? AND month=?", arrayOf(cleanBookUid, month))
                 db.delete("book_monthly_budgets", "book_uid=? AND month=?", arrayOf(cleanBookUid, month))
+            }
+            if (stopCarryForward) {
+                var guard = 0
+                while (guard++ < 24) {
+                    val inherited = budgetForMonth(db, month)
+                    if (inherited == null || inherited.month >= month || !inherited.carryForward) break
+                    val resetValues = ContentValues().apply { put("carry_forward", 0) }
+                    if (cleanBookUid == null) {
+                        db.update("monthly_budgets", resetValues, "month=?", arrayOf(inherited.month))
+                    } else {
+                        db.update("book_monthly_budgets", resetValues, "book_uid=? AND month=?", arrayOf(cleanBookUid, inherited.month))
+                    }
+                }
             }
             db.setTransactionSuccessful()
         } finally {

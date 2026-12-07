@@ -1,0 +1,2432 @@
+/* monthly-report.css: Theme-2 ("奶油蜜桃软糖风") Monthly & Annual Review Module (#monthly-review.mr2-page)
+   and Dual-Style Cream-Peach Privacy Poster Sheet ([data-sheet-variant="mr-poster"]).
+   Strictly consumes --t2-* tokens from foundation/theme-tokens.css; Android 11 WebView compatible. */
+
+.native-app #monthly-review.mr2-page:not(.mobile-active) {
+  display: none;
+}
+
+.native-app #monthly-review.mr2-page.mobile-active {
+  --mr2-gutter: clamp(.78rem, 3.8vw, 1.05rem);
+  --mr2-gap: .75rem;
+  display: flex;
+  flex-direction: column;
+  padding: 0 var(--mr2-gutter) max(1.65rem, env(safe-area-inset-bottom));
+  background: var(--t2-canvas);
+  color: var(--t2-ink);
+  font-family: var(--t2-font-sans);
+  font-variant-numeric: tabular-nums;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#monthly-review.mr2-page [hidden] {
+  display: none !important;
+}
+
+#monthly-review.mr2-page h1,
+#monthly-review.mr2-page h2,
+#monthly-review.mr2-page p,
+#monthly-review.mr2-page dl,
+#monthly-review.mr2-page dd,
+#monthly-review.mr2-page dt {
+  margin: 0;
+}
+
+#monthly-review.mr2-page button {
+  box-sizing: border-box;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+
+#monthly-review.mr2-page button:focus-visible {
+  outline: 2px solid var(--t2-accent);
+  outline-offset: 2px;
+}
+
+/* ---------- 1. Sticky Balanced 3-Column Header ---------- */
+#monthly-review.mr2-page .mr2-header {
+  position: sticky;
+  top: 0;
+  z-index: 8;
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(2.25rem, 1fr) minmax(0, auto) minmax(max-content, 1fr);
+  align-items: center;
+  gap: .3rem;
+  min-block-size: calc(var(--home-status-inset, 0px) + 2.85rem);
+  margin: 0 calc(0px - var(--mr2-gutter)) .2rem;
+  padding: calc(var(--home-status-inset, 0px) + .12rem) var(--mr2-gutter) .22rem;
+  background:
+    radial-gradient(ellipse 92% 24rem at 100% 0%, var(--t2-canvas-glow-peach), transparent 52%),
+    radial-gradient(ellipse 88% 22rem at 0% 0%, var(--t2-canvas-glow-cream), transparent 50%),
+    var(--t2-canvas-base);
+}
+
+#monthly-review.mr2-page .mr2-header.is-scrolled {
+  border-bottom: 1px solid var(--t2-line);
+}
+
+#monthly-review.mr2-page .mr2-back-btn {
+  justify-self: start;
+  display: inline-grid;
+  place-items: center;
+  inline-size: max(2.75rem, 44px);
+  block-size: max(2.75rem, 44px);
+  margin-inline-start: -.55rem;
+  padding: 0;
+  border-radius: var(--t2-r-pill);
+  color: var(--t2-ink);
+}
+
+#monthly-review.mr2-page .mr2-back-btn .budget-icon {
+  inline-size: 1.28rem;
+  block-size: 1.28rem;
+  transform: none;
+}
+
+#monthly-review.mr2-page .mr2-back-btn:active {
+  background: var(--t2-well);
+}
+
+#monthly-review.mr2-page #monthly-review-title {
+  grid-column: 2;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  color: var(--t2-ink);
+  font-size: clamp(.95rem, 4.3vw, 1.06rem);
+  font-weight: 760;
+  letter-spacing: -.01em;
+  line-height: 1.24;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#monthly-review.mr2-page #monthly-review-title:focus:not(:focus-visible) {
+  outline: none;
+}
+
+#monthly-review.mr2-page .mr2-header-right {
+  grid-column: 3;
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: .42rem;
+}
+
+#monthly-review.mr2-page .mr2-icon-pill {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  border: 1px solid var(--t2-glass-border);
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-glass);
+  box-shadow: var(--t2-shadow-pill);
+  color: var(--t2-ink-2);
+}
+
+#monthly-review.mr2-page .mr2-icon-pill::before {
+  content: "";
+  position: absolute;
+  inset: -.5rem -.18rem -.5rem -.82rem;
+  border-radius: var(--t2-r-pill);
+}
+
+#monthly-review.mr2-page .mr2-peach-pill::before {
+  content: "";
+  position: absolute;
+  inset: -.5rem -.25rem -.5rem -.18rem;
+  border-radius: var(--t2-r-pill);
+}
+
+#monthly-review.mr2-page .mr2-icon-pill svg {
+  inline-size: .88rem;
+  block-size: .88rem;
+}
+
+#monthly-review.mr2-page .mr2-icon-pill[aria-pressed="true"] {
+  background: var(--t2-mint-bg);
+  border-color: var(--t2-mint-edge);
+  color: var(--t2-mint-ink);
+}
+
+#monthly-review.mr2-page .mr2-peach-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .24rem;
+  block-size: 1.75rem;
+  padding: 0 .62rem;
+  border: 1px solid var(--t2-accent-border);
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-accent-soft);
+  box-shadow: var(--t2-shadow-soft);
+  color: var(--t2-accent-strong);
+  font-size: .75rem;
+  font-weight: 720;
+  white-space: nowrap;
+}
+
+#monthly-review.mr2-page .mr2-peach-pill svg {
+  inline-size: .82rem;
+  block-size: .82rem;
+  flex: none;
+}
+
+#monthly-review.mr2-page .mr2-peach-pill:active {
+  background: var(--t2-accent-soft-2);
+}
+
+/* ---------- 2. Single-Row Period & Mode Control Subbar ---------- */
+#monthly-review.mr2-page .mr2-subbar {
+  flex: none;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .36rem;
+  min-block-size: 2rem;
+  margin: .08rem 0 .68rem;
+}
+
+#monthly-review.mr2-page .mr2-subbar-left {
+  display: inline-flex;
+  align-items: center;
+  gap: .36rem;
+  min-inline-size: 0;
+  flex: 1 1 auto;
+}
+
+#monthly-review.mr2-page .mr2-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: .06rem;
+  block-size: 1.9rem;
+  padding: 0 .2rem;
+  border: 1px solid var(--t2-glass-border);
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-glass);
+  box-shadow: var(--t2-shadow-pill);
+  flex: none;
+}
+
+#monthly-review.mr2-page .mr2-stepper > button:not(.mr2-period-pick) {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  inline-size: 1.44rem;
+  block-size: 1.56rem;
+  min-inline-size: 0;
+  min-block-size: 0;
+  padding: 0;
+  border-radius: 50%;
+  color: var(--t2-muted);
+}
+
+#monthly-review.mr2-page .mr2-stepper > button svg {
+  inline-size: .74rem;
+  block-size: .74rem;
+}
+
+#monthly-review.mr2-page .mr2-stepper > button:disabled {
+  opacity: .32;
+}
+
+#monthly-review.mr2-page .mr2-period-pick {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .14rem;
+  inline-size: auto;
+  min-inline-size: 0;
+  min-block-size: 0;
+  block-size: 1.66rem;
+  padding: 0 .16rem;
+  border-radius: var(--t2-r-pill);
+  color: var(--t2-ink);
+  font-size: .78rem;
+  font-weight: 720;
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+
+#monthly-review.mr2-page #monthly-review-month {
+  padding-inline: 0;
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+#monthly-review.mr2-page .mr2-period-pick svg {
+  inline-size: .68rem;
+  block-size: .68rem;
+  color: var(--t2-muted);
+}
+
+#monthly-review.mr2-page .mr2-book-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: .28rem;
+  block-size: 1.72rem;
+  max-inline-size: 6.8rem;
+  padding: 0 .52rem;
+  border: 1px solid var(--t2-line);
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-glass);
+  color: var(--t2-ink-2);
+  font-size: .71rem;
+  font-weight: 620;
+  min-inline-size: 0;
+}
+
+#monthly-review.mr2-page .mr2-book-chip > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#monthly-review.mr2-page .mr2-book-dot {
+  inline-size: .38rem;
+  block-size: .38rem;
+  border-radius: 50%;
+  background: var(--t2-accent);
+  flex: none;
+}
+
+#monthly-review.mr2-page .mr2-seg {
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: 2px;
+  block-size: 1.9rem;
+  padding: 3px;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-track);
+  box-shadow: none;
+  flex: none;
+}
+
+#monthly-review.mr2-page .mr2-seg button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 0;
+  min-block-size: 0;
+  block-size: 100%;
+  padding: 0 .58rem;
+  border-radius: var(--t2-r-pill);
+  background: transparent;
+  box-shadow: none;
+  color: var(--t2-muted);
+  font-size: .74rem;
+  font-weight: 620;
+  white-space: nowrap;
+}
+
+#monthly-review.mr2-page .mr2-stepper > button::before,
+#monthly-review.mr2-page .mr2-book-chip::before,
+#monthly-review.mr2-page .mr2-seg button::before {
+  content: "";
+  position: absolute;
+  inset: -.34rem 0;
+}
+
+#monthly-review.mr2-page .mr2-seg button[aria-pressed="true"] {
+  background: var(--t2-surface);
+  color: var(--t2-accent);
+  font-weight: 740;
+  box-shadow: var(--t2-shadow-soft);
+}
+
+#monthly-review.mr2-page .mr2-seg.is-compact {
+  block-size: 1.66rem;
+  padding: 2px;
+}
+
+#monthly-review.mr2-page .mr2-seg.is-compact button {
+  padding: 0 .56rem;
+  font-size: .69rem;
+}
+
+/* ---------- 3. Page Body & Magazine Ticket Cover Card ---------- */
+#monthly-review.mr2-page .mr2-body {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--mr2-gap);
+  max-inline-size: 35rem;
+  inline-size: 100%;
+  margin-inline: auto;
+}
+
+#monthly-review.mr2-page .mr2-ticket-card {
+  border: 1px solid var(--t2-glass-border);
+  border-radius: var(--t2-r-card);
+  background: var(--t2-surface);
+  box-shadow: var(--t2-shadow-card);
+  overflow: hidden;
+}
+
+#monthly-review.mr2-page .mr2-ticket-top {
+  background: var(--t2-surface-peach);
+  padding: .96rem 1rem 1.36rem;
+}
+
+#monthly-review.mr2-page .mr2-ticket-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .4rem;
+  margin-block-end: .68rem;
+}
+
+#monthly-review.mr2-page .mr2-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  padding: .2rem .58rem;
+  border-radius: var(--t2-r-pill);
+  font-size: .69rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+#monthly-review.mr2-page .mr2-status-badge.is-mint {
+  background: var(--t2-mint-bg);
+  color: var(--t2-mint-ink);
+}
+
+#monthly-review.mr2-page .mr2-status-badge.is-mint .b-dot {
+  inline-size: .36rem;
+  block-size: .36rem;
+  border-radius: 50%;
+  background: #45b889;
+}
+
+#monthly-review.mr2-page .mr2-status-badge.is-peach {
+  background: var(--t2-peach-bg);
+  color: var(--t2-peach-ink);
+}
+
+#monthly-review.mr2-page .mr2-status-badge.is-peach .b-dot {
+  inline-size: .36rem;
+  block-size: .36rem;
+  border-radius: 50%;
+  background: var(--t2-accent);
+}
+
+#monthly-review.mr2-page .mr2-issue-code {
+  color: var(--t2-muted);
+  font-size: .68rem;
+  font-weight: 660;
+  letter-spacing: .04em;
+  white-space: nowrap;
+}
+
+#monthly-review.mr2-page .mr2-hero-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .62rem;
+}
+
+#monthly-review.mr2-page .mr2-hero-left {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
+#monthly-review.mr2-page .mr2-hero-label-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .36rem;
+  margin-block-end: .24rem;
+}
+
+#monthly-review.mr2-page .mr2-hero-label {
+  color: var(--t2-ink-2);
+  font-size: .78rem;
+  font-weight: 660;
+}
+
+#monthly-review.mr2-page .mr2-mom-chip {
+  padding: .1rem .44rem;
+  border-radius: var(--t2-r-pill);
+  font-size: .65rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+#monthly-review.mr2-page .mr2-mom-chip.is-good {
+  background: var(--t2-mint-bg);
+  color: var(--t2-mint-ink);
+}
+
+#monthly-review.mr2-page .mr2-mom-chip.is-warn {
+  background: var(--t2-peach-bg);
+  color: var(--t2-peach-ink);
+}
+
+#monthly-review.mr2-page .mr2-hero-amount {
+  display: flex;
+  align-items: baseline;
+  line-height: 1.05;
+  margin-block-end: .42rem;
+  color: var(--t2-ink);
+}
+
+#monthly-review.mr2-page .mr2-hero-amount .sym {
+  font-size: 1.05rem;
+  font-weight: 700;
+  margin-inline-end: .1rem;
+  color: var(--t2-ink-2);
+}
+
+#monthly-review.mr2-page .mr2-hero-amount .int {
+  font-size: clamp(1.78rem, 7.6vw, 2.02rem);
+  font-weight: 820;
+  letter-spacing: -.03em;
+}
+
+#monthly-review.mr2-page .mr2-hero-amount .dec {
+  font-size: 1.05rem;
+  font-weight: 720;
+  color: var(--t2-ink-2);
+}
+
+#monthly-review.mr2-page .mr2-hero-sub {
+  color: var(--t2-ink-2);
+  font-size: .75rem;
+  font-weight: 560;
+  line-height: 1.38;
+}
+
+#monthly-review.mr2-page .mr2-hero-sub strong {
+  color: var(--t2-accent-strong);
+  font-weight: 760;
+}
+
+#monthly-review.mr2-page .mr2-inline-link {
+  color: var(--t2-accent-strong);
+  font-size: inherit;
+  font-weight: 720;
+  padding: 0;
+}
+
+/* Dual-Ring Gauge + Clay Accessory */
+#monthly-review.mr2-page .mr2-gauge-wrap {
+  position: relative;
+  inline-size: 5.5rem;
+  block-size: 5.5rem;
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+
+#monthly-review.mr2-page .mr2-gauge-svg {
+  inline-size: 100%;
+  block-size: 100%;
+  display: block;
+}
+
+#monthly-review.mr2-page .mr2-gauge-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+#monthly-review.mr2-page .mr2-gauge-center b {
+  font-size: .84rem;
+  font-weight: 820;
+  color: var(--t2-ink);
+  line-height: 1.05;
+}
+
+#monthly-review.mr2-page .mr2-gauge-center small {
+  margin-top: .12rem;
+  font-size: .56rem;
+  font-weight: 650;
+  color: var(--t2-muted);
+}
+
+#monthly-review.mr2-page .mr2-clay-corner {
+  position: absolute;
+  right: -.36rem;
+  bottom: -.36rem;
+  inline-size: 2rem;
+  block-size: 2rem;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 6px rgba(158, 108, 86, .22));
+  pointer-events: none;
+}
+
+#monthly-review.mr2-page .mr2-year-clay {
+  inline-size: 4.35rem;
+  block-size: 4.35rem;
+  object-fit: contain;
+  flex: none;
+  filter: drop-shadow(0 6px 10px rgba(158, 108, 86, .20));
+}
+
+/* 30-Day Pace Ruler */
+#monthly-review.mr2-page .mr2-pace-box {
+  margin-block-start: .84rem;
+  padding-block-start: .72rem;
+  border-top: 1px solid rgba(250, 118, 92, .14);
+}
+
+#monthly-review.mr2-page .mr2-pace-bars {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px;
+  block-size: 1.25rem;
+}
+
+#monthly-review.mr2-page .mr2-pace-tick {
+  flex: 0 1 4.5px;
+  min-inline-size: 3px;
+  block-size: .82rem;
+  border-radius: var(--t2-r-pill);
+  background: #e9dfd9;
+}
+
+#monthly-review.mr2-page .mr2-pace-tick.is-used {
+  background: linear-gradient(180deg, #ffa062 0%, #fa6552 100%);
+}
+
+#monthly-review.mr2-page .mr2-pace-tick.is-today-pin {
+  flex: 0 1 5.5px;
+  min-inline-size: 4px;
+  block-size: 1.18rem;
+  background: #3c8ce7;
+  box-shadow: 0 0 0 2px rgba(60, 140, 231, .22);
+}
+
+#monthly-review.mr2-page .mr2-pace-legend {
+  margin-block-start: .38rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .2rem .5rem;
+  font-size: .68rem;
+  font-weight: 660;
+}
+
+#monthly-review.mr2-page .mr2-pace-legend .left {
+  color: var(--t2-accent-strong);
+}
+
+#monthly-review.mr2-page .mr2-pace-legend .right {
+  color: var(--t2-sky-ink);
+}
+
+/* Ticket Tear Seam & 3-Col White Stub */
+#monthly-review.mr2-page .mr2-ticket-seam {
+  position: relative;
+  block-size: .88rem;
+  margin-block-start: -.44rem;
+  background: linear-gradient(180deg, transparent 0%, transparent 50%, var(--t2-surface) 50%, var(--t2-surface) 100%);
+  display: flex;
+  align-items: center;
+}
+
+#monthly-review.mr2-page .mr2-ticket-seam::before,
+#monthly-review.mr2-page .mr2-ticket-seam::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  inline-size: .88rem;
+  block-size: .88rem;
+  border-radius: 50%;
+  background: var(--t2-canvas-base);
+  transform: translateY(-50%);
+  box-shadow: inset 0 0 0 1px var(--t2-line);
+}
+
+#monthly-review.mr2-page .mr2-ticket-seam::before {
+  left: -.44rem;
+}
+
+#monthly-review.mr2-page .mr2-ticket-seam::after {
+  right: -.44rem;
+}
+
+#monthly-review.mr2-page .mr2-ticket-seam-line {
+  inline-size: 100%;
+  margin: 0 .68rem;
+  border-top: 1px dashed var(--t2-line-strong);
+}
+
+#monthly-review.mr2-page .mr2-ticket-stub {
+  background: var(--t2-surface);
+  padding: .58rem .78rem .88rem;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+#monthly-review.mr2-page .mr2-stub-col {
+  display: flex;
+  flex-direction: column;
+  gap: .14rem;
+  padding-inline: .44rem .22rem;
+  min-inline-size: 0;
+}
+
+#monthly-review.mr2-page .mr2-stub-col + .mr2-stub-col {
+  border-inline-start: 1px solid var(--t2-line);
+}
+
+#monthly-review.mr2-page .mr2-stub-col:first-child {
+  padding-inline: .1rem .32rem;
+}
+
+#monthly-review.mr2-page .mr2-stub-col:last-child {
+  padding-inline-end: .08rem;
+}
+
+#monthly-review.mr2-page .mr2-stub-col dt {
+  color: var(--t2-muted);
+  font-size: .68rem;
+  font-weight: 560;
+}
+
+#monthly-review.mr2-page .mr2-stub-col dd {
+  color: var(--t2-ink);
+  font-size: clamp(.76rem, 3.55vw, .88rem);
+  font-weight: 760;
+  letter-spacing: -.02em;
+  line-height: 1.24;
+  white-space: nowrap;
+}
+
+#monthly-review.mr2-page .mr2-stub-col dd.is-long {
+  font-size: clamp(.68rem, 3.1vw, .78rem);
+  letter-spacing: -.03em;
+}
+
+#monthly-review.mr2-page .mr2-stub-col dd.is-neg {
+  color: var(--t2-accent-strong);
+}
+
+#monthly-review.mr2-page .mr2-stub-col dd.is-pos,
+#monthly-review.mr2-page .mr2-stub-col dd.is-inc {
+  color: var(--t2-mint-ink);
+}
+
+#monthly-review.mr2-page .mr2-stub-col .stub-s {
+  color: var(--t2-faint);
+  font-size: .64rem;
+  font-weight: 560;
+}
+
+/* ---------- 4. Pure White Cards & Shared Section Headers ---------- */
+#monthly-review.mr2-page .mr2-card {
+  border: 1px solid var(--t2-glass-border);
+  border-radius: var(--t2-r-card);
+  background: var(--t2-surface);
+  box-shadow: var(--t2-shadow-card);
+  padding: .94rem .94rem .9rem;
+}
+
+#monthly-review.mr2-page .mr2-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .36rem .5rem;
+  margin-block-end: .7rem;
+}
+
+#monthly-review.mr2-page .mr2-card-head h2 {
+  color: var(--t2-ink);
+  font-size: .94rem;
+  font-weight: 760;
+  letter-spacing: -.01em;
+}
+
+#monthly-review.mr2-page .mr2-head-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  color: var(--t2-muted);
+  font-size: .72rem;
+  font-weight: 600;
+}
+
+#monthly-review.mr2-page .mr2-link-btn {
+  position: relative;
+  color: var(--t2-accent);
+  font-size: .75rem;
+  font-weight: 720;
+  padding: .1rem 0;
+}
+
+#monthly-review.mr2-page .mr2-link-btn::before {
+  content: "";
+  position: absolute;
+  inset: -.5rem -.4rem;
+}
+
+/* ---------- 5. Mini Calendar Heatmap & Highlights Strip ---------- */
+#monthly-review.mr2-page .mr2-mini-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: .48rem;
+  font-size: .65rem;
+  color: var(--t2-muted);
+}
+
+#monthly-review.mr2-page .mr2-mini-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: .2rem;
+}
+
+#monthly-review.mr2-page .mr2-mini-legend .dot-mint {
+  display: inline-block;
+  inline-size: .38rem;
+  block-size: .38rem;
+  border-radius: 50%;
+  background: #45b889;
+}
+
+#monthly-review.mr2-page .mr2-mini-legend .dot-coral {
+  display: inline-block;
+  inline-size: .38rem;
+  block-size: .38rem;
+  border-radius: 50%;
+  background: #fa6552;
+}
+
+#monthly-review.mr2-page .mr2-cal-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+  margin-block-end: .36rem;
+  text-align: center;
+  color: var(--t2-muted);
+  font-size: .68rem;
+  font-weight: 660;
+}
+
+#monthly-review.mr2-page .mr2-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+}
+
+#monthly-review.mr2-page .mr2-cal-cell {
+  block-size: 2.25rem;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+#monthly-review.mr2-page .mr2-cal-cell.is-blank {
+  background: transparent;
+  pointer-events: none;
+}
+
+#monthly-review.mr2-page .mr2-cal-cell .d {
+  font-size: .74rem;
+  font-weight: 720;
+  line-height: 1.05;
+}
+
+#monthly-review.mr2-page .mr2-cal-cell .amt {
+  margin-top: 1px;
+  font-size: .54rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+#monthly-review.mr2-page .mr2-cal-cell .zdot {
+  inline-size: 4px;
+  block-size: 4px;
+  margin-top: 2px;
+  border-radius: 50%;
+  background: #45b889;
+}
+
+#monthly-review.mr2-page .mr2-cal-cell.is-zero {
+  background: var(--t2-mint-soft);
+  color: var(--t2-mint-ink);
+}
+
+#monthly-review.mr2-page .mr2-cal-cell.is-peak {
+  background: var(--t2-cta);
+  color: #ffffff;
+  box-shadow: 0 4px 10px -3px rgba(250, 101, 82, .42);
+}
+
+#monthly-review.mr2-page .mr2-cal-cell.is-light {
+  background: var(--t2-butter-bg);
+  color: var(--t2-butter-ink);
+}
+
+#monthly-review.mr2-page .mr2-cal-cell.is-today {
+  background: var(--t2-accent-soft);
+  border: 1.5px solid var(--t2-accent);
+  color: var(--t2-accent-strong);
+}
+
+#monthly-review.mr2-page .mr2-cal-cell.is-future,
+#monthly-review.mr2-page .mr2-cal-cell.is-idle {
+  background: var(--t2-well-soft);
+  color: var(--t2-faint);
+}
+
+#monthly-review.mr2-page .mr2-cal-summary {
+  block-size: 2.25rem;
+  border-radius: 10px;
+  background: var(--t2-well);
+  padding: 0 .7rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .3rem;
+  font-size: .68rem;
+  color: var(--t2-ink-2);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+#monthly-review.mr2-page .mr2-cal-summary b {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--t2-mint-ink);
+  font-weight: 760;
+}
+
+#monthly-review.mr2-page .mr2-highlights-strip {
+  margin-block-start: .82rem;
+  padding-block-start: .8rem;
+  border-top: 1px solid var(--t2-line);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .5rem;
+}
+
+#monthly-review.mr2-page .mr2-hl-item {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  min-inline-size: 0;
+}
+
+#monthly-review.mr2-page .mr2-hl-item + .mr2-hl-item {
+  border-inline-start: 1px solid var(--t2-line);
+  padding-inline-start: .56rem;
+}
+
+#monthly-review.mr2-page .mr2-hl-icon {
+  inline-size: 1.66rem;
+  block-size: 1.66rem;
+  border-radius: 50%;
+  flex: none;
+  display: grid;
+  place-items: center;
+  font-size: .75rem;
+}
+
+#monthly-review.mr2-page .mr2-hl-icon.is-lav {
+  background: var(--t2-lavender-bg);
+  color: var(--t2-lavender-ink);
+}
+
+#monthly-review.mr2-page .mr2-hl-icon.is-mint {
+  background: var(--t2-mint-bg);
+  color: var(--t2-mint-ink);
+}
+
+#monthly-review.mr2-page .mr2-hl-text {
+  display: flex;
+  flex-direction: column;
+  gap: .06rem;
+  min-inline-size: 0;
+}
+
+#monthly-review.mr2-page .mr2-hl-text small {
+  color: var(--t2-muted);
+  font-size: .65rem;
+  font-weight: 560;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#monthly-review.mr2-page .mr2-hl-text strong {
+  color: var(--t2-ink);
+  font-size: .72rem;
+  font-weight: 760;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------- 6. Donut Chart + Macaron Sticker Ranking ---------- */
+#monthly-review.mr2-page .mr2-donut-section {
+  display: flex;
+  align-items: center;
+  gap: .88rem;
+  padding-block-end: .88rem;
+  border-bottom: 1px solid var(--t2-line);
+}
+
+#monthly-review.mr2-page .mr2-donut-box {
+  position: relative;
+  inline-size: 6.25rem;
+  block-size: 6.25rem;
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+
+#monthly-review.mr2-page .mr2-donut-box svg {
+  inline-size: 100%;
+  block-size: 100%;
+  display: block;
+}
+
+#monthly-review.mr2-page .mr2-donut-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+#monthly-review.mr2-page .mr2-donut-center small {
+  color: var(--t2-muted);
+  font-size: .62rem;
+  font-weight: 600;
+}
+
+#monthly-review.mr2-page .mr2-donut-center b {
+  margin-top: 1px;
+  color: var(--t2-ink);
+  font-size: .95rem;
+  font-weight: 820;
+}
+
+#monthly-review.mr2-page .mr2-donut-insights {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: .42rem;
+}
+
+#monthly-review.mr2-page .mr2-diag-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .36rem;
+}
+
+#monthly-review.mr2-page .mr2-diag-title {
+  display: inline-flex;
+  align-items: center;
+  gap: .32rem;
+  color: var(--t2-ink);
+  font-size: .75rem;
+  font-weight: 720;
+}
+
+#monthly-review.mr2-page .mr2-diag-dot {
+  inline-size: .42rem;
+  block-size: .42rem;
+  border-radius: 50%;
+  flex: none;
+}
+
+#monthly-review.mr2-page .mr2-diag-val {
+  color: var(--t2-ink);
+  font-size: .78rem;
+  font-weight: 780;
+}
+
+#monthly-review.mr2-page .mr2-diag-sub {
+  margin-top: -.24rem;
+  padding-inline-start: .74rem;
+  color: var(--t2-muted);
+  font-size: .66rem;
+  overflow-wrap: anywhere;
+}
+
+#monthly-review.mr2-page .mr2-insight-tip {
+  display: inline-flex;
+  align-items: center;
+  gap: .32rem;
+  padding: .34rem .56rem;
+  border-radius: 10px;
+  background: var(--t2-butter-bg);
+  color: var(--t2-butter-ink);
+  font-size: .68rem;
+  font-weight: 680;
+  line-height: 1.32;
+}
+
+#monthly-review.mr2-page .mr2-insight-tip svg {
+  inline-size: .76rem;
+  block-size: .76rem;
+  flex: none;
+}
+
+#monthly-review.mr2-page .mr2-sticker-list {
+  display: flex;
+  flex-direction: column;
+  gap: .82rem;
+  padding-block-start: .88rem;
+}
+
+#monthly-review.mr2-page .mr2-sticker-list.is-compact {
+  padding-block-start: .15rem;
+  gap: .68rem;
+}
+
+#monthly-review.mr2-page .mr2-sticker-row {
+  display: flex;
+  align-items: center;
+  gap: .62rem;
+  inline-size: 100%;
+  text-align: left;
+  padding: 0;
+}
+
+#monthly-review.mr2-page .mr2-sticker-img {
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  border-radius: 50%;
+  object-fit: cover;
+  flex: none;
+}
+
+#monthly-review.mr2-page .mr2-sticker-main {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
+#monthly-review.mr2-page .mr2-sticker-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .36rem;
+  margin-block-end: .3rem;
+}
+
+#monthly-review.mr2-page .mr2-sticker-name-wrap {
+  display: inline-flex;
+  align-items: baseline;
+  gap: .36rem;
+  min-inline-size: 0;
+}
+
+#monthly-review.mr2-page .mr2-sticker-name {
+  color: var(--t2-ink);
+  font-size: .84rem;
+  font-weight: 740;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#monthly-review.mr2-page .mr2-sticker-meta {
+  color: var(--t2-muted);
+  font-size: .68rem;
+  font-weight: 560;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#monthly-review.mr2-page .mr2-sticker-right {
+  display: inline-flex;
+  align-items: baseline;
+  gap: .36rem;
+  white-space: nowrap;
+  flex: none;
+}
+
+#monthly-review.mr2-page .mr2-sticker-amt {
+  color: var(--t2-ink);
+  font-size: .82rem;
+  font-weight: 740;
+}
+
+#monthly-review.mr2-page .mr2-sticker-pct {
+  color: var(--t2-ink-2);
+  font-size: .75rem;
+  font-weight: 760;
+}
+
+#monthly-review.mr2-page .mr2-sticker-chev {
+  color: var(--t2-faint);
+  font-size: .75rem;
+  font-weight: 700;
+}
+
+#monthly-review.mr2-page .mr2-bar-track {
+  block-size: .38rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-track);
+  overflow: hidden;
+}
+
+#monthly-review.mr2-page .mr2-bar-fill {
+  display: block;
+  block-size: 100%;
+  border-radius: var(--t2-r-pill);
+}
+
+#monthly-review.mr2-page .mr2-bar-fill.is-coral {
+  background: var(--t2-cta);
+}
+
+#monthly-review.mr2-page .mr2-bar-fill.is-butter {
+  background: var(--t2-butter-fill);
+}
+
+#monthly-review.mr2-page .mr2-bar-fill.is-mint {
+  background: #45b889;
+}
+
+#monthly-review.mr2-page .mr2-bar-fill.is-sky {
+  background: #5b95df;
+}
+
+#monthly-review.mr2-page .mr2-bar-fill.is-lavender {
+  background: #b48ce2;
+}
+
+/* ---------- 7. Asset Pulse & 6-Segment Fuel Runway (No Grey Inner Boxes) ---------- */
+#monthly-review.mr2-page .mr2-assets-split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding-top: .1rem;
+}
+
+#monthly-review.mr2-page .mr2-asset-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: .28rem;
+  padding-inline-end: .72rem;
+  min-inline-size: 0;
+  text-align: left;
+}
+
+#monthly-review.mr2-page .mr2-asset-col + .mr2-asset-col {
+  border-inline-start: 1px solid var(--t2-line);
+  padding-inline-start: .85rem;
+  padding-inline-end: 0;
+}
+
+#monthly-review.mr2-page .mr2-asset-k {
+  color: var(--t2-muted);
+  font-size: .72rem;
+  font-weight: 600;
+}
+
+#monthly-review.mr2-page .mr2-asset-v {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0;
+  color: var(--t2-ink);
+  font-size: 1.24rem;
+  font-weight: 820;
+  line-height: 1.12;
+}
+
+#monthly-review.mr2-page .mr2-asset-v .sym {
+  font-size: .78rem;
+  font-weight: 720;
+  color: var(--t2-ink-2);
+  margin-inline-end: .06rem;
+}
+
+#monthly-review.mr2-page .mr2-asset-v .dec {
+  font-size: .78rem;
+  font-weight: 720;
+  color: var(--t2-ink-2);
+}
+
+#monthly-review.mr2-page .mr2-asset-v.is-mint {
+  color: var(--t2-mint-ink);
+}
+
+#monthly-review.mr2-page .mr2-asset-v em {
+  margin-inline-start: .24rem;
+  padding: .04rem .36rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-well);
+  color: var(--t2-muted);
+  font-style: normal;
+  font-size: .62rem;
+  font-weight: 640;
+}
+
+#monthly-review.mr2-page .mr2-status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: .12rem .48rem;
+  border-radius: var(--t2-r-pill);
+  font-size: .66rem;
+  font-weight: 700;
+}
+
+#monthly-review.mr2-page .mr2-status-pill.is-flat,
+#monthly-review.mr2-page .mr2-status-pill.is-up {
+  background: var(--t2-mint-bg);
+  color: var(--t2-mint-ink);
+}
+
+#monthly-review.mr2-page .mr2-status-pill.is-down {
+  background: var(--t2-danger-soft);
+  color: var(--t2-danger-ink);
+}
+
+#monthly-review.mr2-page .mr2-fuel-gauge {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
+  inline-size: 100%;
+  margin: .18rem 0 .1rem;
+}
+
+#monthly-review.mr2-page .mr2-fuel-seg {
+  position: relative;
+  block-size: .44rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-track);
+  overflow: hidden;
+}
+
+#monthly-review.mr2-page .mr2-fuel-seg.is-full {
+  background: #45b889;
+}
+
+#monthly-review.mr2-page .mr2-fuel-seg.is-partial > i {
+  display: block;
+  block-size: 100%;
+  border-radius: var(--t2-r-pill);
+  background: #45b889;
+}
+
+#monthly-review.mr2-page .mr2-asset-sub {
+  color: var(--t2-muted);
+  font-size: .66rem;
+  font-weight: 560;
+}
+
+/* ---------- 8. Editorial Review Advice Card ---------- */
+#monthly-review.mr2-page .mr2-editorial-card .mr2-card-head {
+  margin-block-end: .56rem;
+}
+
+#monthly-review.mr2-page .mr2-ed-badge {
+  padding: .14rem .5rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-lavender-bg);
+  color: var(--t2-lavender-ink);
+  font-size: .66rem;
+  font-weight: 720;
+}
+
+#monthly-review.mr2-page .mr2-ed-rows {
+  display: flex;
+  flex-direction: column;
+  gap: .52rem;
+}
+
+#monthly-review.mr2-page .mr2-ed-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  color: var(--t2-ink-2);
+  font-size: .75rem;
+  line-height: 1.38;
+}
+
+#monthly-review.mr2-page .mr2-ed-text {
+  display: flex;
+  align-items: baseline;
+  gap: .38rem;
+  min-inline-size: 0;
+}
+
+#monthly-review.mr2-page .mr2-ed-dot {
+  inline-size: .38rem;
+  block-size: .38rem;
+  border-radius: 50%;
+  flex: none;
+  transform: translateY(-1px);
+}
+
+#monthly-review.mr2-page .mr2-ed-cta {
+  flex: none;
+  padding: .22rem .58rem;
+  border-radius: var(--t2-r-pill);
+  font-size: .68rem;
+  font-weight: 720;
+  white-space: nowrap;
+}
+
+#monthly-review.mr2-page .mr2-ed-cta.is-peach {
+  background: var(--t2-accent-soft);
+  color: var(--t2-accent-strong);
+}
+
+#monthly-review.mr2-page .mr2-ed-cta.is-mint {
+  background: var(--t2-mint-bg);
+  color: var(--t2-mint-ink);
+}
+
+#monthly-review.mr2-page .mr2-ed-cta.is-butter {
+  background: var(--t2-butter-bg);
+  color: var(--t2-butter-ink);
+}
+
+/* ---------- 9. Three-Card Fanned Entry Showcase (晒单手账馆入口展台) ---------- */
+#monthly-review.mr2-page .mr2-workbench {
+  border: 1px solid var(--t2-accent-border);
+  border-radius: 22px;
+  background: var(--t2-surface-peach);
+  box-shadow: 0 8px 20px -8px rgba(250, 101, 82, .15);
+  padding: .78rem .88rem;
+  display: flex;
+  align-items: center;
+  gap: .78rem;
+}
+
+#monthly-review.mr2-page .mr2-mini-fan {
+  position: relative;
+  inline-size: 3.5rem;
+  block-size: 3rem;
+  flex: none;
+}
+
+#monthly-review.mr2-page .mr2-mini-fan .mf-card {
+  position: absolute;
+  inline-size: 2rem;
+  block-size: 2.72rem;
+  border-radius: 7px;
+  border: 1px solid var(--t2-accent-border);
+  box-shadow: 0 4px 10px -3px rgba(145, 102, 82, .18);
+}
+
+#monthly-review.mr2-page .mr2-mini-fan .mf-card.is-c1 {
+  inset-inline-start: .1rem;
+  top: .18rem;
+  transform: rotate(-11deg);
+  background: var(--t2-accent-soft);
+}
+
+#monthly-review.mr2-page .mr2-mini-fan .mf-card.is-c2 {
+  inset-inline-start: .74rem;
+  top: .04rem;
+  transform: rotate(0deg);
+  background: var(--t2-mint-bg);
+  border-color: var(--t2-mint-edge);
+}
+
+#monthly-review.mr2-page .mr2-mini-fan .mf-card.is-c3 {
+  inset-inline-start: 1.38rem;
+  top: .18rem;
+  transform: rotate(10deg);
+  background: var(--t2-surface);
+  color: var(--t2-accent);
+  font-size: .64rem;
+  font-weight: 850;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#monthly-review.mr2-page .mr2-workbench-copy {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
+#monthly-review.mr2-page .mr2-workbench-copy strong {
+  display: block;
+  color: var(--t2-ink);
+  font-size: .84rem;
+  font-weight: 780;
+  margin-block-end: .14rem;
+}
+
+#monthly-review.mr2-page .mr2-workbench-copy small {
+  display: block;
+  color: var(--t2-muted);
+  font-size: .68rem;
+  font-weight: 560;
+  line-height: 1.42;
+}
+
+#monthly-review.mr2-page .mr2-workbench-copy .mr2-nw {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+#monthly-review.mr2-page .mr2-workbench-btn {
+  flex: none;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  block-size: 2rem;
+  padding: 0 .82rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-cta);
+  box-shadow: var(--t2-cta-shadow-sm);
+  color: #ffffff;
+  font-size: .76rem;
+  font-weight: 740;
+  white-space: nowrap;
+}
+
+#monthly-review.mr2-page .mr2-workbench-btn::before {
+  content: "";
+  position: absolute;
+  inset: -.4rem -.15rem;
+}
+
+/* ---------- 10. Annual 12-Month Capsule Bar Chart ---------- */
+#monthly-review.mr2-page .mr2-annual-bars {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  align-items: end;
+  gap: .36rem;
+  padding-top: .22rem;
+}
+
+#monthly-review.mr2-page .mr2-a-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .36rem;
+  padding: 0;
+  min-inline-size: 0;
+}
+
+#monthly-review.mr2-page .mr2-a-track {
+  inline-size: 100%;
+  block-size: 6.2rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-track);
+  padding: 3px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  overflow: hidden;
+}
+
+#monthly-review.mr2-page .mr2-a-fill {
+  inline-size: 100%;
+  border-radius: var(--t2-r-pill);
+}
+
+#monthly-review.mr2-page .mr2-a-fill.is-peach {
+  background: #ffa989;
+}
+
+#monthly-review.mr2-page .mr2-a-fill.is-mint {
+  background: #45b889;
+}
+
+#monthly-review.mr2-page .mr2-a-fill.is-peak {
+  background: var(--t2-cta);
+}
+
+#monthly-review.mr2-page .mr2-a-dot {
+  inline-size: 5px;
+  block-size: 5px;
+  border-radius: 50%;
+  background: #d8cfc9;
+  margin-bottom: 4px;
+}
+
+#monthly-review.mr2-page .mr2-a-col small {
+  color: var(--t2-muted);
+  font-size: .66rem;
+  font-weight: 660;
+}
+
+#monthly-review.mr2-page .mr2-a-col small.is-peak {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  border-radius: 50%;
+  background: var(--t2-accent);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+}
+
+#monthly-review.mr2-page .mr2-annual-pills {
+  margin-block-start: .64rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .38rem;
+}
+
+#monthly-review.mr2-page .mr2-macaron-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: .22rem;
+  padding: .2rem .56rem;
+  border-radius: var(--t2-r-pill);
+  font-size: .68rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+#monthly-review.mr2-page .mr2-macaron-pill.is-peach {
+  background: var(--t2-peach-bg);
+  color: var(--t2-peach-ink);
+}
+
+#monthly-review.mr2-page .mr2-macaron-pill.is-mint {
+  background: var(--t2-mint-bg);
+  color: var(--t2-mint-ink);
+}
+
+#monthly-review.mr2-page .mr2-macaron-pill.is-sky {
+  background: var(--t2-sky-bg);
+  color: var(--t2-sky-ink);
+}
+
+/* ---------- 11. Empty & Error States ---------- */
+#monthly-review.mr2-page .mr2-empty-state,
+#monthly-review.mr2-page .mr2-error-card {
+  text-align: center;
+  padding: .9rem .6rem;
+}
+
+#monthly-review.mr2-page .mr2-empty-state p,
+#monthly-review.mr2-page .mr2-error-card p {
+  margin: 0 0 .6rem;
+  color: var(--t2-muted);
+  font-size: .78rem;
+}
+
+#monthly-review.mr2-page .mr2-soft-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  block-size: 2rem;
+  padding: 0 .88rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-accent-soft);
+  color: var(--t2-accent-strong);
+  font-size: .76rem;
+  font-weight: 720;
+}
+
+/* ---------- 12. Independent Full-Screen Share Studio (#mr2-share-studio) ---------- */
+#monthly-review.mr2-page.is-studio-open {
+  overflow: hidden;
+  padding: 0;
+}
+
+#monthly-review.mr2-page.is-studio-open > .mr2-header,
+#monthly-review.mr2-page.is-studio-open > .mr2-subbar,
+#monthly-review.mr2-page.is-studio-open > .mr2-body {
+  display: none;
+}
+
+#monthly-review.mr2-page .mr2-studio {
+  --studio-aura-1: var(--t2-canvas-glow-peach);
+  --studio-aura-2: var(--t2-canvas-glow-cream);
+  flex: 1 1 auto;
+  inline-size: 100%;
+  block-size: 100dvh;
+  min-block-size: 100dvh;
+  max-block-size: 100dvh;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding:
+    calc(var(--home-status-inset, 0px) + .5rem)
+    0
+    max(.68rem, env(safe-area-inset-bottom));
+  background:
+    radial-gradient(ellipse 94% 16rem at 100% 0%, var(--studio-aura-1), transparent 62%),
+    radial-gradient(ellipse 90% 15rem at 0% 0%, var(--studio-aura-2), transparent 58%),
+    var(--t2-canvas-wash);
+  overflow: hidden;
+}
+
+#monthly-review.mr2-page .mr2-studio[data-studio-mood="mint"] {
+  --studio-aura-1: var(--t2-mint-bg);
+  --studio-aura-2: var(--t2-mint-soft);
+}
+
+#monthly-review.mr2-page .mr2-studio[data-studio-mood="sky"] {
+  --studio-aura-1: var(--t2-sky-bg);
+  --studio-aura-2: var(--t2-sky-soft);
+}
+
+#monthly-review.mr2-page .mr2-studio-nav {
+  flex: none;
+  display: grid;
+  grid-template-columns: 5.1rem minmax(0, 1fr) 5.1rem;
+  align-items: center;
+  padding: 0 .92rem;
+  min-block-size: 2.85rem;
+}
+
+#monthly-review.mr2-page .mr2-studio-back {
+  justify-self: start;
+  position: relative;
+  inline-size: 2rem;
+  block-size: 2rem;
+  border-radius: 50%;
+  background: var(--t2-glass);
+  border: 1px solid var(--t2-glass-border);
+  box-shadow: var(--t2-shadow-pill);
+  color: var(--t2-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#monthly-review.mr2-page .mr2-studio-back::before {
+  content: "";
+  position: absolute;
+  inset: -.45rem;
+}
+
+#monthly-review.mr2-page .mr2-studio-back svg {
+  inline-size: 1rem;
+  block-size: 1rem;
+}
+
+#monthly-review.mr2-page .mr2-studio-titles {
+  text-align: center;
+  min-inline-size: 0;
+}
+
+#monthly-review.mr2-page .mr2-studio-titles h2 {
+  color: var(--t2-ink);
+  font-size: .98rem;
+  font-weight: 800;
+  line-height: 1.18;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#monthly-review.mr2-page .mr2-studio-titles p {
+  margin-block-start: .08rem;
+  color: var(--t2-muted);
+  font-size: .66rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#monthly-review.mr2-page .mr2-studio-priv {
+  justify-self: end;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: .24rem;
+  block-size: 1.75rem;
+  padding: 0 .62rem;
+  border-radius: var(--t2-r-pill);
+  font-size: .69rem;
+  font-weight: 740;
+  white-space: nowrap;
+}
+
+#monthly-review.mr2-page .mr2-studio-priv::before {
+  content: "";
+  position: absolute;
+  inset: -.5rem -.1rem;
+}
+
+#monthly-review.mr2-page .mr2-studio-priv svg {
+  inline-size: .76rem;
+  block-size: .76rem;
+  flex: none;
+}
+
+#monthly-review.mr2-page .mr2-studio-priv.is-safe {
+  background: var(--t2-mint-bg);
+  color: var(--t2-mint-ink);
+  box-shadow: inset 0 0 0 1px var(--t2-mint-edge);
+}
+
+#monthly-review.mr2-page .mr2-studio-priv.is-full {
+  background: var(--t2-accent-soft);
+  color: var(--t2-accent-strong);
+  box-shadow: inset 0 0 0 1px var(--t2-accent-border);
+}
+
+#monthly-review.mr2-page .mr2-studio-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-block-size: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: .3rem 1.2rem;
+  overflow: hidden;
+}
+
+#monthly-review.mr2-page .mr2-stage-peek {
+  position: absolute;
+  top: 48%;
+  inline-size: 14rem;
+  block-size: 18.6rem;
+  border-radius: 22px;
+  border: 1.5px solid var(--t2-glass-border);
+  box-shadow: var(--t2-shadow-card);
+  opacity: .82;
+  z-index: 1;
+}
+
+#monthly-review.mr2-page .mr2-stage-peek::after {
+  content: "";
+  position: absolute;
+  inset: .85rem;
+  border-radius: 14px;
+  border: 1px dashed var(--t2-accent-border);
+}
+
+#monthly-review.mr2-page .mr2-stage-peek.is-left {
+  left: -12.5rem;
+  transform: translateY(-50%) rotate(-3.5deg);
+  background: linear-gradient(160deg, var(--t2-mint-soft) 0%, var(--t2-surface) 100%);
+}
+
+#monthly-review.mr2-page .mr2-stage-peek.is-right {
+  right: -12.5rem;
+  transform: translateY(-50%) rotate(3.5deg);
+  background: linear-gradient(160deg, var(--t2-accent-soft) 0%, var(--t2-peach-tint) 100%);
+}
+
+#monthly-review.mr2-page .mr2-stage-card-wrap {
+  position: relative;
+  z-index: 2;
+  flex: 1 1 auto;
+  min-block-size: 0;
+  inline-size: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#monthly-review.mr2-page .mr2-studio-canvas {
+  display: block;
+  max-inline-size: min(100%, 20rem);
+  max-block-size: min(100%, calc(100dvh - 15.8rem));
+  inline-size: auto;
+  block-size: auto;
+  aspect-ratio: 3 / 4;
+  border-radius: 24px;
+  border: 1px solid var(--t2-glass-border);
+  box-shadow:
+    0 22px 46px -14px rgba(112, 72, 52, .24),
+    0 2px 8px rgba(112, 72, 52, .08);
+  background: var(--t2-surface);
+}
+
+#monthly-review.mr2-page .mr2-stage-dots {
+  flex: none;
+  margin-block-start: .52rem;
+  display: flex;
+  align-items: center;
+  gap: .32rem;
+  z-index: 2;
+}
+
+#monthly-review.mr2-page .mr2-stage-dots .s-dot {
+  inline-size: .32rem;
+  block-size: .32rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-grabber);
+  transition: inline-size 180ms ease, background-color 180ms ease;
+}
+
+#monthly-review.mr2-page .mr2-stage-dots .s-dot.is-active {
+  inline-size: 1rem;
+  background: var(--t2-accent);
+}
+
+#monthly-review.mr2-page .mr2-stage-dots small {
+  margin-inline-start: .22rem;
+  color: var(--t2-muted);
+  font-size: .66rem;
+  font-weight: 620;
+}
+
+#monthly-review.mr2-page .mr2-studio-stage.has-caption-toast .mr2-stage-dots {
+  visibility: hidden;
+}
+
+#monthly-review.mr2-page .mr2-caption-toast {
+  position: absolute;
+  inset-inline: 1.15rem;
+  bottom: .32rem;
+  z-index: 5;
+  padding: .42rem .48rem .42rem .72rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-surface);
+  border: 1px solid var(--t2-peach-edge);
+  color: var(--t2-ink);
+  font-size: .69rem;
+  line-height: 1.35;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .45rem;
+  box-shadow: var(--t2-shadow-pill);
+}
+
+#monthly-review.mr2-page .mr2-caption-toast .ct-main {
+  display: flex;
+  align-items: center;
+  gap: .32rem;
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
+#monthly-review.mr2-page .mr2-caption-toast .ct-txt {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 640;
+  color: var(--t2-ink-2);
+}
+
+#monthly-review.mr2-page .mr2-caption-toast svg {
+  inline-size: .82rem;
+  block-size: .82rem;
+  flex: none;
+  color: var(--t2-accent);
+}
+
+#monthly-review.mr2-page .mr2-caption-toast .ct-main.is-mint svg {
+  color: var(--t2-mint-ink);
+}
+
+#monthly-review.mr2-page .mr2-caption-toast .ct-tag {
+  padding: .16rem .52rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-accent-soft);
+  color: var(--t2-accent-strong);
+  font-size: .64rem;
+  font-weight: 760;
+  white-space: nowrap;
+  flex: none;
+}
+
+#monthly-review.mr2-page .mr2-caption-toast .ct-tag.is-mint {
+  background: var(--t2-mint-bg);
+  color: var(--t2-mint-ink);
+}
+
+/* Jewellery-Proportioned Bottom Workbench Dock (Zero Giant Buttons!) */
+#monthly-review.mr2-page .mr2-studio-dock {
+  flex: none;
+  margin: 0 .85rem;
+  padding: .68rem .78rem .72rem;
+  border-radius: var(--t2-r-card);
+  background: var(--t2-glass);
+  border: 1px solid var(--t2-glass-border);
+  box-shadow: var(--t2-shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: .56rem;
+}
+
+#monthly-review.mr2-page .mr2-edition-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 3px;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-track);
+}
+
+#monthly-review.mr2-page .mr2-edition-tabs button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .24rem;
+  block-size: 1.88rem;
+  padding: 0 .35rem;
+  border-radius: var(--t2-r-pill);
+  color: var(--t2-muted);
+  font-size: .72rem;
+  font-weight: 660;
+  white-space: nowrap;
+}
+
+#monthly-review.mr2-page .mr2-edition-tabs button::before {
+  content: "";
+  position: absolute;
+  inset: -.35rem 0;
+}
+
+#monthly-review.mr2-page .mr2-edition-tabs button svg {
+  inline-size: .8rem;
+  block-size: .8rem;
+  flex: none;
+}
+
+#monthly-review.mr2-page .mr2-edition-tabs button[aria-pressed="true"] {
+  background: var(--t2-surface);
+  color: var(--t2-accent);
+  font-weight: 760;
+  box-shadow: var(--t2-shadow-soft);
+}
+
+#monthly-review.mr2-page .mr2-craft-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  padding: 0 .14rem;
+}
+
+#monthly-review.mr2-page .mr2-mood-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: .44rem;
+}
+
+#monthly-review.mr2-page .mr2-mood-lbl {
+  color: var(--t2-muted);
+  font-size: .69rem;
+  font-weight: 650;
+  margin-inline-end: .1rem;
+  white-space: nowrap;
+}
+
+#monthly-review.mr2-page .mr2-mood-bead {
+  position: relative;
+  inline-size: 1.08rem;
+  block-size: 1.08rem;
+  border-radius: 50%;
+  border: 1.5px solid var(--t2-glass-border);
+  box-shadow: 0 2px 5px rgba(80, 50, 35, .14);
+  flex: none;
+}
+
+#monthly-review.mr2-page .mr2-mood-bead::before {
+  content: "";
+  position: absolute;
+  inset: -.52rem -.22rem;
+}
+
+#monthly-review.mr2-page .mr2-mood-bead.is-peach {
+  background: var(--t2-peach-bg);
+  box-shadow: inset 0 -2px 4px var(--t2-peach-edge), 0 2px 5px rgba(80, 50, 35, .12);
+}
+
+#monthly-review.mr2-page .mr2-mood-bead.is-mint {
+  background: var(--t2-mint-bg);
+  box-shadow: inset 0 -2px 4px var(--t2-mint-edge), 0 2px 5px rgba(80, 50, 35, .12);
+}
+
+#monthly-review.mr2-page .mr2-mood-bead.is-sky {
+  background: var(--t2-sky-bg);
+  box-shadow: inset 0 -2px 4px var(--t2-sky-edge), 0 2px 5px rgba(80, 50, 35, .12);
+}
+
+#monthly-review.mr2-page .mr2-mood-bead[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 1.5px solid var(--t2-accent);
+}
+
+#monthly-review.mr2-page .mr2-seal-cycler {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: .24rem;
+  block-size: 1.58rem;
+  padding: 0 .6rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-well);
+  color: var(--t2-ink-2);
+  font-size: .69rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+#monthly-review.mr2-page .mr2-seal-cycler::before {
+  content: "";
+  position: absolute;
+  inset: -.48rem 0;
+}
+
+#monthly-review.mr2-page .mr2-seal-cycler b {
+  color: var(--t2-accent);
+  font-weight: 760;
+}
+
+#monthly-review.mr2-page .mr2-seal-cycler svg {
+  inline-size: .7rem;
+  block-size: .7rem;
+  flex: none;
+}
+
+#monthly-review.mr2-page .mr2-dock-actions {
+  display: flex;
+  align-items: center;
+  gap: .48rem;
+}
+
+#monthly-review.mr2-page .mr2-dock-btn-sec,
+#monthly-review.mr2-page .mr2-dock-btn-pri {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .28rem;
+  block-size: 2.375rem;
+  border-radius: var(--t2-r-pill);
+  white-space: nowrap;
+}
+
+#monthly-review.mr2-page .mr2-dock-btn-sec::before,
+#monthly-review.mr2-page .mr2-dock-btn-pri::before {
+  content: "";
+  position: absolute;
+  inset: -.25rem 0;
+}
+
+#monthly-review.mr2-page .mr2-dock-btn-sec {
+  flex: none;
+  padding: 0 .78rem;
+  background: var(--t2-well);
+  color: var(--t2-ink-2);
+  font-size: .76rem;
+  font-weight: 680;
+}
+
+#monthly-review.mr2-page .mr2-dock-btn-pri {
+  flex: 1 1 auto;
+  padding: 0 .9rem;
+  background: var(--t2-cta);
+  box-shadow: var(--t2-cta-shadow-sm);
+  color: #ffffff;
+  font-size: .79rem;
+  font-weight: 760;
+}
+
+#monthly-review.mr2-page .mr2-dock-btn-sec svg,
+#monthly-review.mr2-page .mr2-dock-btn-pri svg {
+  inline-size: .82rem;
+  block-size: .82rem;
+  flex: none;
+}
+
+/* ---------- 13. Motion & Narrow (320px) / Large-Text Adaptations ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  #monthly-review.mr2-page .mr2-icon-pill,
+  #monthly-review.mr2-page .mr2-peach-pill,
+  #monthly-review.mr2-page .mr2-workbench-btn,
+  #monthly-review.mr2-page .mr2-ed-cta,
+  #monthly-review.mr2-page .mr2-cal-cell,
+  #monthly-review.mr2-page .mr2-studio-back,
+  #monthly-review.mr2-page .mr2-studio-priv,
+  #monthly-review.mr2-page .mr2-seal-cycler,
+  #monthly-review.mr2-page .mr2-dock-btn-sec,
+  #monthly-review.mr2-page .mr2-dock-btn-pri {
+    transition: transform 140ms cubic-bezier(.2, .8, .2, 1);
+  }
+
+  #monthly-review.mr2-page .mr2-icon-pill:active,
+  #monthly-review.mr2-page .mr2-peach-pill:active,
+  #monthly-review.mr2-page .mr2-workbench-btn:active,
+  #monthly-review.mr2-page .mr2-ed-cta:active,
+  #monthly-review.mr2-page .mr2-cal-cell:active,
+  #monthly-review.mr2-page .mr2-studio-back:active,
+  #monthly-review.mr2-page .mr2-studio-priv:active,
+  #monthly-review.mr2-page .mr2-seal-cycler:active,
+  #monthly-review.mr2-page .mr2-dock-btn-sec:active,
+  #monthly-review.mr2-page .mr2-dock-btn-pri:active {
+    transform: scale(.96);
+  }
+}
+
+@media (max-width: 22rem) {
+  #monthly-review.mr2-page .mr2-book-chip {
+    display: none;
+  }
+
+  #monthly-review.mr2-page .mr2-ticket-top,
+  #monthly-review.mr2-page .mr2-card {
+    padding-inline: .76rem;
+  }
+
+  #monthly-review.mr2-page .mr2-ticket-stub {
+    padding-inline: .66rem;
+  }
+
+  #monthly-review.mr2-page .mr2-stub-col {
+    padding-inline: .32rem .14rem;
+  }
+
+  #monthly-review.mr2-page .mr2-stub-col:first-child {
+    padding-inline: .04rem .22rem;
+  }
+
+  #monthly-review.mr2-page .mr2-stub-col dd {
+    font-size: .74rem;
+  }
+
+  #monthly-review.mr2-page .mr2-stub-col dd.is-long {
+    font-size: .66rem;
+  }
+
+  #monthly-review.mr2-page .mr2-gauge-wrap {
+    inline-size: 4.8rem;
+    block-size: 4.8rem;
+  }
+
+  #monthly-review.mr2-page .mr2-donut-section {
+    gap: .56rem;
+  }
+
+  #monthly-review.mr2-page .mr2-donut-box {
+    inline-size: 5.2rem;
+    block-size: 5.2rem;
+  }
+
+  #monthly-review.mr2-page .mr2-cal-cell,
+  #monthly-review.mr2-page .mr2-cal-summary {
+    block-size: 1.95rem;
+  }
+
+  #monthly-review.mr2-page .mr2-cal-summary {
+    padding: 0 .48rem;
+    gap: .2rem;
+    font-size: .61rem;
+  }
+
+  #monthly-review.mr2-page .mr2-annual-bars {
+    gap: .2rem;
+  }
+
+  #monthly-review.mr2-page .mr2-studio-nav {
+    grid-template-columns: 4.8rem minmax(0, 1fr) 5.2rem;
+    padding: 0 .64rem;
+  }
+
+  #monthly-review.mr2-page .mr2-studio-dock {
+    margin: 0 .56rem;
+    padding: .56rem .58rem .6rem;
+  }
+
+  #monthly-review.mr2-page .mr2-edition-tabs button {
+    font-size: .65rem;
+    padding: 0 .2rem;
+  }
+
+  #monthly-review.mr2-page .mr2-edition-tabs button svg {
+    display: none;
+  }
+
+  #monthly-review.mr2-page .mr2-dock-btn-sec {
+    padding: 0 .56rem;
+    font-size: .7rem;
+  }
+
+  #monthly-review.mr2-page .mr2-dock-btn-pri {
+    padding: 0 .66rem;
+    font-size: .73rem;
+  }
+}
+
+.large-text #monthly-review.mr2-page .mr2-subbar {
+  flex-wrap: wrap;
+}
+
+.large-text #monthly-review.mr2-page .mr2-book-chip {
+  display: none;
+}
+
+.large-text #monthly-review.mr2-page .mr2-hero-main,
+.large-text #monthly-review.mr2-page .mr2-donut-section {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.large-text #monthly-review.mr2-page .mr2-gauge-wrap,
+.large-text #monthly-review.mr2-page .mr2-donut-box {
+  align-self: center;
+}
+
+.large-text #monthly-review.mr2-page .mr2-ticket-stub,
+.large-text #monthly-review.mr2-page .mr2-highlights-strip,
+.large-text #monthly-review.mr2-page .mr2-assets-split {
+  grid-template-columns: minmax(0, 1fr);
+  gap: .52rem;
+}
+
+.large-text #monthly-review.mr2-page .mr2-stub-col {
+  padding-inline: .08rem;
+}
+
+.large-text #monthly-review.mr2-page .mr2-stub-col dd,
+.large-text #monthly-review.mr2-page .mr2-stub-col dd.is-long {
+  font-size: .92rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.large-text #monthly-review.mr2-page .mr2-stub-col + .mr2-stub-col,
+.large-text #monthly-review.mr2-page .mr2-hl-item + .mr2-hl-item,
+.large-text #monthly-review.mr2-page .mr2-asset-col + .mr2-asset-col {
+  border-inline-start: 0;
+  border-top: 1px solid var(--t2-line);
+  padding-inline-start: 0;
+  padding-top: .5rem;
+}
+
+.no-flex-gap #monthly-review.mr2-page .mr2-header-right > * + *,
+.no-flex-gap #monthly-review.mr2-page .mr2-subbar-left > * + *,
+.no-flex-gap #monthly-review.mr2-page .mr2-donut-section > * + *,
+.no-flex-gap #monthly-review.mr2-page .mr2-sticker-row > * + *,
+.no-flex-gap #monthly-review.mr2-page .mr2-workbench > * + *,
+.no-flex-gap #monthly-review.mr2-page .mr2-ed-row > * + *,
+.no-flex-gap #monthly-review.mr2-page .mr2-head-tools > * + * {
+  margin-inline-start: .5rem;
+}
+
+.no-flex-gap #monthly-review.mr2-page .mr2-sticker-list > * + *,
+.no-flex-gap #monthly-review.mr2-page .mr2-ed-rows > * + *,
+.no-flex-gap #monthly-review.mr2-page .mr2-donut-insights > * + * {
+  margin-block-start: .55rem;
+}
+
+/* ---------- Habit Fingerprints Card in Theme-2 Monthly Review ---------- */
+#monthly-review.mr2-page .mr2-fingerprints-card {
+  display: flex;
+  flex-direction: column;
+  gap: .65rem;
+  padding: .95rem 1rem 1rem;
+  border-radius: var(--t2-r-card);
+  background: var(--t2-surface);
+  border: 1px solid var(--t2-glass-border);
+  box-shadow: var(--t2-shadow-card);
+}
+
+#monthly-review.mr2-page .mr2-fp-sub {
+  font-size: .74rem;
+  color: var(--t2-muted);
+  white-space: nowrap;
+}
+
+#monthly-review.mr2-page .mr2-fp-list {
+  display: flex;
+  flex-direction: column;
+  gap: .55rem;
+}
+
+#monthly-review.mr2-page .mr2-fp-row {
+  display: flex;
+  flex-direction: column;
+  gap: .28rem;
+  inline-size: 100%;
+  padding: .72rem .82rem;
+  border-radius: var(--t2-r-lg);
+  background: var(--t2-well);
+  border: 1px solid var(--t2-line);
+  text-align: start;
+}
+
+#monthly-review.mr2-page .mr2-fp-row:active {
+  background: var(--t2-well-hover);
+}
+
+#monthly-review.mr2-page .mr2-fp-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+}
+
+#monthly-review.mr2-page .mr2-fp-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: .14rem .55rem;
+  border-radius: var(--t2-r-pill);
+  font-size: .69rem;
+  font-weight: 700;
+}
+#monthly-review.mr2-page .mr2-fp-badge.is-lavender { background: var(--t2-lavender-bg); color: var(--t2-lavender-ink); }
+#monthly-review.mr2-page .mr2-fp-badge.is-butter { background: var(--t2-butter-bg); color: var(--t2-butter-ink); }
+#monthly-review.mr2-page .mr2-fp-badge.is-sky { background: var(--t2-sky-bg); color: var(--t2-sky-ink); }
+
+#monthly-review.mr2-page .mr2-fp-metric {
+  font-size: .82rem;
+  font-weight: 740;
+  color: var(--t2-ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+#monthly-review.mr2-page .mr2-fp-title {
+  font-size: .86rem;
+  font-weight: 720;
+  line-height: 1.32;
+  color: var(--t2-ink);
+}
+
+#monthly-review.mr2-page .mr2-fp-summary {
+  font-size: .76rem;
+  line-height: 1.48;
+  color: var(--t2-ink-2);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #monthly-review.mr2-page .mr2-fp-row:active {
+    transform: scale(0.96);
+    transition: transform 140ms cubic-bezier(.2, .8, .2, 1);
+  }
+}
+

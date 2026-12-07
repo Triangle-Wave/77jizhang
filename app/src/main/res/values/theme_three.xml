@@ -1,0 +1,18 @@
+<resources>
+    <style name="ThemeThreeAppTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#1593A8</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:statusBarColor">#EEF8FA</item>
+        <item name="android:navigationBarColor">#EEF8FA</item>
+        <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:windowBackground">#EEF8FA</item>
+    </style>
+
+    <style name="ThemeThreeAlertDialog" parent="android:style/Theme.Material.Light.Dialog.Alert">
+        <item name="android:colorAccent">#1593A8</item>
+        <item name="android:colorBackground">#FFFFFF</item>
+        <item name="android:textColorPrimary">#132E35</item>
+    </style>
+</resources>

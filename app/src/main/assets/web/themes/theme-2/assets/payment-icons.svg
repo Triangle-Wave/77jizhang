@@ -58,4 +58,22 @@
       <path d="M13 24h9M13 29.5h6" fill="none"/>
     </g>
   </symbol>
+  <symbol id="property" viewBox="0 0 48 48">
+    <g stroke="#8c6222" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="10" y="9" width="20" height="31" rx="3.2" fill="#f7d586"/>
+      <rect x="27" y="17" width="11" height="23" rx="2.6" fill="#fae6b4"/>
+      <path d="M15 16h3M22 16h3M15 22h3M22 22h3M15 28h3M22 28h3M31.5 23h2M31.5 29h2" fill="none"/>
+      <path d="M18 40v-5.5h4V40" fill="#fff4d6"/>
+    </g>
+  </symbol>
+  <symbol id="investment" viewBox="0 0 48 48">
+    <g stroke="#345c8a" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="7" y="8" width="34" height="32" rx="6" fill="#d8ebff"/>
+      <path d="M13 31.5 20.5 24l5.5 4.2 9-10.2" fill="none"/>
+      <path d="M29.5 18H35v5.5" fill="none"/>
+      <circle cx="13" cy="31.5" r="2.2" fill="#ffffff"/>
+      <circle cx="20.5" cy="24" r="2.2" fill="#ffffff"/>
+      <circle cx="26" cy="28.2" r="2.2" fill="#ffffff"/>
+    </g>
+  </symbol>
 </svg>

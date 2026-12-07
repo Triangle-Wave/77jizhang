@@ -32,37 +32,56 @@ import net.ankio.ledger.core.Direction
 import net.ankio.ledger.core.Money
 import net.ankio.ledger.data.LedgerRecord
 import net.ankio.ledger.data.MerchantNames
+import net.ankio.ledger.data.SubcategoryCatalog
 import net.ankio.ledger.ledger
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-internal data class WechatPaymentEdits(val cents: Long, val category: String, val note: String, val remember: Boolean)
+internal data class WechatPaymentEdits(
+    val cents: Long,
+    val category: String,
+    val note: String,
+    val remember: Boolean,
+    val subCategory: String = "",
+)
 
 internal class ThemeTwoWechatPaymentReview(
     service: Context,
     private val record: LedgerRecord,
     private val categories: List<String>,
+    private val subcategoriesByParent: Map<String, List<String>> = emptyMap(),
     private val onConfirm: (WechatPaymentEdits) -> Unit,
     private val onIgnore: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    private val context = ContextThemeWrapper(service, ThemeTwoAppearance.windowStyle)
+    private val appearance = net.ankio.ledger.ui.theme.AppAppearance.current(service)
+    private val isThemeThree = appearance.id == "theme-3"
+    private val milk = appearance.capsulePalette.takeIf { appearance.id in net.ankio.ledger.ui.objectSkinReviewAndLockIds }
+    private val context = ContextThemeWrapper(
+        service,
+        appearance.windowStyle,
+    )
     private val iconBook = context.ledger.store.databaseName
-    private val panel = ThemeTwoPanel(context, "", "")
-    private val warmInk = 0xff8c472e.toInt()
-    private val muted = 0xff665f57.toInt()
-    private val expense = 0xffc95739.toInt()
-    private val line = 0xffe9e3de.toInt()
-    private val warmTones = intArrayOf(0xffee7336.toInt(), 0xffeb4b49.toInt())
+    private val panel = ThemeTwoPanel(context, "", "", palette = milk)
+    private val warmInk = milk?.bookSelectedInk ?: if (isThemeThree) 0xff0e7490.toInt() else 0xffd94f35.toInt()
+    private val muted = milk?.muted ?: if (isThemeThree) 0xff668792.toInt() else 0xff8c8079.toInt()
+    private val expense = milk?.expenseInk ?: if (isThemeThree) 0xff1593a8.toInt() else 0xffea5e44.toInt()
+    private val line = milk?.divider ?: if (isThemeThree) 0xffd8ecef.toInt() else 0xfff0eae5.toInt()
+    private val warmTones = milk?.let { intArrayOf(it.selectedCatStart, it.selectedCatEnd) } ?: if (isThemeThree) intArrayOf(0xff4ad2cf.toInt(), 0xff168ca3.toInt()) else intArrayOf(0xffffa062.toInt(), 0xfffa6552.toInt())
+    private val softTintBg = milk?.bookSelectedBg ?: if (isThemeThree) 0xffdff7fa.toInt() else 0xfffff0ea.toInt()
+    private val softTintEdge = milk?.bookSelectedBorder ?: if (isThemeThree) 0xff26aec0.toInt() else 0xfffa7a5c.toInt()
+    private val wellSurface = milk?.wellBg ?: if (isThemeThree) 0xffe6f4f7.toInt() else 0xfff7f4f1.toInt()
     private val rememberAvailable = MerchantNames.key(record.bill.merchant) != null
     private var cents = requireNotNull(record.bill.amountCents)
     private var category = record.bill.category
+    private var subCategory = SubcategoryCatalog.sanitizeOptional(record.subCategory)
     private var note = record.note
     private var child: AlertDialog? = null
     private var working = false
     private val cards = mutableMapOf<String, Pair<LinearLayout, TextView>>()
     private val shortcuts = HorizontalScrollView(context).apply { isHorizontalScrollBarEnabled = false }
+    private val subShortcuts = HorizontalScrollView(context).apply { isHorizontalScrollBarEnabled = false }
     private val amount = panel.text("", 30, expense, true)
     private val noteValue = panel.text("", 14, muted)
     private val reminder = panel.text("", 15)
@@ -74,15 +93,15 @@ internal class ThemeTwoWechatPaymentReview(
             setSize(dp(48), dp(24))
             setPadding(dp(3), dp(2), dp(3), dp(2))
         }
-        trackTintList = states(0xffd96846.toInt(), 0xff99918a.toInt())
-        thumbDrawable = InsetDrawable(shape(Color.WHITE, 12, 0xffc5b6ad.toInt()).apply {
+        trackTintList = states(warmTones[1], if (isThemeThree) 0xffcbd5e1.toInt() else 0xffe5ddd7.toInt())
+        thumbDrawable = InsetDrawable(shape(Color.WHITE, 12, if (isThemeThree) 0xffcbd5e1.toInt() else 0xffe8dfd9.toInt()).apply {
             setSize(dp(20), dp(20))
         }, 0, dp(2), 0, dp(2))
     }
-    private val notice = panel.text("不扣减资产余额", 13, 0xff694b34.toInt()).apply {
+    private val notice = panel.text("不扣减资产余额", 13, warmInk).apply {
         gravity = Gravity.CENTER
         setPadding(dp(14), dp(4), dp(14), dp(4))
-        background = shape(0xffffedda.toInt(), 22)
+        background = shape(softTintBg, 22)
         accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
     }
     private val confirm = panel.button("确认入账", true).apply {
@@ -95,7 +114,7 @@ internal class ThemeTwoWechatPaymentReview(
         outlineAmbientShadowColor = warmTones[1]
         outlineSpotShadowColor = warmTones[1]
         setOnClickListener {
-            if (!working) onConfirm(WechatPaymentEdits(cents, category, note, remember.isChecked))
+            if (!working) onConfirm(WechatPaymentEdits(cents, category, note, remember.isChecked, subCategory))
         }
     }
 
@@ -108,7 +127,8 @@ internal class ThemeTwoWechatPaymentReview(
         panel.dialog.setOnDismissListener { child?.dismiss(); onDismiss() }
         add(summary(), bottom = 12)
         add(row(panel.text("智能匹配分类", 17, panel.ink, true), action("全部 ›") { chooseCategory() }))
-        add(shortcuts, bottom = 12)
+        add(shortcuts, bottom = 8)
+        add(subShortcuts, bottom = 12)
         divider()
         add(row(panel.text("账单备注", 16), noteValue.apply {
             gravity = Gravity.END or Gravity.CENTER_VERTICAL
@@ -137,15 +157,15 @@ internal class ThemeTwoWechatPaymentReview(
     fun showError(message: String) {
         setWorking(false)
         notice.text = message
-        notice.setTextColor(0xff9a351e.toInt())
+        notice.setTextColor(milk?.undoInk ?: 0xffea5e44.toInt())
     }
 
     private fun header(): View {
         val title = panel.text("微信支付自动识别", 17, panel.ink, true)
         val time = SimpleDateFormat("HH:mm", Locale.ROOT).format(Date(record.capture.receivedAt))
         val badge = panel.text(if (System.currentTimeMillis() - record.capture.receivedAt < 60_000) "刚刚 · $time" else time,
-            10, 0xff14684f.toInt()).apply {
-            background = shape(0xffd9f5e8.toInt(), 6)
+            10, 0xff237855.toInt()).apply {
+            background = shape(0xffdcf5ea.toInt(), 6)
             setPadding(dp(5), dp(3), dp(5), dp(3))
             setSingleLine(true)
         }
@@ -175,10 +195,10 @@ internal class ThemeTwoWechatPaymentReview(
             addView(FrameLayout(context).apply {
                 contentDescription = "关闭"
                 setOnClickListener { dismiss() }
-                addView(panel.text("×", 21, 0xff8a6e56.toInt()).apply {
+                addView(panel.text("×", 21, (milk?.inkSecondary ?: 0xff5e534d.toInt())).apply {
                     includeFontPadding = false
                     gravity = Gravity.CENTER
-                    background = shape(0xfff1e8dc.toInt(), 14)
+                    background = shape(milk?.wellBg ?: 0xfff7f4f1.toInt(), 14)
                     importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                 }, FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER))
             }, LinearLayout.LayoutParams(dp(48), dp(48)))
@@ -192,14 +212,14 @@ internal class ThemeTwoWechatPaymentReview(
                 maxLines = 2
                 ellipsize = TextUtils.TruncateAt.END
             })
-            addView(panel.text("微信支付 · 支出", 14, 0xff574d41.toInt()))
+            addView(panel.text("微信支付 · 支出", 14, (milk?.inkSecondary ?: 0xff5e534d.toInt())))
         }
         val stacked = context.resources.configuration.fontScale >= 1.25f
         return LinearLayout(context).apply {
             orientation = if (stacked) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(15), dp(11), dp(15), dp(11))
-            background = shape(0xfffaf4ec.toInt(), 17)
+            background = shape(milk?.surface ?: 0xfff9f6f3.toInt(), 17)
             addView(details, if (stacked) LinearLayout.LayoutParams(-1, -2) else LinearLayout.LayoutParams(0, -2, 1f))
             addView(amount.apply {
                 gravity = Gravity.END or Gravity.CENTER_VERTICAL
@@ -267,12 +287,57 @@ internal class ThemeTwoWechatPaymentReview(
                     importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                 }, LinearLayout.LayoutParams(dp(53), dp(53)))
                 addView(label, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(5) })
-                setOnClickListener { category = name; renderCategory() }
+                setOnClickListener {
+                    if (category != name) {
+                        category = name
+                        subCategory = ""
+                    }
+                    renderCategory()
+                }
             }
             cards[name] = card to label
             row.addView(card, LinearLayout.LayoutParams(width, -1).apply { if (index > 0) marginStart = dp(7) })
         }
         shortcuts.addView(row)
+    }
+
+    private fun renderSubCategoryStrip() {
+        subShortcuts.removeAllViews()
+        val subs = subcategoriesByParent[category].orEmpty()
+        if (subs.isEmpty()) {
+            subShortcuts.visibility = View.GONE
+            return
+        }
+        subShortcuts.visibility = View.VISIBLE
+        val row = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val options = listOf("" to "不选直入大类") + subs.map { it to it }
+        options.forEachIndexed { idx, (subVal, subText) ->
+            val selected = subCategory == subVal
+            val pill = panel.text(subText, 12, if (selected && subVal.isNotEmpty()) warmInk else panel.ink, selected).apply {
+                setSingleLine(true)
+                gravity = Gravity.CENTER
+                minimumHeight = dp(29)
+                setPadding(dp(11), dp(4), dp(11), dp(4))
+                background = ripple(
+                    shape(
+                        color = if (selected) softTintBg else wellSurface,
+                        radius = 999,
+                        stroke = if (selected) softTintEdge else line,
+                        weight = 1,
+                    ),
+                    999,
+                )
+                setOnClickListener {
+                    subCategory = subVal
+                    renderCategory()
+                }
+            }
+            row.addView(pill, LinearLayout.LayoutParams(-2, -2).apply { if (idx > 0) marginStart = dp(7) })
+        }
+        subShortcuts.addView(row)
     }
 
     private fun renderCategory() {
@@ -281,13 +346,15 @@ internal class ThemeTwoWechatPaymentReview(
             val (card, label) = views
             val selected = name == category
             card.isSelected = selected
-            card.background = ripple(shape(if (selected) 0xffffeee3.toInt() else Color.WHITE, 16,
-                if (selected) 0xffd87a55.toInt() else line, if (selected) 2 else 1), 16)
+            card.background = ripple(shape(if (selected) softTintBg else Color.WHITE, 16,
+                if (selected) softTintEdge else line, if (selected) 2 else 1), 16)
             label.text = if (selected) "$name ✓" else name
             label.setTextColor(if (selected) warmInk else panel.ink)
         }
+        renderSubCategoryStrip()
         if (rememberAvailable) {
-            reminder.text = "记住该商户默认归入「$category」"
+            val fullCategory = if (subCategory.isNotEmpty()) "$category · $subCategory" else category
+            reminder.text = "记住该商户默认归入「$fullCategory」"
             remember.contentDescription = reminder.text
         }
     }
@@ -309,7 +376,10 @@ internal class ThemeTwoWechatPaymentReview(
     private fun chooseCategory() {
         val picker = AlertDialog.Builder(context).setTitle("选择支出分类")
             .setSingleChoiceItems(categories.toTypedArray(), categories.indexOf(category)) { dialog, index ->
-                category = categories[index]
+                if (category != categories[index]) {
+                    category = categories[index]
+                    subCategory = ""
+                }
                 renderCategory()
                 dialog.dismiss()
             }.setNegativeButton("取消", null).create()
@@ -348,7 +418,7 @@ internal class ThemeTwoWechatPaymentReview(
             setSelection(text.length)
             setSelectAllOnFocus(decimal)
         }
-        val errorLabel = panel.text("", 13, 0xff9a351e.toInt()).apply {
+        val errorLabel = panel.text("", 13, 0xffcc3833.toInt()).apply {
             visibility = View.GONE
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         }
@@ -390,7 +460,7 @@ internal class ThemeTwoWechatPaymentReview(
     }
 
     private fun ripple(background: Drawable, radius: Int) = RippleDrawable(
-        ColorStateList.valueOf(0x20d37a54), background, shape(Color.WHITE, radius),
+        ColorStateList.valueOf(0x22fa6552), background, shape(Color.WHITE, radius),
     )
 
     private fun states(on: Int, off: Int) = ColorStateList(

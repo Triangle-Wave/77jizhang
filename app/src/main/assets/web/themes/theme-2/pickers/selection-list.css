@@ -1,12 +1,12 @@
-/* Theme two selection-list modal: centered warm-paper card without bottom sheet chrome or footer bar. */
+/* Theme two selection-list modal: centered marshmallow card without bottom sheet chrome or footer bar. */
 #sheet[open]:has(> #sheet-content > .selection-list) {
-  --select-paper: #fcf8ef;
-  --select-card: #fffdf9;
-  --select-ink: #2c1a13;
-  --select-muted: #695849;
-  --select-line: #e8dccb;
-  --select-accent: #b94d33;
-  --select-income: #3c7a5f;
+  --select-paper: var(--t2-surface);
+  --select-card: var(--t2-surface);
+  --select-ink: var(--t2-ink);
+  --select-muted: var(--t2-muted);
+  --select-line: var(--t2-line);
+  --select-accent: var(--t2-accent);
+  --select-income: var(--t2-mint-ink);
   display: flex;
   flex-direction: column;
   inset: 0;
@@ -18,7 +18,7 @@
   max-block-size: calc(100dvh - 1.5rem);
   padding: 0;
   border: 0;
-  border-radius: var(--hm-r-sheet);
+  border-radius: var(--t2-r-sheet);
   color: var(--select-ink);
   overscroll-behavior: contain;
 }
@@ -30,7 +30,7 @@
 #sheet[open]:has(> #sheet-content > .selection-list) {
   overflow: hidden;
   background: var(--select-paper);
-  box-shadow: 0 .85rem 2.25rem -.65rem rgb(70 38 19 / .32);
+  box-shadow: var(--t2-shadow-modal);
 }
 
 #sheet.fluid-pending:has(> #sheet-content > .selection-list) {
@@ -39,7 +39,7 @@
 }
 
 #sheet:has(> #sheet-content > .selection-list)::backdrop {
-  background: rgb(49 35 26 / .38);
+  background: var(--t2-scrim);
   overflow: hidden;
   overscroll-behavior: contain;
 }
@@ -79,13 +79,13 @@
   position: relative;
   inset: auto;
   flex: none;
-  inline-size: 1.8rem;
-  block-size: 1.8rem;
+  inline-size: 1.85rem;
+  block-size: 1.85rem;
   min-inline-size: 0;
   min-block-size: 0;
   margin: 0;
-  background: #f0e8d8;
-  color: #6f5542;
+  background: var(--t2-well);
+  color: var(--t2-ink-2);
   font-size: 1.2rem;
 }
 
@@ -94,7 +94,7 @@
 }
 
 #sheet:has(> #sheet-content > .selection-list) .sheet-heading > .sheet-close:active:not(:disabled) {
-  background: #e4d8c3;
+  background: var(--t2-well-hover);
 }
 
 #sheet:has(> #sheet-content > .selection-list) > #sheet-content {
@@ -103,7 +103,7 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  scrollbar-color: #d8c9b6 transparent;
+  scrollbar-color: var(--t2-line-strong) transparent;
   padding: .125rem 1.125rem 1.125rem;
 }
 
@@ -137,16 +137,16 @@
   margin: 0;
   padding: .75rem .9rem;
   border: 1px solid var(--select-line);
-  border-radius: var(--hm-r-lg);
+  border-radius: var(--t2-r-lg);
   background: var(--select-card);
-  box-shadow: 0 .18rem .5rem -.32rem rgb(82 50 31 / .14);
+  box-shadow: var(--t2-shadow-soft);
   color: var(--select-ink);
   text-align: start;
 }
 
 #sheet .selection-option:active:not(:disabled) {
-  background: #f6ede0;
-  border-color: #d8c6b0;
+  background: var(--t2-accent-soft);
+  border-color: var(--t2-accent-border);
   filter: none;
 }
 
@@ -158,31 +158,31 @@
 
 /* Single-choice rows (stats-direction) */
 #sheet .selection-choice {
-  --choice-accent: #cf6847;
+  --choice-accent: #fa7a5c;
   --choice-strong: var(--select-accent);
-  --choice-tint: #fdf2eb;
-  --choice-border: #dc8668;
+  --choice-tint: var(--t2-accent-soft);
+  --choice-border: var(--t2-accent-border);
   grid-template-columns: auto minmax(0, 1fr) auto;
   gap: .68rem;
 }
 
 #sheet .selection-choice[data-ranking-type="income"] {
-  --choice-accent: #54806a;
+  --choice-accent: #38aa79;
   --choice-strong: var(--select-income);
-  --choice-tint: #eef6f1;
-  --choice-border: #6ea388;
+  --choice-tint: var(--t2-mint-bg);
+  --choice-border: var(--t2-mint-edge);
 }
 
 #sheet .selection-choice[aria-pressed="true"] {
   border-color: var(--choice-border);
   background: var(--choice-tint);
-  box-shadow: inset 0 0 0 .5px var(--choice-border), 0 .2rem .55rem -.34rem rgb(82 50 31 / .16);
+  box-shadow: inset 0 0 0 .5px var(--choice-border), var(--t2-shadow-soft);
 }
 
 .selection-bar {
   inline-size: .25rem;
   block-size: 1.15rem;
-  border-radius: var(--hm-r-pill);
+  border-radius: var(--t2-r-pill);
   background: var(--choice-accent);
 }
 
@@ -199,7 +199,7 @@
   place-items: center;
   inline-size: 1.35rem;
   block-size: 1.35rem;
-  border: 1.5px solid #cfc1af;
+  border: 1.5px solid var(--t2-line-strong);
   border-radius: 50%;
   background: transparent;
   color: transparent;
@@ -262,16 +262,16 @@
   align-items: baseline;
   gap: .22rem;
   padding: .22rem .52rem;
-  border-radius: var(--hm-r-pill);
-  background: #f8ebe0;
-  color: #8f3b24;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-accent-soft);
+  color: var(--t2-accent-strong);
   font-size: .85rem;
   font-weight: 700;
   line-height: 1.25;
 }
 
 .selection-amount-tag {
-  color: #785944;
+  color: var(--t2-muted);
   font-size: .75rem;
   font-weight: 560;
 }
@@ -279,14 +279,14 @@
 .selection-arrow.budget-icon {
   inline-size: .82rem;
   block-size: .82rem;
-  color: #927d6a;
+  color: var(--t2-faint);
 }
 
 .selection-empty {
   padding: .95rem 1rem;
-  border: 1px dashed #dfd2be;
-  border-radius: var(--hm-r-lg);
-  background: #f5eee1;
+  border: 1px dashed var(--t2-line-strong);
+  border-radius: var(--t2-r-lg);
+  background: var(--t2-well);
 }
 
 .selection-empty .sheet-copy {

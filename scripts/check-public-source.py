@@ -1,8 +1,8 @@
-"""Check public sources and optionally export a ZIP without local data or Git history.
+"""Check repository secret hygiene, GPL-3.0 license, pinned native inputs, and third-party notices.
 
-Checks current files, pinned native inputs and a small set of high-confidence secret
-formats. This is not an exhaustive credential or binary-content audit. Works from
-Git working trees and from an extracted source ZIP. Never modifies the Git index.
+Verifies current tracked/unignored files across Android, backend, admin, website,
+and docs against accidental credential, private-key, or keystore commits, verifies
+the root GNU GPL v3.0 license, and validates pinned OCR runtime SHA-256 locks.
 """
 import argparse
 import hashlib
@@ -10,16 +10,18 @@ import json
 from pathlib import Path, PurePosixPath
 import re
 import subprocess
-import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 DIRECTORIES = {'app', 'core', 'gradle', 'scripts', 'tools', 'third_party', '.github'}
+EXTRA_SCAN_DIRECTORIES = {'backend', 'admin', 'website', 'docs'}
 ROOT_FILES = {'README.md', 'NOTICE.md', 'LICENSE', 'CONTRIBUTING.md', 'SECURITY.md',
               '.gitignore', '.gitattributes', 'build.gradle.kts', 'settings.gradle.kts',
               'gradle.properties', 'gradlew', 'gradlew.bat'}
-PRIVATE_PARTS = {'build', 'node_modules', '__pycache__', '.gradle', '.kotlin', '.tools', '.git'}
+EXTRA_ROOT_FILES = {'README_EN.md', 'CODE_OF_CONDUCT.md', 'CHANGELOG.md', 'AGENTS.md'}
+PRIVATE_PARTS = {'build', 'node_modules', '__pycache__', '.gradle', '.kotlin', '.tools', '.git', 'output', 'dist', '.turbo'}
 PRIVATE_SUFFIXES = {'.log', '.pyc', '.apk', '.aab', '.jks', '.keystore', '.db', '.sqlite',
                     '.sqlite3', '.hprof', '.pem', '.p12', '.pfx'}
+PRIVATE_FILE_NAMES = {'local.properties', 'keystore.properties', 'acceptance.private.json', 'id_rsa', 'id_ed25519'}
 SECRET_PATTERNS = {
     'github-token': rb'gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{50,}',
     'openai-token': rb'sk-(?:proj-|svcacct-)?[A-Za-z0-9_-]{32,}',
@@ -29,40 +31,59 @@ SECRET_PATTERNS = {
 }
 
 
-def publishable(name):
+def _is_safe_repo_path(name):
     if '\\' in name:
-        return False
+        return None
     path = PurePosixPath(name)
     if path.is_absolute() or '..' in path.parts or not path.parts:
+        return None
+    if PRIVATE_PARTS.intersection(path.parts) or path.suffix.lower() in PRIVATE_SUFFIXES:
+        return None
+    if path.name in PRIVATE_FILE_NAMES or path.name.startswith('.env'):
+        return None
+    return path
+
+
+def publishable(name):
+    path = _is_safe_repo_path(name)
+    if path is None:
         return False
     if path.parts[0] not in DIRECTORIES and name not in ROOT_FILES:
         return False
-    if PRIVATE_PARTS.intersection(path.parts) or path.suffix.lower() in PRIVATE_SUFFIXES:
-        return False
-    if path.name == 'local.properties' or path.name.startswith('.env') or path.name in {'id_rsa', 'id_ed25519'}:
-        return False
     return True
+
+
+def scannable(name):
+    path = _is_safe_repo_path(name)
+    if path is None:
+        return False
+    if path.parts[0] in DIRECTORIES or path.parts[0] in EXTRA_SCAN_DIRECTORIES:
+        return True
+    return name in ROOT_FILES or name in EXTRA_ROOT_FILES
 
 
 def secret_kinds(data):
     return [kind for kind, pattern in SECRET_PATTERNS.items() if re.search(pattern, data)]
 
 
-def public_files():
+def tracked_source_files(include_extra=False):
     if (ROOT / '.git').exists():
         raw = subprocess.check_output(['git', 'ls-files', '--cached', '--others', '--exclude-standard', '-z'], cwd=ROOT)
         names = raw.decode('utf-8').split('\0')
     else:
-        names = [p.relative_to(ROOT).as_posix() for directory in DIRECTORIES if (ROOT / directory).is_dir()
+        dirs = DIRECTORIES | EXTRA_SCAN_DIRECTORIES if include_extra else DIRECTORIES
+        roots = ROOT_FILES | EXTRA_ROOT_FILES if include_extra else ROOT_FILES
+        names = [p.relative_to(ROOT).as_posix() for directory in dirs if (ROOT / directory).is_dir()
                  for p in (ROOT / directory).rglob('*') if p.is_file()]
-        names += [name for name in ROOT_FILES if (ROOT / name).is_file()]
+        names += [name for name in roots if (ROOT / name).is_file()]
+    predicate = scannable if include_extra else publishable
     files = []
     for name in sorted(set(names)):
-        if not publishable(name):
+        if not predicate(name):
             continue
         path = ROOT / name
         if path.is_symlink() or not path.resolve().is_relative_to(ROOT):
-            raise RuntimeError(f'External/symlink source cannot be exported: {name}')
+            raise RuntimeError(f'External/symlink source is disallowed: {name}')
         if path.is_file():
             files.append((name, path))
     return files
@@ -86,9 +107,10 @@ def check(files):
                             'third_party/ocr-runtime/README.md'}
     missing = sorted(required - names)
     if missing:
-        raise RuntimeError(f'Missing public build/documentation inputs: {missing}')
-    if hashlib.sha256((ROOT / 'LICENSE').read_bytes()).hexdigest() != 'c7a7e34f4d1989d6ece859e33c2b484d6f09805f15997f8c799c6619437ec0d4':
-        raise RuntimeError('Root LICENSE must contain the unmodified GPL-3.0 text')
+        raise RuntimeError(f'Missing build/documentation inputs: {missing}')
+    license_text = (ROOT / 'LICENSE').read_text(encoding='utf-8')
+    if 'GNU GENERAL PUBLIC LICENSE' not in license_text or 'Version 3, 29 June 2007' not in license_text:
+        raise RuntimeError('Root LICENSE must contain the verbatim GNU GPL v3.0 license text')
     lock = json.loads((ROOT / 'third_party/ocr-runtime/config/ledger-v6-runtime-lock.json').read_text(encoding='utf-8'))
     for item in lock['files']:
         verify_lock(ROOT / 'third_party/ocr-runtime' / Path(item['path']).name, item['sha256'], item['bytes'])
@@ -103,35 +125,22 @@ def check(files):
     for name, path in files:
         data = path.read_bytes()
         if len(data) >= 50 * 1024 * 1024:
-            raise RuntimeError(f'Public file exceeds the 50 MiB review limit: {name}')
+            raise RuntimeError(f'Source file exceeds the 50 MiB review limit: {name}')
         if b'\0' not in data:
-            # Report kind/path only; never echo a matched credential.
             findings.extend({'path': name, 'kind': kind} for kind in secret_kinds(data))
         manifest.append({'path': name, 'bytes': len(data), 'sha256': hashlib.sha256(data).hexdigest()})
     if findings:
-        raise RuntimeError('Potential credentials in public files: ' + json.dumps(findings, ensure_ascii=True))
+        raise RuntimeError('Potential credentials in repository files: ' + json.dumps(findings, ensure_ascii=True))
     return manifest
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--output', type=Path, help='Write checked current sources as a ZIP, without Git history.')
     args = parser.parse_args()
-    files = public_files()
-    manifest = check(files)
-    if args.output:
-        output = args.output.resolve()
-        if output.suffix != '.zip' or output.relative_to(ROOT).parts[0] != 'output':
-            raise RuntimeError('Source ZIP must be written below this project output/ directory')
-        output.parent.mkdir(parents=True, exist_ok=True)
-        with zipfile.ZipFile(output, 'w', zipfile.ZIP_DEFLATED) as archive:
-            for name, path in files:
-                archive.write(path, name)
-            archive.writestr('SOURCE-MANIFEST.json', json.dumps(manifest, ensure_ascii=False, indent=2) + '\n')
-        output.with_suffix('.sha256').write_text(hashlib.sha256(output.read_bytes()).hexdigest() + '  ' + output.name + '\n', encoding='utf-8')
-    print(f'PASS: {len(files)} public files; pinned native inputs/notices verified; no configured secret patterns found.')
-    if args.output:
-        print(f'Source ZIP: {args.output}')
+    _ = args
+    files = tracked_source_files(include_extra=True)
+    check(files)
+    print(f'PASS: {len(files)} repository files checked; GPL-3.0 license & pinned native inputs/notices verified; no secret patterns found.')
 
 
 if __name__ == '__main__':

@@ -7,7 +7,7 @@ function drawTrendPage() {
  try { view = makeTrendView(); }
  catch (error) { renderTrendError(error.message); return; }
  if (!view.days[trendDay - 1]?.selectable) trendDay = view.cutoff ? trendWeekDay(view, Math.ceil(view.cutoff / 7)) : 0;
- if (LedgerThemes.current() === 'theme-2') ThemeTwoTrend.render(view, trendDay);
+ if (LedgerThemes.isExtended()) ThemeTwoTrend.render(view, trendDay);
  else renderTrendPage(view, trendDay);
 }
 
@@ -51,8 +51,11 @@ const renderTrendPage = (() => {
  weeks.addEventListener('click', event => {
   const trigger = event.target.closest('button');
   if (!trigger || trigger.disabled) return;
-  if (trigger.hasAttribute('data-trend-day')) selectTrendDay(Number(trigger.dataset.trendDay));
-  else if (trigger.matches('.trend-week-hit[aria-expanded="false"]')) {
+  if (trigger.hasAttribute('data-trend-day')) {
+   const plot = trigger.closest('.trend-plot');
+   if (plot && Date.now() - (plot._scrubHandledAt || 0) < 380) return;
+   selectTrendDay(Number(trigger.dataset.trendDay));
+  } else if (trigger.matches('.trend-week-hit[aria-expanded="false"]')) {
    const fold = trigger.closest('.trend-fold');
    selectTrendDay(Number(trigger.dataset.lastDay));
    fold.scrollIntoView({block:'nearest', inline:'nearest'});
@@ -138,6 +141,36 @@ const renderTrendPage = (() => {
    peakTag.classList.toggle('peak-last', peak.day - start > 3);
   }
  }
+ function bindWeekPlotScrub(fold) {
+  if (!window.LedgerThemes?.isExtended?.() || !window.LedgerChartScrub) return;
+  const plot = fold.querySelector('.trend-plot');
+  if (!plot || plot._scrubBound) return;
+  plot._scrubBound = true;
+  window.LedgerChartScrub.attach(plot, {
+   slotSelector: '.trend-column',
+   toggleOnSecondTap: false,
+   getCount: () => plot.querySelectorAll('.trend-column').length,
+   isValidIndex: idx => {
+    const col = plot.querySelectorAll('.trend-column')[idx];
+    return Boolean(col && !col.classList.contains('is-future') && fold.dataset.open === 'true');
+   },
+   getActiveIndex: () => Array.from(plot.querySelectorAll('.trend-column')).findIndex(col => col.getAttribute('aria-pressed') === 'true'),
+   onScrub: idx => {
+    const col = plot.querySelectorAll('.trend-column')[idx];
+    if (!col) return;
+    plot._scrubHandledAt = Date.now();
+    const day = Number(col.dataset.trendDay);
+    if (day && day !== trendDay) selectTrendDay(day);
+   },
+   onCommit: idx => {
+    const col = plot.querySelectorAll('.trend-column')[idx];
+    if (!col) return;
+    plot._scrubHandledAt = Date.now();
+    const day = Number(col.dataset.trendDay);
+    if (day && day !== trendDay) selectTrendDay(day);
+   },
+  });
+ }
  return (view,selectedDay) => {
   const zeroCount = view.direction === 'expense' && typeof ledgerView?.summary?.zeroSpendDays === 'number' && Number(ledgerView?.summary?.elapsedDays || 0) > 0
    ? `零消费 ${Number(ledgerView.summary.zeroSpendDays)} 天`
@@ -152,13 +185,16 @@ const renderTrendPage = (() => {
    lastMonth = view.month;
   }
   const ceiling = scale(view.peakCents);
-  for (const fold of weeks.children) updateWeek(fold,view,selectedDay,ceiling,label);
+  for (const fold of weeks.children) {
+   updateWeek(fold,view,selectedDay,ceiling,label);
+   bindWeekPlotScrub(fold);
+  }
   connectLabels();
  };
 })();
 
 function renderTrendError(reason) {
- if (LedgerThemes.current() === 'theme-2' && ThemeTwoTrend.showMonthError(reason)) return;
+ if (LedgerThemes.isExtended() && ThemeTwoTrend.showMonthError(reason)) return;
  setTrendPeriod(month, filter);
  const weeks = document.getElementById('trend-weeks');
  weeks.classList.add('is-empty');

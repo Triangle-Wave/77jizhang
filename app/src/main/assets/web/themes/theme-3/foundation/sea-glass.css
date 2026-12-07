@@ -1,0 +1,425 @@
+/* sea-glass.css: Authoritative Sunlit Shallow-Ocean Caustics & Hand-Blown Sea-Glass ("浅海琉璃") craft layer for Theme 3.
+   Loaded last in themes/theme-3/manifest.js to establish:
+   1. Sunlit shallow-ocean water caustics ripple header with frosted sea-glass search capsule
+   2. 14 freestanding 3D blown sea-glass collectibles & frosted 10-service sea-glass card
+   3. Monthly Purse sea-glass water-droplet cockpit & 3D jelly sea-otter mascot
+   4. Floating sea-glass pebble bottom navigation dock & diamond-crystal '+' gem
+   5. Tactile frosted sea-glass pebble keypad & strictly preserved FluidMotion/Sheet invariants. */
+
+/* ---------- 1. Sunlit Shallow-Ocean Caustics Atmospheric Header ---------- */
+html[data-ledger-theme="theme-3"] .home-window.tab-window {
+  --hub-wash: #c6eff6;
+  background: #c6eff6 url("../assets/ocean-caustics.webp") center top / 100% auto no-repeat;
+}
+
+html[data-ledger-theme="theme-3"] #home.service-home {
+  background:
+    url("../assets/ocean-caustics.webp") center top / 100% auto no-repeat,
+    linear-gradient(180deg, #c6eff6 0%, #e1f6fa 14.5rem, #eef8fa 21rem);
+}
+
+html[data-ledger-theme="theme-3"] #home.service-home .hub-search-zone {
+  background: #c6eff6 url("../assets/ocean-caustics.webp") center calc(0px - var(--home-status-inset, 0px)) / 100% auto no-repeat;
+  padding-top: .32rem;
+  padding-bottom: .26rem;
+}
+
+html[data-ledger-theme="theme-3"] #home .hub-primary {
+  background: transparent;
+  padding-top: .16rem;
+  padding-bottom: .44rem;
+}
+
+html[data-ledger-theme="theme-3"] #home .hub-search-capsule {
+  background: rgba(255, 255, 255, .86);
+  border: 1.5px solid rgba(255, 255, 255, .96);
+  border-radius: 999px;
+  box-shadow:
+    0 0 0 1px rgba(46, 183, 196, .16),
+    0 8px 20px -8px rgba(14, 116, 144, .18),
+    inset 0 1px 1px #ffffff;
+}
+
+html[data-ledger-theme="theme-3"] #home .hub-omni-icon {
+  background: linear-gradient(135deg, #dff8fb 0%, #c8f0f6 100%);
+  color: var(--t3-accent-strong);
+  box-shadow: inset 0 1px 0 #ffffff;
+}
+
+html[data-ledger-theme="theme-3"] #home .hub-omni-cta {
+  height: 1.86rem;
+  padding: 0 .82rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .76);
+  background: var(--t3-cta);
+  box-shadow: var(--t3-cta-shadow-sm);
+  color: #ffffff;
+  font-weight: 780;
+  text-shadow: 0 1px 1px rgba(14, 98, 116, .22);
+}
+
+html[data-ledger-theme="theme-3"] #home .hub-rail-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 1.38rem;
+  padding: 0 .52rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .92);
+  background: rgba(255, 255, 255, .66);
+  color: #24535e;
+  font-size: .66rem;
+  font-weight: 740;
+  opacity: 1;
+}
+
+html[data-ledger-theme="theme-3"] #home .hub-rail-face {
+  background: rgba(255, 255, 255, .80);
+  border: 1px solid rgba(255, 255, 255, .96);
+  box-shadow: 0 3px 10px -4px rgba(14, 116, 144, .14), inset 0 1px 0 #ffffff;
+  color: #1f4852;
+  font-weight: 670;
+}
+
+html[data-ledger-theme="theme-3"] #home .hub-rail-dot {
+  background: #f27c7c;
+  box-shadow: 0 0 0 2px rgba(242, 124, 124, .22);
+}
+
+/* ---------- 2. 14 Freestanding 3D Blown Sea-Glass Hub Collectibles ---------- */
+html[data-ledger-theme="theme-3"] #home .hub-primary .hub-service {
+  --icon-size: clamp(3.05rem, 15.6vw, 4.02rem);
+}
+
+html[data-ledger-theme="theme-3"] #home .hub-primary .hub-label {
+  color: var(--t3-ink);
+  font-weight: 720;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .75);
+}
+
+html[data-ledger-theme="theme-3"] #home .hub-service .hub-label {
+  color: var(--t3-ink);
+  font-weight: 620;
+}
+
+html[data-ledger-theme="theme-3"] #home .hub-icon > img,
+html[data-ledger-theme="theme-3"] #home .hub-icon > svg {
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  filter: none;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+html[data-ledger-theme="theme-3"] #home .hub-badge {
+  border: 1.5px solid #ffffff;
+  background: linear-gradient(135deg, #ff9a8c 0%, #ee6666 100%);
+  box-shadow: 0 3px 8px -2px rgba(238, 102, 102, .38);
+  color: #ffffff;
+}
+
+html[data-ledger-theme="theme-3"] #home.service-home .hub-body {
+  background: linear-gradient(180deg, rgba(234, 249, 252, .52) 0%, #ecf8fa 9rem, #f1fafc 100%);
+  border-top: 1px solid rgba(255, 255, 255, .86);
+  box-shadow: none;
+  padding-top: .32rem;
+}
+
+html[data-ledger-theme="theme-3"] #home .hub-services {
+  padding: .58rem .28rem .52rem;
+  margin: 0 0 .58rem;
+  border-radius: var(--t3-r-card);
+  border: 1.5px solid #ffffff;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .94) 0%, rgba(246, 253, 254, .97) 100%);
+  box-shadow:
+    0 0 0 1px rgba(56, 189, 212, .15),
+    0 10px 24px -10px rgba(14, 116, 144, .14),
+    inset 0 1px 0 #ffffff;
+}
+
+html[data-ledger-theme="theme-3"] #home .hub-services .hub-service {
+  --icon-size: clamp(2.48rem, 12.2vw, 3.28rem);
+}
+
+/* ---------- 3. Monthly Purse Sea-Glass Water-Droplet Cockpit & Jelly Sea-Otter ---------- */
+html[data-ledger-theme="theme-3"] #home .hub-cockpit {
+  border-radius: var(--t3-r-card);
+  box-shadow:
+    0 0 0 1px rgba(56, 189, 212, .20),
+    0 12px 28px -10px rgba(14, 116, 144, .16);
+}
+
+html[data-ledger-theme="theme-3"] #home .hub-cockpit-stage {
+  border: 1.5px solid #ffffff;
+  border-bottom: 0;
+  background:
+    radial-gradient(circle 8.5rem at 64% 36%, rgba(168, 240, 249, .38), transparent 72%),
+    linear-gradient(135deg, #f3fcfd 0%, #e7f8fb 52%, #f9feff 100%);
+  box-shadow: inset 0 1px 2px #ffffff;
+}
+
+html[data-ledger-theme="theme-3"] #home .hub-cockpit[data-has-dock="false"] .hub-cockpit-stage {
+  border-bottom: 1.5px solid #ffffff;
+}
+
+/* Crystal water-bubble highlights in the open central water zone (zero text overlap) */
+html[data-ledger-theme="theme-3"] #home .hub-cockpit-stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 160' fill='none'%3E%3Ccircle cx='168' cy='46' r='5.5' fill='%23ffffff' fill-opacity='.66' stroke='%2367d4e4' stroke-opacity='.34'/%3E%3Ccircle cx='166.2' cy='44.2' r='1.8' fill='%23ffffff' fill-opacity='.92'/%3E%3Ccircle cx='182' cy='60' r='3.2' fill='%23ffffff' fill-opacity='.72' stroke='%2367d4e4' stroke-opacity='.28'/%3E%3Ccircle cx='156' cy='66' r='2.1' fill='%23ffffff' fill-opacity='.76'/%3E%3C/svg%3E");
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+}
+
+html[data-ledger-theme="theme-3"] #home .hub-clay-art {
+  width: clamp(3.15rem, 13.8vw, 3.68rem);
+  height: clamp(3.15rem, 13.8vw, 3.68rem);
+  margin-top: -.42rem;
+  margin-right: -.36rem;
+  filter: drop-shadow(0 6px 12px rgba(14, 116, 144, .16));
+}
+
+html[data-ledger-theme="theme-3"] #home .hub-safe-plinth {
+  background: rgba(255, 255, 255, .90);
+  border: 1.5px solid #ffffff;
+  border-radius: 15px;
+  box-shadow: 0 4px 12px -4px rgba(14, 116, 144, .12), inset 0 1px 0 #ffffff;
+}
+
+html[data-ledger-theme="theme-3"] #home .hub-ruler-track {
+  height: .54rem;
+  background: rgba(255, 255, 255, .86);
+  border: 1px solid rgba(56, 189, 212, .22);
+  box-shadow: inset 0 1px 2px rgba(14, 116, 144, .10);
+}
+
+html[data-ledger-theme="theme-3"] #home .hub-ruler-burn {
+  background: linear-gradient(90deg, #4fd1c5 0%, #38bdf8 54%, #6ee7b7 100%);
+  box-shadow: 0 1px 5px rgba(45, 183, 196, .30);
+}
+
+html[data-ledger-theme="theme-3"] #home .hub-pin-tag {
+  background: #174954;
+  color: #ffffff;
+}
+
+html[data-ledger-theme="theme-3"] #home .hub-cockpit-seam {
+  background: linear-gradient(180deg, #effafc 0%, #ffffff 100%);
+}
+
+html[data-ledger-theme="theme-3"] #home .hub-cockpit-dock {
+  border: 1.5px solid #ffffff;
+  border-top: 0;
+  background: linear-gradient(180deg, #ffffff 0%, #f8fdfe 100%);
+}
+
+html[data-ledger-theme="theme-3"] #home .hub-channel {
+  border: 1.5px solid #ffffff;
+  border-radius: var(--t3-r-card);
+  background: rgba(255, 255, 255, .95);
+  box-shadow:
+    0 0 0 1px rgba(56, 189, 212, .14),
+    var(--t3-shadow-card);
+}
+
+/* ---------- 4. Floating Sea-Glass Pebble Bottom Navigation Dock ---------- */
+html[data-ledger-theme="theme-3"] #primary-navigation.bottom-nav {
+  --nav-icon-size: 1.66rem;
+  background: linear-gradient(180deg, rgba(250, 254, 255, .94) 0%, rgba(233, 248, 252, .96) 100%);
+  border: 1.5px solid #ffffff;
+  box-shadow:
+    0 0 0 1px rgba(56, 189, 212, .20),
+    0 10px 26px -10px rgba(14, 116, 144, .22),
+    inset 0 1px 1px #ffffff;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+html[data-ledger-theme="theme-3"] #primary-navigation .nav-item {
+  color: #547984;
+  font-weight: 600;
+}
+
+html[data-ledger-theme="theme-3"] #primary-navigation .nav-item[aria-current="page"],
+html[data-ledger-theme="theme-3"] #primary-navigation .nav-item.active {
+  color: var(--t3-ink);
+  font-weight: 760;
+}
+
+html[data-ledger-theme="theme-3"] #primary-navigation .seaglass-nav-icon {
+  width: var(--nav-icon-size);
+  height: var(--nav-icon-size);
+  filter: none;
+}
+
+html[data-ledger-theme="theme-3"] #primary-navigation #manual-add .nav-face {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+}
+
+html[data-ledger-theme="theme-3"] #primary-navigation #manual-add .seaglass-nav-icon {
+  width: 2.38rem;
+  height: 2.38rem;
+  filter: drop-shadow(0 4px 10px rgba(22, 158, 180, .28));
+}
+
+/* ---------- 5. Sea-Glass Cards, Tabular Figures & Folder Surfaces ---------- */
+html[data-ledger-theme="theme-3"] .balance,
+html[data-ledger-theme="theme-3"] .analysis-card,
+html[data-ledger-theme="theme-3"] .asset-card,
+html[data-ledger-theme="theme-3"] .payment-card,
+html[data-ledger-theme="theme-3"] .account-preferences,
+html[data-ledger-theme="theme-3"] .t2-ts-card,
+html[data-ledger-theme="theme-3"] .t2-bento-tile,
+html[data-ledger-theme="theme-3"] .wish-card,
+html[data-ledger-theme="theme-3"] .plan-card {
+  border: 1px solid rgba(255, 255, 255, .94);
+  border-radius: var(--t3-r-card);
+  box-shadow: var(--t3-shadow-card), var(--t3-specular);
+}
+
+html[data-ledger-theme="theme-3"] .balance-number,
+html[data-ledger-theme="theme-3"] .asset-total,
+html[data-ledger-theme="theme-3"] #stats-total,
+html[data-ledger-theme="theme-3"] .manual-figure,
+html[data-ledger-theme="theme-3"] .t2-w-big-num,
+html[data-ledger-theme="theme-3"] .hub-fig-int,
+html[data-ledger-theme="theme-3"] #ledger .summary-amount,
+html[data-ledger-theme="theme-3"] #manual .manual-amount-value {
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+html[data-ledger-theme="theme-3"] .tab-window.ledger-window,
+html[data-ledger-theme="theme-3"] #ledger,
+html[data-ledger-theme="theme-3"] #manual {
+  --folder-stock: #d6eff5;
+  --folder-paper: #fcfeff;
+  --folder-ink: var(--t3-ink);
+  --folder-muted: #557a85;
+}
+
+html[data-ledger-theme="theme-3"] #ledger .ledger-paper,
+html[data-ledger-theme="theme-3"] #manual .manual-card.manual-folder-paper {
+  background: linear-gradient(180deg, #f8fdff 0%, #ffffff 38%);
+  border-color: rgba(56, 189, 212, .22);
+}
+
+html[data-ledger-theme="theme-3"] #ledger .ledger-folder .summary {
+  background: linear-gradient(125deg, #e5f8fb 0%, #f4fcfe 62%, #ffffff 100%);
+  color: var(--t3-ink);
+}
+
+/* ---------- 6. Tactile Frosted Sea-Glass Pebble Keypad (#manual) ---------- */
+html[data-ledger-theme="theme-3"] #manual .manual-keypad-dock,
+html[data-ledger-theme="theme-3"] #manual .keypad,
+html[data-ledger-theme="theme-3"] #manual .t2-kp-grid {
+  background: linear-gradient(180deg, #e5f5f8 0%, #dbf0f4 100%);
+  border-top: 1px solid rgba(56, 189, 212, .24);
+}
+
+html[data-ledger-theme="theme-3"] #manual .manual-kp-key,
+html[data-ledger-theme="theme-3"] #manual .keypad button:not(.entry-save),
+html[data-ledger-theme="theme-3"] #manual .t2-kp-key:not(.is-primary):not(.is-save) {
+  background: linear-gradient(180deg, #ffffff 0%, #f3fbfd 100%);
+  color: var(--t3-ink);
+  border: 1px solid rgba(56, 189, 212, .24);
+  border-radius: 15px;
+  box-shadow: var(--t3-shadow-key);
+  font-variant-numeric: tabular-nums;
+  font-weight: 660;
+}
+
+html[data-ledger-theme="theme-3"] #manual .manual-kp-key.is-op,
+html[data-ledger-theme="theme-3"] #manual .manual-kp-key.is-back {
+  background: #ddf4f8;
+  color: var(--t3-accent-strong);
+  border-color: rgba(46, 183, 196, .28);
+}
+
+html[data-ledger-theme="theme-3"] #manual button.manual-kp-submit,
+html[data-ledger-theme="theme-3"] #manual .entry-save,
+html[data-ledger-theme="theme-3"] #manual .t2-kp-key.is-primary,
+html[data-ledger-theme="theme-3"] #manual .t2-kp-key.is-save {
+  background: var(--t3-cta);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, .68);
+  border-radius: 16px;
+  box-shadow: 0 2px 0 #0e6f82, var(--t3-cta-shadow-sm);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-ledger-theme="theme-3"] #manual .manual-kp-key:active,
+  html[data-ledger-theme="theme-3"] #manual button.manual-kp-submit:active {
+    transform: translateY(1.5px);
+    box-shadow: none;
+  }
+}
+
+/* ---------- 7. Profile, Empty States & Deep-Ocean Mother-of-Pearl VIP ---------- */
+html[data-ledger-theme="theme-3"] #settings .profile-account {
+  background:
+    radial-gradient(circle 8rem at 88% 18%, rgba(168, 240, 249, .38), transparent 70%),
+    linear-gradient(135deg, #e7f9fc 0%, #f7fdff 62%, #ffffff 100%);
+  border: 1.5px solid #ffffff;
+  box-shadow: 0 0 0 1px rgba(56, 189, 212, .18), var(--t3-shadow-card);
+}
+
+html[data-ledger-theme="theme-3"] #account-profile .account-profile-membership {
+  background: linear-gradient(118deg, #134e5e 0%, #196b7e 58%, #248aa0 100%);
+  color: #f4fdff;
+}
+
+html[data-ledger-theme="theme-3"] .empty-state::before {
+  content: "";
+  display: block;
+  margin-inline: auto;
+  min-width: 2.6em;
+  min-height: 2.6em;
+  background: transparent url("../assets/objects/wishes.webp") center / contain no-repeat;
+  box-shadow: none;
+}
+
+html[data-ledger-theme="theme-3"] #plans .plan-calendar,
+html[data-ledger-theme="theme-3"] #plans .plan-jar {
+  object-fit: contain;
+}
+
+html[data-ledger-theme="theme-3"] .t2-w-mini-bill {
+  gap: .28rem;
+}
+
+html[data-ledger-theme="theme-3"] .t2-w-mini-merchant {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+}
+
+html[data-ledger-theme="theme-3"] #t2-w-today-name {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- 8. Platform Hard Constraints Guardrails (FluidMotion & Native Sheet Parity) ---------- */
+html[data-ledger-theme="theme-3"] #sheet,
+html[data-ledger-theme="theme-3"] #sheet .fluid-surface,
+html[data-ledger-theme="theme-3"] #manual-panel .fluid-surface,
+html[data-ledger-theme="theme-3"] #record-panel {
+  background: #ffffff;
+  opacity: 1;
+  box-shadow: none !important;
+}
+
+html[data-ledger-theme="theme-3"] dialog::backdrop,
+html[data-ledger-theme="theme-3"] #sheet::backdrop {
+  background: var(--t3-scrim);
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}

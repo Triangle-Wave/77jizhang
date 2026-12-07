@@ -1,0 +1,1815 @@
+/* wish-savings.css: Theme-2 ("奶油蜜桃软糖风") dedicated Wish Savings module (#wish-savings).
+   Two-zone editorial structure: full-bleed cream-peach hero stage + continuous white sheet.
+   Proportional petite controls (28-39px visual height with >=44px hit boxes).
+   Strictly consumes --t2-* tokens for Android 11 WebView compatibility. */
+
+.native-app #wish-savings {
+  --ws-gutter: clamp(.82rem, 3.8vw, 1.18rem);
+  --ws-stage-bg:
+    radial-gradient(ellipse 95% 24rem at 100% 0%, var(--t2-canvas-glow-peach), transparent 56%),
+    radial-gradient(ellipse 90% 22rem at 0% 0%, var(--t2-canvas-glow-cream), transparent 54%),
+    #fff2ec;
+  margin-inline: auto;
+  padding: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  background: var(--ws-stage-bg);
+  color: var(--t2-ink);
+  font-family: var(--t2-font-sans);
+  font-variant-numeric: tabular-nums;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.native-app #wish-savings.mobile-active {
+  display: flex;
+  flex-direction: column;
+}
+
+#wish-savings [hidden] {
+  display: none !important;
+}
+
+#wish-savings h1,
+#wish-savings h2,
+#wish-savings h3,
+#wish-savings p,
+#wish-savings dl,
+#wish-savings dt,
+#wish-savings dd {
+  margin: 0;
+}
+
+#wish-savings button {
+  box-sizing: border-box;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+#wish-savings button:focus-visible,
+#wish-savings [tabindex]:not([tabindex="-1"]):focus-visible {
+  outline: 2px solid var(--t2-accent);
+  outline-offset: 2px;
+}
+
+html[data-ledger-theme="theme-3"] #sheet[open][data-sheet-variant="wish-cover-studio"] {
+  inset: auto 0 0 !important;
+  margin: auto 0 0 !important;
+  inline-size: 100% !important;
+  max-inline-size: 100% !important;
+  border-radius: var(--t2-r-sheet) var(--t2-r-sheet) 0 0 !important;
+  background: var(--t2-surface);
+}
+
+#ws-title:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* ---------- Sticky Header (Balanced 3-Column) ---------- */
+#wish-savings .ws-header {
+  position: sticky;
+  top: 0;
+  z-index: 8;
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: .35rem;
+  min-block-size: 2.95rem;
+  padding: calc(var(--home-status-inset, 0px) + .16rem) var(--ws-gutter) .24rem;
+  background: var(--ws-stage-bg);
+}
+
+#wish-savings .ws-back-btn {
+  display: inline-grid;
+  place-items: center;
+  justify-self: start;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  margin-inline-start: -.55rem;
+  padding: 0;
+  border-radius: var(--t2-r-pill);
+  color: var(--t2-ink);
+}
+
+#wish-savings .ws-back-btn .budget-icon {
+  inline-size: 1.05rem;
+  block-size: 1.05rem;
+  transform: rotate(180deg);
+}
+
+#wish-savings .ws-back-btn:active {
+  background: rgba(255, 255, 255, .55);
+}
+
+#ws-title {
+  color: var(--t2-ink);
+  font-size: 1.06rem;
+  font-weight: 760;
+  letter-spacing: -.012em;
+  line-height: 1.25;
+  text-align: center;
+  white-space: nowrap;
+}
+
+#wish-savings .ws-head-actions {
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: .34rem;
+}
+
+#wish-savings .ws-head-pill,
+#wish-savings .ws-head-icon {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  block-size: 1.72rem;
+  border: 1px solid var(--t2-glass-border);
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-glass);
+  box-shadow: var(--t2-shadow-pill);
+  color: var(--t2-accent-strong);
+  font-size: .74rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+#wish-savings .ws-head-pill {
+  padding: 0 .64rem;
+}
+
+#wish-savings .ws-head-pill.is-soft {
+  color: var(--t2-ink-2);
+}
+
+#wish-savings .ws-head-icon {
+  inline-size: 1.72rem;
+  padding: 0;
+  color: var(--t2-ink-2);
+  font-size: .72rem;
+  letter-spacing: .04em;
+}
+
+#wish-savings .ws-head-pill::before,
+#wish-savings .ws-head-icon::before {
+  content: "";
+  position: absolute;
+  inset: -.52rem -.15rem;
+  border-radius: var(--t2-r-pill);
+}
+
+#wish-savings .ws-head-pill:active,
+#wish-savings .ws-head-icon:active {
+  background: var(--t2-surface);
+}
+
+/* ---------- Page Body Shell ---------- */
+#wish-savings .ws-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+  min-block-size: 0;
+  inline-size: 100%;
+  max-inline-size: 35rem;
+  margin-inline: auto;
+}
+
+/* ---------- Upper Zone: Full-Bleed Cream-Peach Stage ---------- */
+#wish-savings .ws-stage {
+  flex: none;
+  padding: .22rem var(--ws-gutter) .78rem;
+}
+
+#wish-savings .ws-stage-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  margin-block-end: .52rem;
+}
+
+#wish-savings .ws-book-pill {
+  min-inline-size: 0;
+  color: var(--t2-ink-2);
+  font-size: .76rem;
+  font-weight: 620;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#wish-savings .ws-seg {
+  flex: none;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
+  align-items: center;
+  padding: .16rem;
+  border: 1px solid var(--t2-glass-border);
+  border-radius: var(--t2-r-pill);
+  background: rgba(255, 255, 255, .56);
+}
+
+#wish-savings .ws-seg button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  block-size: 1.52rem;
+  padding: 0 .64rem;
+  border-radius: var(--t2-r-pill);
+  color: var(--t2-ink-2);
+  font-size: .74rem;
+  font-weight: 620;
+  white-space: nowrap;
+}
+
+#wish-savings .ws-seg button::before {
+  content: "";
+  position: absolute;
+  inset: -.56rem -.06rem;
+  border-radius: var(--t2-r-pill);
+}
+
+#wish-savings .ws-seg button[aria-selected="true"] {
+  background: var(--t2-surface);
+  color: var(--t2-accent-strong);
+  font-weight: 740;
+  box-shadow: var(--t2-shadow-soft);
+}
+
+#wish-savings .ws-hero-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .55rem;
+}
+
+#wish-savings .ws-hero-copy {
+  display: grid;
+  gap: .24rem;
+  min-inline-size: 0;
+}
+
+#wish-savings .ws-hero-kicker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .24rem .42rem;
+  color: var(--t2-ink-2);
+  font-size: .78rem;
+  font-weight: 620;
+  line-height: 1.25;
+}
+
+#wish-savings .ws-status-dot {
+  display: inline-flex;
+  align-items: center;
+  gap: .24rem;
+  padding: .08rem .44rem;
+  border-radius: var(--t2-r-pill);
+  font-style: normal;
+  font-size: .68rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+#wish-savings .ws-status-dot i {
+  display: inline-block;
+  inline-size: .34rem;
+  block-size: .34rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+#wish-savings .ws-status-dot.is-mint {
+  background: var(--t2-mint-bg);
+  color: var(--t2-mint-ink);
+}
+
+#wish-savings .ws-status-dot.is-peach {
+  background: var(--t2-peach-bg);
+  color: var(--t2-peach-ink);
+}
+
+#wish-savings .ws-hero-amount {
+  display: inline-flex;
+  align-items: baseline;
+  color: var(--t2-ink);
+  line-height: 1.05;
+  letter-spacing: -.03em;
+  max-inline-size: 100%;
+  white-space: nowrap;
+}
+
+#wish-savings .ws-hero-amount.is-mint {
+  color: var(--t2-mint-ink);
+}
+
+#wish-savings .ws-hero-amount .ws-fig-sym {
+  font-size: 1.02rem;
+  font-weight: 760;
+  margin-inline-end: .12rem;
+}
+
+#wish-savings .ws-hero-amount .ws-fig-int {
+  font-size: clamp(1.82rem, 7.8vw, 2.24rem);
+  font-weight: 830;
+}
+
+#wish-savings .ws-hero-amount .ws-fig-dec {
+  font-size: .95rem;
+  font-weight: 720;
+  opacity: .84;
+}
+
+#wish-savings .ws-hero-amount.is-long .ws-fig-int {
+  font-size: clamp(1.42rem, 6.2vw, 1.78rem);
+}
+
+#wish-savings .ws-hero-sub {
+  color: var(--t2-muted);
+  font-size: .76rem;
+  font-weight: 540;
+  line-height: 1.38;
+}
+
+#wish-savings .ws-hero-art {
+  flex: none;
+  inline-size: clamp(4.75rem, 22vw, 5.95rem);
+  block-size: clamp(4.75rem, 22vw, 5.95rem);
+}
+
+#wish-savings .ws-hero-art img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 14px rgba(19, 46, 53, .16));
+}
+
+#wish-savings .ws-hero-foot {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .5rem;
+  margin-block-start: .62rem;
+  padding-block-start: .58rem;
+  border-block-start: 1px solid var(--t2-line);
+}
+
+#wish-savings .ws-hero-foot.is-triple {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .25rem;
+}
+
+#wish-savings .ws-foot-cell {
+  position: relative;
+  display: grid;
+  gap: .08rem;
+  min-inline-size: 0;
+  padding: .12rem 0;
+  text-align: start;
+}
+
+#wish-savings .ws-foot-cell:nth-child(2) {
+  padding-inline-start: .65rem;
+  border-inline-start: 1px solid var(--t2-line);
+}
+
+#wish-savings .ws-foot-cell::before {
+  content: "";
+  position: absolute;
+  inset: -.32rem 0;
+}
+
+#wish-savings .ws-foot-cell:active {
+  opacity: .72;
+}
+
+#wish-savings .ws-foot-label {
+  display: inline-flex;
+  align-items: center;
+  gap: .26rem;
+  color: var(--t2-muted);
+  font-size: .72rem;
+  font-weight: 560;
+}
+
+#wish-savings .ws-warn-dot {
+  display: inline-block;
+  inline-size: .38rem;
+  block-size: .38rem;
+  border-radius: 50%;
+  background: var(--t2-danger);
+}
+
+#wish-savings .ws-foot-val {
+  display: inline-flex;
+  align-items: center;
+  gap: .16rem;
+  color: var(--t2-ink);
+  font-size: .88rem;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+#wish-savings .ws-foot-val.is-mint {
+  color: var(--t2-mint-ink);
+}
+
+#wish-savings .ws-foot-arrow {
+  inline-size: .72rem;
+  block-size: .72rem;
+  color: var(--t2-muted);
+}
+
+#wish-savings .ws-foot-stat {
+  display: grid;
+  gap: .08rem;
+  text-align: center;
+}
+
+#wish-savings .ws-foot-stat + .ws-foot-stat {
+  border-inline-start: 1px solid var(--t2-line);
+}
+
+#wish-savings .ws-foot-stat span {
+  color: var(--t2-muted);
+  font-size: .7rem;
+  font-weight: 540;
+}
+
+#wish-savings .ws-foot-stat strong {
+  color: var(--t2-ink);
+  font-size: .88rem;
+  font-weight: 750;
+}
+
+/* ---------- Lower Zone: Continuous Editorial White Sheet ---------- */
+#wish-savings .ws-sheet {
+  flex: 1 0 auto;
+  background: var(--t2-surface);
+  border-radius: var(--t2-r-card) var(--t2-r-card) 0 0;
+  padding: .95rem var(--ws-gutter) max(2.2rem, env(safe-area-inset-bottom));
+  box-shadow: 0 -4px 18px rgba(19, 46, 53, .06);
+}
+
+#wish-savings .ws-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  margin-block-end: .62rem;
+}
+
+#wish-savings .ws-sheet-head.is-sub {
+  margin-block-end: .35rem;
+}
+
+#wish-savings .ws-sheet-head.is-spaced {
+  margin-block-start: 1.15rem;
+}
+
+#wish-savings .ws-sheet-head h2 {
+  color: var(--t2-ink);
+  font-size: .96rem;
+  font-weight: 760;
+  line-height: 1.25;
+}
+
+#wish-savings .ws-sheet-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: .14rem;
+  color: var(--t2-accent-strong);
+  font-size: .78rem;
+  font-weight: 680;
+  white-space: nowrap;
+}
+
+#wish-savings .ws-sheet-link::before {
+  content: "";
+  position: absolute;
+  inset: -.55rem -.25rem;
+}
+
+#wish-savings .ws-sheet-link .budget-icon {
+  inline-size: .72rem;
+  block-size: .72rem;
+}
+
+#wish-savings .ws-sheet-hint {
+  color: var(--t2-muted);
+  font-size: .72rem;
+}
+
+/* Underline Tabs (Lightweight Editorial Filter, Never Giant Pills) */
+#wish-savings .ws-underline-tabs {
+  display: flex;
+  align-items: center;
+  gap: 1.15rem;
+  margin-block: -.15rem .72rem;
+  border-block-end: 1px solid var(--t2-line);
+}
+
+#wish-savings .ws-underline-tabs button {
+  position: relative;
+  min-block-size: 2.35rem;
+  padding: .25rem 0 .45rem;
+  color: var(--t2-muted);
+  font-size: .82rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+#wish-savings .ws-underline-tabs button::before {
+  content: "";
+  position: absolute;
+  inset: -.25rem -.35rem;
+}
+
+#wish-savings .ws-underline-tabs button[aria-pressed="true"] {
+  color: var(--t2-ink);
+  font-weight: 760;
+}
+
+#wish-savings .ws-underline-tabs button[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: -1px;
+  block-size: 2.5px;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-accent);
+}
+
+/* ---------- 2-Column Visual Wish Gallery ---------- */
+#wish-savings .ws-gallery {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .66rem;
+}
+
+#wish-savings .ws-wish-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--t2-line);
+  border-radius: var(--t2-r-lg);
+  background: var(--t2-surface);
+  box-shadow: var(--t2-shadow-soft);
+}
+
+#wish-savings .ws-wish-open {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+  inline-size: 100%;
+  text-align: start;
+}
+
+#wish-savings .ws-wish-open:active {
+  background: var(--t2-surface-soft);
+}
+
+#wish-savings .ws-card-cover {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 100%;
+  block-size: 4.55rem;
+  overflow: hidden;
+  background: var(--t2-well);
+}
+
+#wish-savings .ws-card-cover[data-tone="butter"] {
+  background: linear-gradient(150deg, var(--t2-butter-bg) 0%, #fff9ea 100%);
+}
+
+#wish-savings .ws-card-cover[data-tone="sky"] {
+  background: linear-gradient(150deg, var(--t2-sky-bg) 0%, #f2f8ff 100%);
+}
+
+#wish-savings .ws-card-cover[data-tone="mint"] {
+  background: linear-gradient(150deg, var(--t2-mint-bg) 0%, #f1fbf6 100%);
+}
+
+#wish-savings .ws-card-cover[data-tone="peach"] {
+  background: linear-gradient(150deg, var(--t2-peach-bg) 0%, #fff4f1 100%);
+}
+
+#wish-savings .ws-card-cover[data-tone="lavender"] {
+  background: linear-gradient(150deg, var(--t2-lavender-bg) 0%, #f8f4ff 100%);
+}
+
+#wish-savings .ws-cover-photo {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+#wish-savings .ws-cover-orb {
+  display: grid;
+  place-items: center;
+  inline-size: 2.9rem;
+  block-size: 2.9rem;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .72);
+  box-shadow: 0 3px 10px -2px rgba(19, 46, 53, .16);
+}
+
+#wish-savings .ws-sticker {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+}
+
+#wish-savings .ws-cover-tag {
+  position: absolute;
+  inset-block-start: .42rem;
+  inset-inline-end: .42rem;
+  padding: .1rem .42rem;
+  border-radius: var(--t2-r-pill);
+  font-size: .63rem;
+  font-weight: 720;
+  line-height: 1.25;
+  box-shadow: 0 2px 6px rgba(19, 46, 53, .08);
+}
+
+#wish-savings .ws-cover-tag.is-mint {
+  background: var(--t2-mint-bg);
+  color: var(--t2-mint-ink);
+}
+
+#wish-savings .ws-cover-tag.is-peach {
+  background: rgba(255, 255, 255, .92);
+  color: var(--t2-accent-strong);
+}
+
+#wish-savings .ws-cover-tag.is-sky {
+  background: rgba(255, 255, 255, .92);
+  color: var(--t2-sky-ink);
+}
+
+#wish-savings .ws-card-body {
+  display: grid;
+  gap: .22rem;
+  padding: .52rem .64rem .36rem;
+}
+
+#wish-savings .ws-card-head-row {
+  display: flex;
+  align-items: center;
+  gap: .28rem;
+  min-inline-size: 0;
+}
+
+#wish-savings .ws-card-body h3 {
+  min-inline-size: 0;
+  color: var(--t2-ink);
+  font-size: .88rem;
+  font-weight: 740;
+  line-height: 1.28;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#wish-savings .ws-card-inline-tag {
+  display: none;
+  flex: none;
+  align-items: center;
+  padding: .08rem .38rem;
+  border-radius: var(--t2-r-pill);
+  font-size: .62rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+#wish-savings .ws-card-inline-tag.is-mint {
+  background: var(--t2-mint-bg);
+  color: var(--t2-mint-ink);
+}
+
+#wish-savings .ws-card-inline-tag.is-peach {
+  background: var(--t2-peach-bg);
+  color: var(--t2-peach-ink);
+}
+
+#wish-savings .ws-card-inline-tag.is-sky {
+  background: var(--t2-sky-bg);
+  color: var(--t2-sky-ink);
+}
+
+#wish-savings .ws-card-amt {
+  display: flex;
+  align-items: baseline;
+  gap: .18rem;
+  min-inline-size: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#wish-savings .ws-card-amt strong {
+  color: var(--t2-ink);
+  font-size: .88rem;
+  font-weight: 780;
+}
+
+#wish-savings .ws-card-amt span {
+  color: var(--t2-muted);
+  font-size: .71rem;
+  font-weight: 540;
+}
+
+#wish-savings .ws-bar-row {
+  display: flex;
+  align-items: center;
+  gap: .36rem;
+  margin-block-start: .08rem;
+}
+
+#wish-savings .ws-track {
+  position: relative;
+  flex: 1 1 0;
+  min-inline-size: 0;
+  block-size: .32rem;
+  overflow: hidden;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-track);
+}
+
+#wish-savings .ws-fill {
+  display: block;
+  block-size: 100%;
+  border-radius: inherit;
+  background: var(--t2-cta);
+}
+
+#wish-savings .ws-fill.is-mint {
+  background: var(--t2-mint-cta);
+}
+
+#wish-savings .ws-pct {
+  flex: none;
+  color: var(--t2-ink-2);
+  font-size: .68rem;
+  font-weight: 700;
+}
+
+#wish-savings .ws-pct.is-mint {
+  color: var(--t2-mint-ink);
+}
+
+#wish-savings .ws-card-meta {
+  color: var(--t2-muted);
+  font-size: .69rem;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#wish-savings .ws-card-foot {
+  padding: .18rem .64rem .56rem;
+}
+
+#wish-savings .ws-card-cta {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 100%;
+  block-size: 1.88rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-accent-soft);
+  color: var(--t2-accent-strong);
+  font-size: .76rem;
+  font-weight: 720;
+  white-space: nowrap;
+}
+
+#wish-savings .ws-card-cta::before {
+  content: "";
+  position: absolute;
+  inset: -.44rem 0;
+  border-radius: var(--t2-r-pill);
+}
+
+#wish-savings .ws-card-cta:active {
+  background: var(--t2-accent-soft-2);
+}
+
+#wish-savings .ws-card-cta.is-mint {
+  background: var(--t2-mint-bg);
+  color: var(--t2-mint-ink);
+}
+
+#wish-savings .ws-card-cta.is-mint:active {
+  background: #c9eedf;
+}
+
+/* Single-Wish Spotlight Card */
+#wish-savings .ws-spotlight {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .65rem;
+  padding: .68rem;
+  border: 1px solid var(--t2-line);
+  border-radius: var(--t2-r-lg);
+  background: var(--t2-surface);
+  box-shadow: var(--t2-shadow-soft);
+}
+
+#wish-savings .ws-spotlight-open {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: .68rem;
+  min-inline-size: 0;
+  text-align: start;
+}
+
+#wish-savings .ws-spotlight-art {
+  display: grid;
+  place-items: center;
+  inline-size: 4.1rem;
+  block-size: 4.1rem;
+  overflow: hidden;
+  border-radius: var(--t2-r-md);
+  background: var(--t2-well);
+}
+
+#wish-savings .ws-spotlight-art[data-tone="butter"] { background: var(--t2-butter-bg); }
+#wish-savings .ws-spotlight-art[data-tone="sky"] { background: var(--t2-sky-bg); }
+#wish-savings .ws-spotlight-art[data-tone="mint"] { background: var(--t2-mint-bg); }
+#wish-savings .ws-spotlight-art[data-tone="peach"] { background: var(--t2-peach-bg); }
+#wish-savings .ws-spotlight-art[data-tone="lavender"] { background: var(--t2-lavender-bg); }
+
+#wish-savings .ws-spotlight-art img {
+  inline-size: 2.85rem;
+  block-size: 2.85rem;
+  object-fit: contain;
+}
+
+#wish-savings .ws-spotlight-art.is-photo img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+#wish-savings .ws-spotlight-copy {
+  display: grid;
+  gap: .18rem;
+  min-inline-size: 0;
+}
+
+#wish-savings .ws-spotlight-title {
+  display: flex;
+  align-items: center;
+  gap: .35rem;
+  min-inline-size: 0;
+}
+
+#wish-savings .ws-spotlight-title h3 {
+  color: var(--t2-ink);
+  font-size: .92rem;
+  font-weight: 750;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#wish-savings .ws-spotlight-amt strong {
+  color: var(--t2-ink);
+  font-size: .92rem;
+  font-weight: 780;
+}
+
+#wish-savings .ws-spotlight-amt span {
+  color: var(--t2-muted);
+  font-size: .74rem;
+}
+
+#wish-savings .ws-spotlight-meta {
+  color: var(--t2-muted);
+  font-size: .71rem;
+}
+
+#wish-savings .ws-spotlight .ws-card-cta {
+  inline-size: auto;
+  min-inline-size: 4.35rem;
+  padding: 0 .76rem;
+}
+
+/* ---------- Editorial Hairline Rows (Rhythm, Earmarks, Archive Link) ---------- */
+#wish-savings .ws-editorial-section {
+  margin-block-start: 1.15rem;
+}
+
+#wish-savings .ws-ed-list {
+  display: grid;
+}
+
+#wish-savings .ws-ed-list.is-compact {
+  margin-block-end: .3rem;
+}
+
+#wish-savings .ws-ed-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .62rem;
+  inline-size: 100%;
+  min-block-size: 3.15rem;
+  padding: .56rem 0;
+  border-block-end: 1px solid var(--t2-line);
+  text-align: start;
+}
+
+#wish-savings .ws-ed-row:last-child {
+  border-block-end: 0;
+}
+
+#wish-savings .ws-ed-row.is-static {
+  min-block-size: 2.55rem;
+  padding: .42rem 0;
+  cursor: default;
+}
+
+#wish-savings .ws-ed-row:not(.is-static):active {
+  opacity: .72;
+}
+
+#wish-savings .ws-ed-dot {
+  inline-size: .5rem;
+  block-size: .5rem;
+  border-radius: 50%;
+}
+
+#wish-savings .ws-ed-dot.is-sky { background: var(--t2-sky-ink); }
+#wish-savings .ws-ed-dot.is-peach { background: var(--t2-accent); }
+#wish-savings .ws-ed-dot.is-mint { background: var(--t2-mint-ink); }
+#wish-savings .ws-ed-dot.is-neutral { background: var(--t2-faint); }
+
+#wish-savings .ws-ed-copy {
+  display: grid;
+  gap: .08rem;
+  min-inline-size: 0;
+}
+
+#wish-savings .ws-ed-copy b {
+  display: inline-flex;
+  align-items: center;
+  gap: .36rem;
+  color: var(--t2-ink);
+  font-size: .86rem;
+  font-weight: 680;
+}
+
+#wish-savings .ws-ed-copy small {
+  color: var(--t2-muted);
+  font-size: .74rem;
+  line-height: 1.35;
+}
+
+#wish-savings .ws-inline-warn {
+  padding: .05rem .38rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-danger-soft);
+  color: var(--t2-danger-ink);
+  font-style: normal;
+  font-size: .64rem;
+  font-weight: 700;
+}
+
+#wish-savings .ws-ed-link {
+  display: inline-flex;
+  align-items: center;
+  gap: .14rem;
+  color: var(--t2-accent-strong);
+  font-size: .78rem;
+  font-weight: 680;
+  white-space: nowrap;
+}
+
+#wish-savings .ws-ed-link .budget-icon {
+  inline-size: .72rem;
+  block-size: .72rem;
+}
+
+#wish-savings .ws-ed-amt {
+  color: var(--t2-ink);
+  font-size: .88rem;
+  font-weight: 740;
+  white-space: nowrap;
+}
+
+/* ---------- Empty State & Inspiration Chips ---------- */
+#wish-savings .ws-empty {
+  display: grid;
+  justify-items: center;
+  gap: .52rem;
+  padding: 1.5rem .5rem 1.2rem;
+  text-align: center;
+}
+
+#wish-savings .ws-empty.is-compact {
+  padding-block: 1.8rem;
+}
+
+#wish-savings .ws-empty-emblem {
+  display: grid;
+  place-items: center;
+  inline-size: 3.6rem;
+  block-size: 3.6rem;
+  border-radius: 50%;
+  background: var(--t2-accent-soft);
+}
+
+#wish-savings .ws-empty-emblem img {
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+}
+
+#wish-savings .ws-empty h3 {
+  color: var(--t2-ink);
+  font-size: 1rem;
+  font-weight: 760;
+}
+
+#wish-savings .ws-empty p {
+  max-inline-size: 16.8rem;
+  color: var(--t2-muted);
+  font-size: .78rem;
+  line-height: 1.48;
+}
+
+#wish-savings .ws-inspire-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .42rem;
+  margin-block: .22rem .32rem;
+}
+
+#wish-savings .ws-inspire-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: .34rem;
+  block-size: 1.92rem;
+  padding: 0 .68rem 0 .48rem;
+  border: 1px solid var(--t2-line);
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-well);
+  color: var(--t2-ink-2);
+  font-size: .76rem;
+  font-weight: 640;
+}
+
+#wish-savings .ws-inspire-chip .ws-chip-icon {
+  inline-size: 1.08rem;
+  block-size: 1.08rem;
+  border-radius: 50%;
+  object-fit: contain;
+  flex: none;
+}
+
+#wish-savings .ws-inspire-chip::before {
+  content: "";
+  position: absolute;
+  inset: -.42rem -.1rem;
+}
+
+#wish-savings .ws-inspire-chip:active {
+  background: var(--t2-accent-soft);
+  color: var(--t2-accent-strong);
+  border-color: var(--t2-accent-border);
+}
+
+#wish-savings .ws-empty-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  block-size: 2.38rem;
+  padding: 0 1.4rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-cta);
+  box-shadow: var(--t2-cta-shadow-sm);
+  color: #fff;
+  font-size: .86rem;
+  font-weight: 700;
+}
+
+#wish-savings .ws-empty-cta.is-soft {
+  background: var(--t2-well);
+  box-shadow: none;
+  color: var(--t2-ink-2);
+}
+
+/* ---------- Semantic Badges ---------- */
+#wish-savings .ws-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: .1rem .46rem;
+  border-radius: var(--t2-r-pill);
+  font-size: .68rem;
+  font-weight: 680;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+#wish-savings .ws-badge.is-peach { background: var(--t2-peach-bg); color: var(--t2-peach-ink); }
+#wish-savings .ws-badge.is-mint { background: var(--t2-mint-bg); color: var(--t2-mint-ink); }
+#wish-savings .ws-badge.is-sky { background: var(--t2-sky-bg); color: var(--t2-sky-ink); }
+#wish-savings .ws-badge.is-butter { background: var(--t2-butter-bg); color: var(--t2-butter-ink); }
+#wish-savings .ws-badge.is-neutral { background: var(--t2-well); color: var(--t2-muted); }
+
+/* ---------- Archive List (Dream Hall) ---------- */
+#wish-savings .ws-archive-list {
+  display: grid;
+}
+
+#wish-savings .ws-arch-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: .56rem;
+  padding: .72rem 0;
+  border-block-end: 1px solid var(--t2-line);
+}
+
+#wish-savings .ws-arch-row.has-photo {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: .52rem;
+}
+
+#wish-savings .ws-nowrap {
+  white-space: nowrap;
+}
+
+#wish-savings .ws-arch-row:last-child {
+  border-block-end: 0;
+}
+
+#wish-savings .ws-arch-icon {
+  inline-size: 2.6rem;
+  block-size: 2.6rem;
+  flex: none;
+}
+
+#wish-savings .ws-arch-copy {
+  display: grid;
+  gap: .14rem;
+  min-inline-size: 0;
+}
+
+#wish-savings .ws-arch-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .24rem .38rem;
+}
+
+#wish-savings .ws-arch-title h3 {
+  color: var(--t2-ink);
+  font-size: .92rem;
+  font-weight: 740;
+  line-height: 1.25;
+}
+
+#wish-savings .ws-arch-row.is-terminated .ws-arch-title h3 {
+  color: var(--t2-muted);
+}
+
+#wish-savings .ws-arch-amount {
+  color: var(--t2-accent);
+  font-size: .98rem;
+  font-weight: 780;
+}
+
+#wish-savings .ws-arch-sub,
+#wish-savings .ws-arch-meta,
+#wish-savings .ws-arch-note {
+  color: var(--t2-muted);
+  font-size: .74rem;
+  line-height: 1.38;
+}
+
+#wish-savings .ws-arch-row.is-terminated .ws-arch-note {
+  color: var(--t2-butter-ink);
+}
+
+#wish-savings .ws-arch-photo {
+  position: relative;
+  inline-size: 3.35rem;
+  block-size: 3.35rem;
+  overflow: hidden;
+  border-radius: var(--t2-r-md);
+  background: var(--t2-well);
+}
+
+#wish-savings .ws-arch-photo img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+#wish-savings .ws-arch-photo-missing {
+  display: grid;
+  place-items: center;
+  inline-size: 3.35rem;
+  block-size: 3.35rem;
+  border: 1px dashed var(--t2-line-strong);
+  border-radius: var(--t2-r-md);
+  background: var(--t2-well);
+  color: var(--t2-muted);
+  font-size: .68rem;
+}
+
+/* ---------- Detail Stage & Milestones ---------- */
+#wish-savings .ws-stage.is-detail {
+  padding-block-end: .9rem;
+}
+
+#wish-savings .ws-detail-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  margin-block-end: .35rem;
+}
+
+#wish-savings .ws-detail-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .3rem;
+}
+
+#wish-savings .ws-detail-orb {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .82);
+  box-shadow: var(--t2-shadow-soft);
+}
+
+#wish-savings .ws-detail-orb img {
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  object-fit: contain;
+}
+
+#wish-savings .ws-detail-name {
+  color: var(--t2-ink);
+  font-size: 1.15rem;
+  font-weight: 780;
+  line-height: 1.28;
+  margin-block-end: .25rem;
+}
+
+#wish-savings .ws-detail-figures {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .2rem .5rem;
+}
+
+#wish-savings .ws-detail-target {
+  color: var(--t2-muted);
+  font-size: .82rem;
+  font-weight: 560;
+}
+
+#wish-savings .ws-milestone {
+  display: flex;
+  align-items: center;
+  gap: .52rem;
+  margin-block: .68rem .65rem;
+}
+
+#wish-savings .ws-milestone-rail {
+  position: relative;
+  flex: 1 1 0;
+  min-inline-size: 0;
+  block-size: .44rem;
+  border-radius: var(--t2-r-pill);
+  background: rgba(255, 255, 255, .74);
+  box-shadow: inset 0 1px 2px rgba(19, 46, 53, .08);
+}
+
+#wish-savings .ws-milestone-fill {
+  display: block;
+  block-size: 100%;
+  border-radius: inherit;
+  background: var(--t2-cta);
+}
+
+#wish-savings .ws-milestone-fill.is-mint {
+  background: var(--t2-mint-cta);
+}
+
+#wish-savings .ws-m-tick {
+  position: absolute;
+  top: 50%;
+  inline-size: .26rem;
+  block-size: .26rem;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: rgba(19, 46, 53, .16);
+}
+
+#wish-savings .ws-m-tick.is-hit {
+  background: rgba(255, 255, 255, .92);
+}
+
+#wish-savings .ws-milestone-pct {
+  flex: none;
+  color: var(--t2-accent-strong);
+  font-size: .82rem;
+  font-weight: 780;
+}
+
+#wish-savings .ws-milestone-pct.is-mint {
+  color: var(--t2-mint-ink);
+}
+
+#wish-savings .ws-detail-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding-block: .52rem .12rem;
+  border-block-start: 1px solid var(--t2-line);
+  text-align: center;
+}
+
+#wish-savings .ws-detail-kpis > div + div {
+  border-inline-start: 1px solid var(--t2-line);
+}
+
+#wish-savings .ws-detail-kpis dt {
+  color: var(--t2-muted);
+  font-size: .71rem;
+  font-weight: 540;
+}
+
+#wish-savings .ws-detail-kpis dd {
+  margin-block-start: .12rem;
+  color: var(--t2-ink);
+  font-size: .86rem;
+  font-weight: 740;
+}
+
+#wish-savings .ws-detail-actions {
+  display: grid;
+  grid-template-columns: 1fr 1.38fr;
+  gap: .56rem;
+  max-inline-size: 21rem;
+  margin: .78rem auto 0;
+}
+
+#wish-savings .ws-btn-soft,
+#wish-savings .ws-btn-primary,
+#wish-savings .ws-btn-mint {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  block-size: 2.42rem;
+  padding: 0 .9rem;
+  border-radius: var(--t2-r-pill);
+  font-size: .88rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+#wish-savings .ws-btn-soft::before,
+#wish-savings .ws-btn-primary::before,
+#wish-savings .ws-btn-mint::before {
+  content: "";
+  position: absolute;
+  inset: -.18rem 0;
+  border-radius: var(--t2-r-pill);
+}
+
+#wish-savings .ws-btn-soft {
+  background: rgba(255, 255, 255, .86);
+  border: 1px solid var(--t2-glass-border);
+  box-shadow: var(--t2-shadow-soft);
+  color: var(--t2-ink-2);
+}
+
+#wish-savings .ws-btn-primary {
+  background: var(--t2-cta);
+  box-shadow: var(--t2-cta-shadow-sm);
+  color: #fff;
+}
+
+#wish-savings .ws-btn-mint {
+  background: var(--t2-mint-cta);
+  box-shadow: var(--t2-mint-shadow);
+  color: #fff;
+}
+
+/* ---------- Detail Movement Timeline ---------- */
+#wish-savings .ws-history-list {
+  display: grid;
+}
+
+#wish-savings .ws-movement {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .55rem;
+  min-block-size: 3.35rem;
+  padding-block: .48rem;
+  border-block-start: 1px solid var(--t2-line);
+}
+
+#wish-savings .ws-history-list > .ws-movement:first-child,
+#wish-savings .wish-swipe-row:first-child {
+  border-block-start: 0;
+}
+
+#wish-savings .wish-swipe-row .ws-movement {
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  border-block-start: 0;
+  padding-inline-end: .1rem;
+}
+
+#wish-savings .wish-swipe-row.is-open .ws-movement {
+  grid-template-columns: auto minmax(0, 1fr);
+  padding-inline-end: calc(var(--wish-action-rail) + .42rem);
+}
+
+#wish-savings .wish-swipe-row.is-open .ws-movement > :is(.ws-mv-amt, button) {
+  display: none;
+}
+
+#wish-savings .ws-mv-dot {
+  display: grid;
+  place-items: center;
+  inline-size: 1.65rem;
+  block-size: 1.65rem;
+  border-radius: 50%;
+  font-size: .82rem;
+  font-weight: 760;
+}
+
+#wish-savings .ws-mv-dot.is-peach { background: var(--t2-peach-bg); color: var(--t2-peach-ink); }
+#wish-savings .ws-mv-dot.is-lavender { background: var(--t2-lavender-bg); color: var(--t2-lavender-ink); }
+#wish-savings .ws-mv-dot.is-neutral { background: var(--t2-well); color: var(--t2-ink-2); }
+
+#wish-savings .ws-mv-copy {
+  display: grid;
+  gap: .08rem;
+  min-inline-size: 0;
+}
+
+#wish-savings .ws-mv-copy b {
+  color: var(--t2-ink);
+  font-size: .88rem;
+  font-weight: 680;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+#wish-savings .ws-mv-copy small {
+  color: var(--t2-muted);
+  font-size: .73rem;
+}
+
+#wish-savings .ws-mv-amt {
+  color: var(--t2-accent);
+  font-size: .92rem;
+  font-weight: 760;
+  white-space: nowrap;
+}
+
+#wish-savings .ws-movement.wish-removed .ws-mv-amt {
+  color: var(--t2-ink-2);
+}
+
+#wish-savings .ws-history-empty {
+  display: grid;
+  justify-items: center;
+  gap: .65rem;
+  padding: 1.4rem .5rem 1rem;
+  text-align: center;
+}
+
+#wish-savings .ws-history-empty p {
+  color: var(--t2-muted);
+  font-size: .8rem;
+}
+
+#wish-savings .ws-quick-pills {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .45rem;
+}
+
+#wish-savings .ws-quick-pills button {
+  position: relative;
+  block-size: 1.92rem;
+  padding: 0 .82rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-accent-soft);
+  color: var(--t2-accent-strong);
+  font-size: .78rem;
+  font-weight: 700;
+}
+
+#wish-savings .ws-quick-pills button::before {
+  content: "";
+  position: absolute;
+  inset: -.42rem -.1rem;
+}
+
+/* ---------- Load More & Error ---------- */
+#wish-savings .ws-load-more,
+#wish-savings .ws-retry-pill {
+  display: block;
+  margin: .85rem auto 0;
+  block-size: 2.2rem;
+  padding: 0 1.2rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-well);
+  color: var(--t2-ink-2);
+  font-size: .8rem;
+  font-weight: 680;
+}
+
+#wish-savings .ws-error-box {
+  display: grid;
+  justify-items: center;
+  gap: .55rem;
+  padding: 1.25rem .8rem;
+  text-align: center;
+  color: var(--t2-danger-ink);
+  font-size: .84rem;
+}
+
+/* ---------- Earmark Vault Bottom Sheet ---------- */
+#sheet[data-sheet-variant="wish-vault"] .sheet-heading {
+  display: grid;
+  grid-template-columns: 2.1rem minmax(0, 1fr) 2.1rem;
+  align-items: center;
+  padding: 1rem 1rem .52rem;
+}
+
+#sheet[data-sheet-variant="wish-vault"] #sheet-title {
+  grid-column: 2;
+  text-align: center;
+  font-size: 1.04rem;
+}
+
+#sheet[data-sheet-variant="wish-vault"] .sheet-heading > .sheet-close {
+  grid-column: 3;
+  justify-self: end;
+}
+
+#sheet[data-sheet-variant="wish-vault"] .sheet-actions {
+  margin-top: .82rem;
+}
+
+#sheet[data-sheet-variant="wish-vault"] .sheet-actions > button {
+  min-block-size: 2.42rem;
+  block-size: 2.42rem;
+  padding: 0 .75rem;
+  font-size: .86rem;
+}
+
+#sheet[data-sheet-variant="wish-vault"] .sheet-actions > button.primary {
+  box-shadow: var(--t2-cta-shadow-sm);
+}
+
+.ws-vault-sheet {
+  display: grid;
+  gap: .78rem;
+}
+
+.ws-vault-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: .68rem .85rem;
+  border-radius: var(--t2-r-lg);
+  background: var(--t2-well);
+}
+
+.ws-vault-summary > div {
+  display: grid;
+  gap: .1rem;
+}
+
+.ws-vault-summary > div + div {
+  padding-inline-start: .75rem;
+  border-inline-start: 1px solid var(--t2-line);
+}
+
+.ws-vault-summary span {
+  color: var(--t2-muted);
+  font-size: .74rem;
+}
+
+.ws-vault-summary strong {
+  color: var(--t2-ink);
+  font-size: 1.02rem;
+  font-weight: 780;
+  font-variant-numeric: tabular-nums;
+}
+
+.ws-vault-summary strong.is-accent {
+  color: var(--t2-accent);
+}
+
+.ws-vault-list {
+  display: grid;
+}
+
+.ws-vault-row {
+  display: grid;
+  gap: .28rem;
+  padding: .65rem 0;
+  border-block-end: 1px solid var(--t2-line);
+}
+
+.ws-vault-row:last-child {
+  border-block-end: 0;
+}
+
+.ws-vault-row-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+}
+
+.ws-vault-row-head strong {
+  color: var(--t2-ink);
+  font-size: .9rem;
+  font-weight: 720;
+}
+
+.ws-vault-locked {
+  color: var(--t2-accent);
+  font-size: .86rem;
+  font-weight: 740;
+  font-variant-numeric: tabular-nums;
+}
+
+.ws-vault-row-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .36rem;
+  color: var(--t2-muted);
+  font-size: .74rem;
+}
+
+.ws-vault-row-meta .ws-tag.is-danger {
+  padding: .06rem .42rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-danger-soft);
+  color: var(--t2-danger-ink);
+  font-size: .68rem;
+  font-weight: 700;
+}
+
+.ws-vault-wishes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .3rem;
+  margin-block-start: .1rem;
+}
+
+.ws-vault-chip {
+  padding: .12rem .48rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-well);
+  color: var(--t2-ink-2);
+  font-size: .7rem;
+  font-weight: 600;
+}
+
+/* ---------- Motion & Narrow Screen Adaptation ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  #wish-savings .ws-card-cta,
+  #wish-savings .ws-btn-soft,
+  #wish-savings .ws-btn-primary,
+  #wish-savings .ws-btn-mint,
+  #wish-savings .ws-empty-cta,
+  #wish-savings .ws-head-pill,
+  #wish-savings .ws-inspire-chip {
+    transition: transform 140ms cubic-bezier(.2, .8, .2, 1), background-color 140ms ease;
+  }
+
+  #wish-savings .ws-card-cta:active,
+  #wish-savings .ws-btn-soft:active,
+  #wish-savings .ws-btn-primary:active,
+  #wish-savings .ws-btn-mint:active,
+  #wish-savings .ws-empty-cta:active,
+  #wish-savings .ws-head-pill:active,
+  #wish-savings .ws-inspire-chip:active {
+    transform: scale(.96);
+  }
+}
+
+/* 320px Ultra-Narrow Fallback: Sleek 1-Column Horizontal Rows */
+@media (max-width: 21.5rem) {
+  #wish-savings .ws-gallery {
+    grid-template-columns: minmax(0, 1fr);
+    gap: .56rem;
+  }
+
+  #wish-savings .ws-wish-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+
+  #wish-savings .ws-wish-open {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: .55rem;
+    padding: .52rem 0 .52rem .56rem;
+  }
+
+  #wish-savings .ws-card-cover {
+    inline-size: 3.35rem;
+    block-size: 3.35rem;
+    border-radius: var(--t2-r-md);
+  }
+
+  #wish-savings .ws-cover-orb {
+    inline-size: 2.35rem;
+    block-size: 2.35rem;
+  }
+
+  #wish-savings .ws-cover-tag {
+    display: none;
+  }
+
+  #wish-savings .ws-card-inline-tag {
+    display: inline-flex;
+  }
+
+  #wish-savings .ws-stage-bar {
+    gap: .62rem;
+  }
+
+  #wish-savings .ws-seg button {
+    padding: 0 .56rem;
+    font-size: .71rem;
+  }
+
+  #wish-savings .ws-mv-copy small {
+    font-size: .69rem;
+  }
+
+  #wish-savings .ws-card-body {
+    padding: 0;
+  }
+
+  #wish-savings .ws-card-foot {
+    padding: 0 .56rem 0 .35rem;
+  }
+
+  #wish-savings .ws-card-cta {
+    inline-size: auto;
+    min-inline-size: 3.85rem;
+    padding: 0 .62rem;
+    font-size: .73rem;
+  }
+
+  #wish-savings .ws-hero-art {
+    inline-size: 4.35rem;
+    block-size: 4.35rem;
+  }
+}
+
+.large-text #wish-savings .ws-gallery {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.large-text #wish-savings .ws-hero-main {
+  grid-template-columns: minmax(0, 1fr);
+}

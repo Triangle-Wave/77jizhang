@@ -68,6 +68,35 @@ class ChannelSettings(private val context: Context) {
     @Synchronized fun setIncomeAutoCaptureEnabled(enabled: Boolean) {
         preferences.edit().putBoolean("income_auto_capture", enabled).apply()
     }
+    internal fun capsuleConfig(): CapsuleUserConfig = CapsuleUserConfig(
+        mode = InteractiveCapsuleModel.normalizeMode(preferences.getString("capsule_mode", InteractiveCapsuleModel.MODE_ISLAND)),
+        durationMs = InteractiveCapsuleModel.normalizeDurationMs(
+            preferences.getLong("capsule_duration_ms", InteractiveCapsuleModel.DEFAULT_DURATION_MS),
+        ),
+        quickCategory = preferences.getBoolean("capsule_quick_category", true),
+        quickBook = preferences.getBoolean("capsule_quick_book", true),
+        quickReimburse = preferences.getBoolean("capsule_quick_reimburse", true),
+        quickUndo = preferences.getBoolean("capsule_quick_undo", true),
+    )
+    @Synchronized internal fun saveCapsuleConfig(config: CapsuleUserConfig) {
+        preferences.edit()
+            .putString("capsule_mode", InteractiveCapsuleModel.normalizeMode(config.mode))
+            .putLong("capsule_duration_ms", InteractiveCapsuleModel.normalizeDurationMs(config.durationMs))
+            .putBoolean("capsule_quick_category", config.quickCategory)
+            .putBoolean("capsule_quick_book", config.quickBook)
+            .putBoolean("capsule_quick_reimburse", config.quickReimburse)
+            .putBoolean("capsule_quick_undo", config.quickUndo)
+            .apply()
+    }
+    fun capsuleConfigJson(): org.json.JSONObject = capsuleConfig().let { cfg ->
+        org.json.JSONObject()
+            .put("mode", cfg.mode)
+            .put("durationMs", cfg.durationMs)
+            .put("quickCategory", cfg.quickCategory)
+            .put("quickBook", cfg.quickBook)
+            .put("quickReimburse", cfg.quickReimburse)
+            .put("quickUndo", cfg.quickUndo)
+    }
     @Synchronized fun setWechatAuto(enabled:Boolean) {
         setAutoPackage("com.tencent.mm",enabled)
         setAutomaticEnabled(enabled)

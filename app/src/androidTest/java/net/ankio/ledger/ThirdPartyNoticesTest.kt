@@ -42,29 +42,38 @@ class ThirdPartyNoticesTest {
     }
 
     @Test fun offlineLicenseViewerOpensAndReturnsWithoutEnablingScriptsOrNetworking() {
-        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            WebUiProbe(scenario).ready()
-            scenario.onActivity { it.showAbout() }
-            waitFor(scenario) { it.window.decorView.findViewWithTag<View>("about-page")!=null }
-            click(scenario,"about-page","许可与第三方声明")
-            waitFor(scenario) { it.window.decorView.findViewWithTag<View>("licenses-page")!=null }
-            click(scenario,"licenses-page","查看第三方依赖声明")
-            waitFor(scenario) { activity ->
-                val page=activity.window.decorView.findViewWithTag<View>("third-party-notices-page")
-                page!=null && children(page).filterIsInstance<WebView>().singleOrNull()?.let {
-                    it.url=="file:///android_asset/licenses/index.html" && it.progress==100
-                }==true
+        val ctx = InstrumentationRegistry.getInstrumentation().targetContext
+        val prefs = ctx.getSharedPreferences("appearance", android.content.Context.MODE_PRIVATE)
+        val prevTheme = prefs.getString("theme_id", null)
+        net.ankio.ledger.ui.theme.AppAppearance.select(ctx, "classic")
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                WebUiProbe(scenario).ready()
+                scenario.onActivity { it.showAbout() }
+                waitFor(scenario) { it.window.decorView.findViewWithTag<View>("about-page")!=null }
+                click(scenario,"about-page","许可与第三方声明")
+                waitFor(scenario) { it.window.decorView.findViewWithTag<View>("licenses-page")!=null }
+                click(scenario,"licenses-page","查看第三方依赖声明")
+                waitFor(scenario) { activity ->
+                    val page=activity.window.decorView.findViewWithTag<View>("third-party-notices-page")
+                    page!=null && children(page).filterIsInstance<WebView>().singleOrNull()?.let {
+                        it.url=="file:///android_asset/licenses/index.html" && it.progress==100
+                    }==true
+                }
+                scenario.onActivity { activity ->
+                    val page=activity.window.decorView.findViewWithTag<View>("third-party-notices-page")!!
+                    val viewer=children(page).filterIsInstance<WebView>().single()
+                    assertFalse(viewer.settings.javaScriptEnabled)
+                    assertTrue(viewer.settings.blockNetworkLoads)
+                    assertTrue(children(page).filterIsInstance<Button>().single { it.text=="关闭" }.isShown)
+                }
+                click(scenario,"third-party-notices-page","返回许可说明")
+                waitFor(scenario) { it.window.decorView.findViewWithTag<View>("licenses-page")!=null }
+                scenario.onActivity { it.modelPage!!.dismiss(false) }
             }
-            scenario.onActivity { activity ->
-                val page=activity.window.decorView.findViewWithTag<View>("third-party-notices-page")!!
-                val viewer=children(page).filterIsInstance<WebView>().single()
-                assertFalse(viewer.settings.javaScriptEnabled)
-                assertTrue(viewer.settings.blockNetworkLoads)
-                assertTrue(children(page).filterIsInstance<Button>().single { it.text=="关闭" }.isShown)
-            }
-            click(scenario,"third-party-notices-page","返回许可说明")
-            waitFor(scenario) { it.window.decorView.findViewWithTag<View>("licenses-page")!=null }
-            scenario.onActivity { it.modelPage!!.dismiss(false) }
+        } finally {
+            if (prevTheme != null) prefs.edit().putString("theme_id", prevTheme).commit()
+            else prefs.edit().remove("theme_id").commit()
         }
     }
 

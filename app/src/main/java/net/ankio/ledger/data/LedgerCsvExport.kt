@@ -34,7 +34,7 @@ object LedgerCsvExport {
 
     private val generalHeader = listOf("时间", "分类", "类型", "金额", "币种", "商户", "备注", "账单UID",
         "交易订单号", "识别来源", "来源应用", "录入时间", "时间来源", "原付款金额", "已退款金额",
-        "退款渠道", "退款模式", "退款单号", "账单状态", "标签", "报销状态", "记录成员", "分期期数", "账本")
+        "退款渠道", "退款模式", "退款单号", "账单状态", "标签", "报销状态", "记录成员", "分期期数", "二级分类", "账本")
 
     // Match the downloaded official V10 template, whose image column is last.
     private val qianjiHeader = listOf("时间", "分类", "二级分类", "类型", "金额", "账户1", "账户2", "备注",
@@ -108,13 +108,14 @@ object LedgerCsvExport {
                         else -> ""
                     }
                     val installmentLabel = installments[record.uid]?.let { "${it.periods}期" }.orEmpty()
+                    val subCategoryLabel = SubcategoryCatalog.sanitizeOptional(record.subCategory)
                     listOf(at, bill.category, direction, amount, "CNY", bill.merchant,
                         record.note, record.uid, bill.transactionId.orEmpty(), source(record.capture.source),
                         record.capture.origin, date.format(Date(record.capture.receivedAt)),
                         if (bill.timeExplicit) "交易时间" else "识别时间", refund?.let { Money.format(it.originalAmountCents) }.orEmpty(),
                         refund?.let { Money.format(it.refundedCents) }.orEmpty(), refund?.provider.orEmpty(),
                         refund?.mode.orEmpty(), refund?.refundId.orEmpty(), "已入账",
-                        tagsText, reimburseLabel, record.authorName.orEmpty(), installmentLabel, bookLabel)
+                        tagsText, reimburseLabel, record.authorName.orEmpty(), installmentLabel, subCategoryLabel, bookLabel)
                 }
                 Format.QIANJI -> {
                     val note = buildList {
@@ -123,7 +124,8 @@ object LedgerCsvExport {
                         bill.transactionId?.takeIf { it.isNotBlank() }?.let { add("交易订单号：$it") }
                         if (refund != null) add("原付款：${Money.format(refund.originalAmountCents)}；已退款：${Money.format(refund.refundedCents)}")
                     }.joinToString("；")
-                    listOf(at, bill.category, "", direction, amount, "", "", note,
+                    val subCategoryLabel = SubcategoryCatalog.sanitizeOptional(record.subCategory)
+                    listOf(at, bill.category, subCategoryLabel, direction, amount, "", "", note,
                         if (bill.amountCents == 0L) "不计收支" else "", "", "", tagsText, "")
                 }
             }

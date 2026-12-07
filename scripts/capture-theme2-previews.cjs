@@ -189,6 +189,12 @@ function buildSyntheticPayload() {
     reviewCount: 0,
     archivedCount: 2,
     totalActiveSavedCents: 1850000,
+    reimbursement: {
+      pendingCount: 2,
+      pendingAmountCents: 32800,
+      settledMonthCount: 1,
+      settledMonthAmountCents: 15000,
+    },
     goals: [
       {
         id: 1,
@@ -401,6 +407,7 @@ async function pngBufferToWebp(converterPage, pngBuffer, quality = 0.9) {
     });
 
     await context.addInitScript((data) => {
+      try { localStorage.setItem('ledger.firstUse.completed', '1'); } catch (_) {}
       const allRecords = data.snapshot.allRecords;
       window.LedgerNative = {
         appearanceTheme: () => 'theme-2',
@@ -445,6 +452,23 @@ async function pngBufferToWebp(converterPage, pngBuffer, quality = 0.9) {
             ],
           }),
         checkupPreferences: () => JSON.stringify({ ok: true, enabled: false, dayOfMonth: 1, hour: 20, minute: 0 }),
+        quickEntryTemplates: () =>
+          JSON.stringify({
+            ok: true,
+            templates: [],
+            suggestions: [
+              { title: '地铁通勤', merchant: '地铁', amountCents: 400, direction: 'EXPENSE', category: '交通', note: '', reimbursePending: false },
+              { title: '工作简餐', merchant: '食堂午餐', amountCents: 1800, direction: 'EXPENSE', category: '餐饮', note: '', reimbursePending: false },
+              { title: '手冲拿铁', merchant: '精品手冲咖啡', amountCents: 990, direction: 'EXPENSE', category: '餐饮', note: '', reimbursePending: false },
+            ],
+          }),
+        safeToSpendOverview: () =>
+          JSON.stringify({
+            ok: true,
+            budgetCents: 500000,
+            todayRemainingCents: 36800,
+            remainingDaysIncludingToday: 6,
+          }),
         supportDiagnostics: () => JSON.stringify({ appVersion: '1.0.0', theme: 'theme-2' }),
         remember: () => {},
         setHomeChrome: () => {},
@@ -465,18 +489,9 @@ async function pngBufferToWebp(converterPage, pngBuffer, quality = 0.9) {
     });
     await waitImagesLoaded(page);
 
+    // The service home uses real, cross-module Android objects. Its bundled preview
+    // is taken from the DBG WebView, not overwritten by these single-page fixtures.
     const captures = [
-      {
-        file: 'home.webp',
-        prepare: async () => {
-          await page.evaluate(() => {
-            closeSheet(false);
-            if (manualOpen) closeManual(false);
-            go('home', null, false);
-            document.getElementById('home').scrollTop = 0;
-          });
-        },
-      },
       {
         file: 'ledger.webp',
         prepare: async () => {
@@ -522,15 +537,13 @@ async function pngBufferToWebp(converterPage, pngBuffer, quality = 0.9) {
           await page.evaluate(() => {
             closeSheet(false);
             if (!manualOpen) beginManual(true);
-            const options = [...document.querySelectorAll('#manual-bill-icons .manual-bill-option')];
-            const second = options.find((btn) => btn.dataset.billIcon && btn.dataset.billIcon !== '') || options[1];
-            if (second) second.click();
             const amt = document.getElementById('manual-amount');
             const note = document.getElementById('manual-note');
             amt.value = '38.50';
             note.value = '精品手冲咖啡';
             amt.dispatchEvent(new Event('input', { bubbles: true }));
             amt.blur();
+            document.getElementById('manual-bill-picker').click();
           });
         },
       },
@@ -541,6 +554,7 @@ async function pngBufferToWebp(converterPage, pngBuffer, quality = 0.9) {
             closeSheet(false);
             if (manualOpen) closeManual(false);
             go('plans', null, false);
+            document.activeElement?.blur?.();
             document.getElementById('plans').scrollTop = 0;
           });
         },
@@ -552,6 +566,7 @@ async function pngBufferToWebp(converterPage, pngBuffer, quality = 0.9) {
             closeSheet(false);
             if (manualOpen) closeManual(false);
             go('settings', null, false);
+            document.activeElement?.blur?.();
             document.getElementById('settings').scrollTop = 0;
           });
         },

@@ -17,6 +17,7 @@ object LedgerCsvImport {
     private val general = listOf("时间","分类","类型","金额","币种","商户","备注","账单UID","交易订单号","识别来源","来源应用","录入时间","时间来源","原付款金额","已退款金额","退款渠道","退款模式","退款单号","账单状态")
     private val generalWithBook = general + "账本"
     private val generalV2 = general + listOf("标签","报销状态","记录成员","分期期数","账本")
+    private val generalV3 = general + listOf("标签","报销状态","记录成员","分期期数","二级分类","账本")
     private val qianji = listOf("时间","分类","二级分类","类型","金额","账户1","账户2","备注","账单标记","手续费","优惠券","标签","账单图片")
     data class RowError(val row:Int, val message:String)
     data class Document(
@@ -42,6 +43,12 @@ object LedgerCsvImport {
         data class NeedsMapping(val unmapped: CompetitorStatementImport.UnmappedTable) : InteractiveReadResult
     }
 
+    internal sealed interface ArchiveImportOutcome {
+        data class EncryptedZip(val rawBytes: ByteArray, val entryHint: String?) : ArchiveImportOutcome
+        data class OfficialStatement(val bundle: OfficialStatementImport.StatementBundle) : ArchiveImportOutcome
+        data class LegacyImport(val result: InteractiveReadResult) : ArchiveImportOutcome
+    }
+
     fun read(
         input: InputStream,
         customCategories: List<CustomCategory> = emptyList(),
@@ -54,40 +61,123 @@ object LedgerCsvImport {
         merchantRules: Map<String, String> = emptyMap(),
     ): InteractiveReadResult = readInternal(input, customCategories, merchantRules, allowColumnMapping = true)
 
+    internal fun inspectImportStream(
+        input: InputStream,
+        fileName: String?,
+        customCategories: List<CustomCategory>,
+        merchantRules: Map<String, String>,
+    ): ArchiveImportOutcome {
+        val rawBytes = readBoundedBytes(input, OfficialArchiveExtractor.MAX_INPUT_BYTES, "账单文件超过 16 MB，请缩短导出月份范围后重试")
+        return when (val inspected = OfficialArchiveExtractor.inspect(rawBytes, fileName)) {
+            is OfficialArchiveExtractor.InspectResult.EncryptedZip ->
+                ArchiveImportOutcome.EncryptedZip(rawBytes, inspected.entryHint)
+            is OfficialArchiveExtractor.InspectResult.PlainXlsx -> {
+                val bundle = OfficialStatementImport.tryReadBundleFromXlsx(inspected.bytes, customCategories, merchantRules)
+                if (bundle != null) ArchiveImportOutcome.OfficialStatement(bundle)
+                else ArchiveImportOutcome.LegacyImport(readBytesInternal(inspected.bytes, customCategories, merchantRules, allowColumnMapping = true))
+            }
+            is OfficialArchiveExtractor.InspectResult.PlainCsv -> {
+                val bundle = runCatching {
+                    OfficialStatementImport.tryReadBundleFromCsvBytes(inspected.bytes, customCategories, merchantRules)
+                }.getOrNull()
+                if (bundle != null) ArchiveImportOutcome.OfficialStatement(bundle)
+                else ArchiveImportOutcome.LegacyImport(readBytesInternal(inspected.bytes, customCategories, merchantRules, allowColumnMapping = true))
+            }
+            is OfficialArchiveExtractor.InspectResult.ExtractedEntries ->
+                resolveExtractedEntries(inspected.entries, customCategories, merchantRules)
+        }
+    }
+
+    internal fun resolveExtractedEntries(
+        entries: List<OfficialArchiveExtractor.ExtractedEntry>,
+        customCategories: List<CustomCategory>,
+        merchantRules: Map<String, String>,
+    ): ArchiveImportOutcome {
+        for (entry in entries) {
+            val bundle = runCatching {
+                if (entry.isXlsx) {
+                    OfficialStatementImport.tryReadBundleFromXlsx(entry.bytes, customCategories, merchantRules)
+                } else {
+                    OfficialStatementImport.tryReadBundleFromCsvBytes(entry.bytes, customCategories, merchantRules)
+                }
+            }.getOrNull()
+            if (bundle != null) {
+                return ArchiveImportOutcome.OfficialStatement(bundle)
+            }
+        }
+        var lastError: Exception? = null
+        for (entry in entries) {
+            try {
+                val legacy = readBytesInternal(entry.bytes, customCategories, merchantRules, allowColumnMapping = true)
+                return ArchiveImportOutcome.LegacyImport(legacy)
+            } catch (error: Exception) {
+                lastError = error
+            }
+        }
+        throw IllegalArgumentException(lastError?.message ?: "压缩包内未找到支持的账单表格（.xlsx 或 .csv）")
+    }
+
+    private fun readBoundedBytes(input: InputStream, maxBytes: Int, tooLargeMessage: String): ByteArray {
+        val bytes = ByteArrayOutputStream()
+        val buffer = ByteArray(8192)
+        while (true) {
+            val count = input.read(buffer)
+            if (count < 0) break
+            require(bytes.size() + count <= maxBytes) { tooLargeMessage }
+            bytes.write(buffer, 0, count)
+        }
+        return bytes.toByteArray()
+    }
+
     private fun readInternal(
         input: InputStream,
         customCategories: List<CustomCategory>,
         merchantRules: Map<String, String>,
         allowColumnMapping: Boolean,
     ): InteractiveReadResult {
-        val bytes=ByteArrayOutputStream()
-        val buffer=ByteArray(8192)
-        while(true) {
-            val count=input.read(buffer)
-            if(count<0)break
-            require(bytes.size()+count<=MAX_BYTES) { "CSV 超过 8 MB，请分批导入" }
-            bytes.write(buffer,0,count)
-        }
-        val rawBytes=bytes.toByteArray()
+        val rawBytes = readBoundedBytes(input, MAX_BYTES, "CSV 超过 8 MB，请分批导入")
+        return readBytesInternal(rawBytes, customCategories, merchantRules, allowColumnMapping)
+    }
+
+    private fun readBytesInternal(
+        rawBytes: ByteArray,
+        customCategories: List<CustomCategory>,
+        merchantRules: Map<String, String>,
+        allowColumnMapping: Boolean,
+    ): InteractiveReadResult {
         if(OfficialStatementImport.isZipContainer(rawBytes)) {
-            if (rawBytes.size >= 8 && rawBytes[2] == 0x03.toByte() && rawBytes[3] == 0x04.toByte() &&
-                (rawBytes[6].toInt() and 0x01) != 0) {
+            return when (val inspected = runCatching { OfficialArchiveExtractor.inspect(rawBytes) }.getOrElse {
                 throw IllegalArgumentException("不支持直接导入压缩包，请先解压出账单表格（.xlsx 或 .csv）后再导入")
-            }
-            val rows = OfficialStatementImport.extractXlsxRows(rawBytes)
-            OfficialStatementImport.tryReadCsvRows(rows, customCategories, merchantRules)?.let {
-                return InteractiveReadResult.Ready(it)
-            }
-            CompetitorStatementImport.tryReadPresetRows(rows, customCategories, merchantRules)?.let {
-                return InteractiveReadResult.Ready(it)
-            }
-            if (allowColumnMapping) {
-                CompetitorStatementImport.inspectUnrecognized(rows)?.let {
-                    return InteractiveReadResult.NeedsMapping(it)
+            }) {
+                is OfficialArchiveExtractor.InspectResult.EncryptedZip ->
+                    throw IllegalArgumentException("不支持直接导入加密压缩包，请先解压出账单表格（.xlsx 或 .csv）后再导入")
+                is OfficialArchiveExtractor.InspectResult.PlainXlsx -> {
+                    val rows = OfficialStatementImport.extractXlsxRows(rawBytes)
+                    OfficialStatementImport.tryReadCsvRows(rows, customCategories, merchantRules)?.let {
+                        return InteractiveReadResult.Ready(it)
+                    }
+                    CompetitorStatementImport.tryReadPresetRows(rows, customCategories, merchantRules)?.let {
+                        return InteractiveReadResult.Ready(it)
+                    }
+                    if (allowColumnMapping) {
+                        CompetitorStatementImport.inspectUnrecognized(rows)?.let {
+                            return InteractiveReadResult.NeedsMapping(it)
+                        }
+                    }
+                    throw IllegalArgumentException("请选择微信支付导出的 .xlsx 账单或支持的 CSV 文件")
                 }
+                is OfficialArchiveExtractor.InspectResult.ExtractedEntries -> {
+                    for (entry in inspected.entries) {
+                        runCatching { readBytesInternal(entry.bytes, customCategories, merchantRules, allowColumnMapping) }
+                            .getOrNull()?.let { return it }
+                    }
+                    throw IllegalArgumentException("不支持直接导入压缩包，请先解压出账单表格（.xlsx 或 .csv）后再导入")
+                }
+                is OfficialArchiveExtractor.InspectResult.PlainCsv ->
+                    throw IllegalArgumentException("不支持直接导入压缩包，请先解压出账单表格（.xlsx 或 .csv）后再导入")
             }
-            throw IllegalArgumentException("请选择微信支付导出的 .xlsx 账单或支持的 CSV 文件")
         }
+        require(rawBytes.size <= MAX_BYTES) { "CSV 超过 8 MB，请分批导入" }
         val text=OfficialStatementImport.decodeCsvText(rawBytes).removePrefix("\uFEFF")
         val rows=try {
             parse(text)
@@ -109,7 +199,8 @@ object LedgerCsvImport {
         val header=rows.first()
         val own=(header.size==general.size && header.toSet()==general.toSet()) ||
             (header.size==generalWithBook.size && header.toSet()==generalWithBook.toSet()) ||
-            (header.size==generalV2.size && header.toSet()==generalV2.toSet())
+            (header.size==generalV2.size && header.toSet()==generalV2.toSet()) ||
+            (header.size==generalV3.size && header.toSet()==generalV3.toSet())
         val qi=header.size==qianji.size && header.toSet()==qianji.toSet()
         if(!own && !qi) {
             OfficialStatementImport.tryReadCsvRows(rows, customCategories, merchantRules)?.let {
@@ -239,12 +330,13 @@ object LedgerCsvImport {
             else -> throw IllegalArgumentException("报销状态无效")
         }
         val authorName=f["记录成员"]?.trim()?.take(40)?.takeIf { it.isNotEmpty() }
+        val subCategory=f["二级分类"]?.let(SubcategoryCatalog::sanitizeOptional).orEmpty()
         return LedgerRecord(uid=uid,capture=Capture(source,field("来源应用"),"",date(field("录入时间"))),
             bill=ParsedBill(amount,direction,field("商户").ifBlank { "未命名商户" },field("分类").ifBlank { "其他" },
                 date(field("时间")),field("交易订单号",160).ifBlank { null },true,"",explicit,refund),
             state=RecordState.POSTED,note=finalNote,
             reimburseStatus=reimburseStatus,excludeFromBudget=(reimburseStatus=="PENDING"),
-            authorName=authorName)
+            authorName=authorName,subCategory=subCategory)
     }
 
     private fun qianjiRecord(f:Map<String,String>,uid:String):LedgerRecord {
@@ -259,12 +351,16 @@ object LedgerCsvImport {
         val merchant=Regex("^商户：([^；]*)").find(rawNote)?.groupValues?.get(1).orEmpty().ifBlank { "导入账单" }
         val transaction=Regex("(?:^|；)交易订单号：([^；]+)").find(rawNote)?.groupValues?.get(1)
         val at=date(f.getValue("时间"))
-        val category=listOf(f.getValue("分类"),f.getValue("二级分类")).filter { it.isNotBlank() }.joinToString("/").ifBlank { "其他" }
+        val rawParent=f.getValue("分类").trim()
+        val rawSub=f.getValue("二级分类").trim()
+        val category=rawParent.ifBlank { rawSub.ifBlank { "其他" } }
+        val subCategory=if(rawParent.isNotBlank() && rawSub!=rawParent) SubcategoryCatalog.sanitizeOptional(rawSub) else ""
         val rawTags=f.getValue("标签").split(Regex("[,，、/\\s;；]+")).filter { it.isNotBlank() }
         require(rawNote.length<=500) { "备注超过 500 字" }
         val note=BillTags.appendImportedTags(rawNote,rawTags,maxLength=500)
         return LedgerRecord(uid=uid,capture=Capture(Source.MANUAL,"csv:qianji","",at),
-            bill=ParsedBill(amount,direction,merchant,category,at,transaction,true,"",true),state=RecordState.POSTED,note=note)
+            bill=ParsedBill(amount,direction,merchant,category,at,transaction,true,"",true),
+            state=RecordState.POSTED,note=note,subCategory=subCategory)
     }
 
     private fun direction(value:String)=when(value) {

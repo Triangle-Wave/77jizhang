@@ -1,0 +1,2341 @@
+/* cooling-pool.css: Theme-2 ("奶油蜜桃软糖风") Shopping Cooling-Off Workbench (#cooling-pool).
+   Features an integrated dual-layer cockpit + tri-dock, tactile time-capsule thermometer cards,
+   single-sheet victory report, editorial create stage, and perforated rational check ticket.
+   Strictly consumes --t2-* tokens from foundation/theme-tokens.css. Android 11 WebView compatible. */
+
+.native-app #cooling-pool {
+  --cp-gutter: clamp(.82rem, 3.8vw, 1.18rem);
+  margin-inline: auto;
+  padding: 0 var(--cp-gutter) max(2rem, env(safe-area-inset-bottom));
+  background: var(--t2-canvas);
+  color: var(--t2-ink);
+  font-family: var(--t2-font-sans);
+  font-variant-numeric: tabular-nums;
+  overscroll-behavior-y: contain;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#cooling-pool [hidden] {
+  display: none !important;
+}
+
+#cooling-pool h1,
+#cooling-pool h2,
+#cooling-pool h3,
+#cooling-pool p,
+#cooling-pool dl,
+#cooling-pool dt,
+#cooling-pool dd,
+#cooling-pool ol,
+#cooling-pool blockquote {
+  margin: 0;
+}
+
+#cooling-pool ol {
+  padding: 0;
+  list-style: none;
+}
+
+#cooling-pool button,
+#cooling-pool input {
+  font-family: inherit;
+  touch-action: manipulation;
+}
+
+#cooling-pool button {
+  color: inherit;
+  cursor: pointer;
+}
+
+#cooling-pool button:focus-visible,
+#cooling-pool input:focus-visible {
+  outline: 2px solid var(--t2-accent);
+  outline-offset: 2px;
+}
+
+/* ---------- Centered Sticky Header (Always Balanced Across All Widths) ---------- */
+#cooling-pool .cp-header {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: .35rem;
+  min-block-size: 3.1rem;
+  margin: 0 calc(0px - var(--cp-gutter)) .35rem;
+  padding: calc(var(--home-status-inset, 0px) + .16rem) var(--cp-gutter) .28rem;
+  background:
+    radial-gradient(ellipse 92% 24rem at 100% 0%, var(--t2-canvas-glow-peach), transparent 52%),
+    radial-gradient(ellipse 88% 22rem at 0% 0%, var(--t2-canvas-glow-cream), transparent 50%),
+    var(--t2-canvas-base);
+}
+
+#cooling-pool .cp-back-btn {
+  display: inline-grid;
+  place-items: center;
+  justify-self: start;
+  inline-size: 2.5rem;
+  block-size: 2.75rem;
+  margin-inline-start: -.38rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  background: transparent;
+  color: var(--t2-ink);
+}
+
+#cooling-pool .cp-back-btn .budget-icon {
+  inline-size: 1.08rem;
+  block-size: 1.08rem;
+  transform: rotate(180deg);
+}
+
+#cooling-pool .cp-back-btn:active {
+  background: var(--t2-well);
+}
+
+#cooling-pool-title {
+  color: var(--t2-ink);
+  font-size: 1.06rem;
+  font-weight: 760;
+  letter-spacing: -.01em;
+  line-height: 1.25;
+  text-align: center;
+  white-space: nowrap;
+}
+
+#cooling-pool-title:focus:not(:focus-visible) {
+  outline: none;
+}
+
+#cooling-pool .cp-header-actions {
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+}
+
+#cooling-pool .cp-top-act {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  block-size: 1.72rem;
+  padding: 0 .64rem;
+  border: 1px solid var(--t2-glass-border);
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-glass);
+  box-shadow: var(--t2-shadow-pill);
+  color: var(--t2-accent-strong);
+  font-size: .75rem;
+  font-weight: 720;
+  white-space: nowrap;
+}
+
+#cooling-pool .cp-top-act::before {
+  content: "";
+  position: absolute;
+  inset: -.52rem -.15rem;
+}
+
+#cooling-pool .cp-top-act:active {
+  background: var(--t2-accent-soft);
+}
+
+/* ---------- Main Container ---------- */
+#cooling-pool .cp-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .82rem;
+  max-inline-size: 34rem;
+  margin-inline: auto;
+}
+
+/* ---------- Shared Single-Circle Sticker Orbs, Clay Art & Semantic Pills ---------- */
+#cooling-pool .cp-orb {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: 2.9rem;
+  block-size: 2.9rem;
+  padding: 0;
+  border-radius: var(--t2-r-pill);
+  background: transparent;
+  box-sizing: border-box;
+}
+
+#cooling-pool .cp-orb.is-sm {
+  inline-size: 2.45rem;
+  block-size: 2.45rem;
+  padding: 0;
+}
+
+#cooling-pool .cp-orb.is-lg {
+  inline-size: 3.45rem;
+  block-size: 3.45rem;
+  padding: 0;
+}
+
+#cooling-pool .cp-orb.is-tone-sky,
+#cooling-pool .cp-orb.is-tone-peach,
+#cooling-pool .cp-orb.is-tone-lavender,
+#cooling-pool .cp-orb.is-tone-butter,
+#cooling-pool .cp-orb.is-tone-mint {
+  background: transparent;
+}
+
+#cooling-pool .cp-sticker {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  border-radius: var(--t2-r-pill);
+  object-fit: contain;
+}
+
+#cooling-pool .cp-clay-art {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 14px rgba(158, 108, 86, .16));
+}
+
+#cooling-pool .cp-inline-svg {
+  flex: none;
+  inline-size: .94rem;
+  block-size: .94rem;
+}
+
+#cooling-pool .cp-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: .2rem;
+  padding: .15rem .52rem;
+  border-radius: var(--t2-r-pill);
+  font-size: .69rem;
+  font-weight: 700;
+  line-height: 1.28;
+  white-space: nowrap;
+}
+
+#cooling-pool .cp-tag.is-peach {
+  background: var(--t2-peach-bg);
+  color: var(--t2-peach-ink);
+}
+
+#cooling-pool .cp-tag.is-lavender {
+  background: var(--t2-lavender-bg);
+  color: var(--t2-lavender-ink);
+}
+
+#cooling-pool .cp-tag.is-butter {
+  background: var(--t2-butter-bg);
+  color: var(--t2-butter-ink);
+}
+
+#cooling-pool .cp-tag.is-mint {
+  background: var(--t2-mint-bg);
+  color: var(--t2-mint-ink);
+}
+
+#cooling-pool .cp-tag.is-sky {
+  background: var(--t2-sky-bg);
+  color: var(--t2-sky-ink);
+}
+
+#cooling-pool .cp-tag.is-neutral {
+  background: var(--t2-well);
+  color: var(--t2-muted);
+}
+
+/* ---------- Refined Proportional Pill Buttons (Never Oversized, 44px Hit Area) ---------- */
+#cooling-pool .cp-primary-pill,
+#cooling-pool .cp-well-pill,
+#cooling-pool .cp-mint-pill,
+#cooling-pool .cp-soft-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .3rem;
+  block-size: 2.48rem;
+  padding: 0 1.15rem;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  font-size: .84rem;
+  font-weight: 720;
+  white-space: nowrap;
+}
+
+#cooling-pool .cp-primary-pill::before,
+#cooling-pool .cp-well-pill::before,
+#cooling-pool .cp-mint-pill::before,
+#cooling-pool .cp-soft-pill::before {
+  content: "";
+  position: absolute;
+  inset: -.18rem 0;
+}
+
+#cooling-pool .cp-primary-pill {
+  background: var(--t2-cta);
+  color: var(--t2-surface);
+  box-shadow: var(--t2-cta-shadow-sm);
+}
+
+#cooling-pool .cp-primary-pill:active {
+  background: var(--t2-cta-press);
+}
+
+#cooling-pool .cp-well-pill {
+  background: var(--t2-well);
+  color: var(--t2-ink-2);
+}
+
+#cooling-pool .cp-well-pill:active {
+  background: var(--t2-well-hover);
+}
+
+#cooling-pool .cp-mint-pill {
+  border: 1px solid var(--t2-mint-edge);
+  background: var(--t2-mint-bg);
+  color: var(--t2-mint-ink);
+}
+
+#cooling-pool .cp-mint-pill:active {
+  background: var(--t2-surface);
+}
+
+#cooling-pool .cp-soft-pill {
+  block-size: 2rem;
+  padding: 0 .9rem;
+  background: var(--t2-well);
+  color: var(--t2-ink-2);
+  font-size: .78rem;
+}
+
+#cooling-pool .cp-soft-pill.is-accent {
+  background: var(--t2-accent-soft);
+  color: var(--t2-accent-strong);
+}
+
+/* ---------- Integrated Quick Tri-Dock (Shared by Onboarding & Workbench) ---------- */
+#cooling-pool .cp-cockpit-dock {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-block-start: 1px solid var(--t2-line);
+  background: var(--t2-surface);
+}
+
+#cooling-pool .cp-dock-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .36rem;
+  min-inline-size: 0;
+  block-size: 2.95rem;
+  padding: 0 .35rem;
+  border: 0;
+  background: transparent;
+  color: var(--t2-ink);
+  font-size: .79rem;
+  font-weight: 660;
+  white-space: nowrap;
+}
+
+#cooling-pool .cp-dock-btn + .cp-dock-btn::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block: 24%;
+  inline-size: 1px;
+  background: var(--t2-line);
+}
+
+#cooling-pool .cp-dock-btn:active {
+  background: var(--t2-well);
+}
+
+#cooling-pool .cp-dock-ico {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: 1.56rem;
+  block-size: 1.56rem;
+  border-radius: var(--t2-r-pill);
+}
+
+#cooling-pool .cp-dock-ico .cp-inline-svg {
+  inline-size: .84rem;
+  block-size: .84rem;
+}
+
+#cooling-pool .cp-dock-ico.is-sky {
+  background: var(--t2-sky-bg);
+  color: var(--t2-sky-ink);
+}
+
+#cooling-pool .cp-dock-ico.is-lavender {
+  background: var(--t2-lavender-bg);
+  color: var(--t2-lavender-ink);
+}
+
+#cooling-pool .cp-dock-ico.is-peach {
+  background: var(--t2-peach-bg);
+  color: var(--t2-peach-ink);
+}
+
+#cooling-pool .cp-dock-dot {
+  position: absolute;
+  top: -.1rem;
+  right: -.1rem;
+  inline-size: .44rem;
+  block-size: .44rem;
+  border: 1.5px solid var(--t2-surface);
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-accent);
+}
+
+/* ---------- Empty State: Clay Capsule Stage + 3-Step Flow + 6-Category Sheet ---------- */
+#cooling-pool .cp-onboard-card {
+  overflow: hidden;
+  border: 1px solid var(--t2-glass-border);
+  border-radius: var(--t2-r-card);
+  background: var(--t2-surface);
+  box-shadow: var(--t2-shadow-card);
+}
+
+#cooling-pool .cp-onboard-hero {
+  display: grid;
+  justify-items: center;
+  gap: .48rem;
+  padding: 1.2rem 1rem 1.05rem;
+  background: var(--t2-surface-peach);
+  text-align: center;
+}
+
+#cooling-pool .cp-onboard-art {
+  inline-size: 6.2rem;
+  block-size: 6.2rem;
+  margin-block: .12rem;
+}
+
+#cooling-pool .cp-onboard-hero h2 {
+  color: var(--t2-ink);
+  font-size: 1.08rem;
+  font-weight: 780;
+  line-height: 1.32;
+}
+
+#cooling-pool .cp-onboard-hero p {
+  max-inline-size: 20.5rem;
+  color: var(--t2-ink-2);
+  font-size: .79rem;
+  line-height: 1.52;
+  text-wrap: balance;
+}
+
+#cooling-pool .cp-flow-steps {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .36rem;
+  margin-block-start: .22rem;
+}
+
+#cooling-pool .cp-flow-steps li {
+  display: inline-flex;
+  align-items: center;
+  gap: .28rem;
+  padding: .2rem .54rem;
+  border: 1px solid var(--t2-glass-border);
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-glass);
+  color: var(--t2-ink-2);
+  font-size: .7rem;
+  font-weight: 640;
+}
+
+#cooling-pool .cp-flow-steps b {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 1.05rem;
+  block-size: 1.05rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-accent-soft);
+  color: var(--t2-accent-strong);
+  font-size: .64rem;
+  font-weight: 800;
+}
+
+#cooling-pool .cp-preset-sheet {
+  display: grid;
+  gap: .65rem;
+  padding: .92rem .95rem .98rem;
+  border: 1px solid var(--t2-glass-border);
+  border-radius: var(--t2-r-card);
+  background: var(--t2-surface);
+  box-shadow: var(--t2-shadow-card);
+}
+
+#cooling-pool .cp-preset-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .5rem;
+}
+
+#cooling-pool .cp-preset-head h3 {
+  color: var(--t2-ink);
+  font-size: .92rem;
+  font-weight: 740;
+}
+
+#cooling-pool .cp-preset-head span {
+  color: var(--t2-muted);
+  font-size: .72rem;
+}
+
+#cooling-pool .cp-preset-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .48rem;
+}
+
+#cooling-pool .cp-preset-tile {
+  display: grid;
+  justify-items: center;
+  gap: .36rem;
+  min-inline-size: 0;
+  padding: .68rem .35rem .6rem;
+  border: 1px solid var(--t2-line);
+  border-radius: var(--t2-r-lg);
+  background: var(--t2-surface-soft);
+  text-align: center;
+}
+
+#cooling-pool .cp-preset-tile:active {
+  background: var(--t2-well);
+}
+
+#cooling-pool .cp-preset-copy {
+  display: grid;
+  gap: .1rem;
+  min-inline-size: 0;
+}
+
+#cooling-pool .cp-preset-copy strong {
+  color: var(--t2-ink);
+  font-size: .78rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+#cooling-pool .cp-preset-copy small {
+  color: var(--t2-muted);
+  font-size: .68rem;
+  font-weight: 600;
+}
+
+/* ---------- Populated Dual-Layer Cockpit Card ---------- */
+#cooling-pool .cp-cockpit {
+  overflow: hidden;
+  border: 1px solid var(--t2-glass-border);
+  border-radius: var(--t2-r-card);
+  background: var(--t2-surface);
+  box-shadow: var(--t2-shadow-card);
+}
+
+#cooling-pool .cp-cockpit-stage {
+  display: grid;
+  gap: .68rem;
+  padding: .88rem 1rem .82rem;
+  background: var(--t2-surface-peach);
+}
+
+#cooling-pool .cp-cockpit-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+}
+
+#cooling-pool .cp-cockpit-meta {
+  color: var(--t2-muted);
+  font-size: .73rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+#cooling-pool .cp-cockpit-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .65rem;
+}
+
+#cooling-pool .cp-cockpit-figure {
+  display: grid;
+  gap: .16rem;
+  min-inline-size: 0;
+}
+
+#cooling-pool .cp-hero-label {
+  color: var(--t2-ink-2);
+  font-size: .78rem;
+  font-weight: 640;
+}
+
+#cooling-pool .cp-hero-amount {
+  display: block;
+  color: var(--t2-ink);
+  font-size: clamp(1.82rem, 8vw, 2.26rem);
+  font-weight: 840;
+  line-height: 1.08;
+  letter-spacing: -.03em;
+  overflow-wrap: anywhere;
+}
+
+#cooling-pool .cp-hero-amount.is-mint {
+  color: var(--t2-mint-ink);
+}
+
+#cooling-pool .cp-hero-sub {
+  color: var(--t2-muted);
+  font-size: .74rem;
+  line-height: 1.35;
+}
+
+#cooling-pool .cp-cockpit-art {
+  flex: none;
+  inline-size: 4.55rem;
+  block-size: 4.55rem;
+}
+
+#cooling-pool .cp-cockpit-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding-block-start: .66rem;
+  border-block-start: 1px solid var(--t2-line);
+}
+
+#cooling-pool .cp-cockpit-kpis > div {
+  min-inline-size: 0;
+}
+
+#cooling-pool .cp-cockpit-kpis > div + div {
+  padding-inline-start: .65rem;
+  border-inline-start: 1px solid var(--t2-line);
+}
+
+#cooling-pool .cp-cockpit-kpis dt {
+  color: var(--t2-muted);
+  font-size: .7rem;
+  white-space: nowrap;
+}
+
+#cooling-pool .cp-cockpit-kpis dd {
+  margin-block-start: .14rem;
+  color: var(--t2-ink);
+  font-size: .92rem;
+  font-weight: 760;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#cooling-pool .cp-cockpit-kpis dd.is-mint {
+  color: var(--t2-mint-ink);
+}
+
+#cooling-pool .cp-cockpit-kpis dd.is-accent {
+  color: var(--t2-accent-strong);
+}
+
+/* ---------- Segmented Capsule Filter Track ---------- */
+#cooling-pool .cp-seg-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .22rem;
+  padding: .24rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-track);
+}
+
+#cooling-pool .cp-seg-tabs button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .28rem;
+  block-size: 2.18rem;
+  padding: 0 .45rem;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  background: transparent;
+  color: var(--t2-ink-2);
+  font-size: .82rem;
+  font-weight: 640;
+  white-space: nowrap;
+}
+
+#cooling-pool .cp-seg-tabs button::before {
+  content: "";
+  position: absolute;
+  inset: -.28rem 0;
+}
+
+#cooling-pool .cp-seg-tabs button[aria-selected="true"] {
+  background: var(--t2-surface);
+  color: var(--t2-ink);
+  font-weight: 760;
+  box-shadow: var(--t2-shadow-soft);
+}
+
+#cooling-pool .cp-tab-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 1.12rem;
+  block-size: 1.12rem;
+  padding: 0 .3rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-well);
+  color: var(--t2-muted);
+  font-style: normal;
+  font-size: .68rem;
+  font-weight: 740;
+  line-height: 1;
+}
+
+#cooling-pool .cp-seg-tabs button[aria-selected="true"] .cp-tab-num {
+  background: var(--t2-accent-soft);
+  color: var(--t2-accent-strong);
+}
+
+#cooling-pool .cp-tab-num.is-butter {
+  background: var(--t2-butter-bg);
+  color: var(--t2-butter-ink);
+}
+
+/* ---------- Time-Capsule Cards (Active / Matured) ---------- */
+#cooling-pool .cp-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .68rem;
+}
+
+#cooling-pool .cp-capsule {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .62rem;
+  min-inline-size: 0;
+  padding: .9rem .95rem .74rem;
+  border: 1px solid var(--t2-glass-border);
+  border-radius: var(--t2-r-card);
+  background: var(--t2-surface);
+  box-shadow: var(--t2-shadow-card);
+}
+
+#cooling-pool .cp-capsule.is-matured {
+  border-color: var(--t2-mint-edge);
+}
+
+#cooling-pool .cp-capsule.is-highlighted {
+  border-color: var(--t2-accent);
+  box-shadow: var(--t2-focus-ring), var(--t2-shadow-card);
+}
+
+#cooling-pool .cp-capsule:focus:not(:focus-visible) {
+  outline: none;
+}
+
+#cooling-pool .cp-capsule-top {
+  display: flex;
+  align-items: center;
+  gap: .68rem;
+  min-inline-size: 0;
+}
+
+#cooling-pool .cp-capsule-info {
+  flex: 1 1 0%;
+  min-inline-size: 0;
+  display: grid;
+  gap: .16rem;
+}
+
+#cooling-pool .cp-capsule-info h3 {
+  color: var(--t2-ink);
+  font-size: .96rem;
+  font-weight: 760;
+  line-height: 1.28;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#cooling-pool .cp-capsule-meta {
+  color: var(--t2-muted);
+  font-size: .73rem;
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#cooling-pool .cp-capsule-price {
+  flex: none;
+  display: grid;
+  justify-items: end;
+  gap: .18rem;
+  text-align: end;
+}
+
+#cooling-pool .cp-capsule-price strong {
+  color: var(--t2-ink);
+  font-size: 1.04rem;
+  font-weight: 820;
+  line-height: 1.15;
+}
+
+#cooling-pool .cp-thumb-btn {
+  position: relative;
+  flex: none;
+  inline-size: 2.95rem;
+  block-size: 2.95rem;
+  padding: 0;
+  border: 1px solid var(--t2-line);
+  border-radius: var(--t2-r-md);
+  background: var(--t2-well);
+  overflow: hidden;
+  box-shadow: var(--t2-shadow-soft);
+}
+
+#cooling-pool .cp-thumb-btn.is-sm {
+  inline-size: 2.45rem;
+  block-size: 2.45rem;
+  border-radius: var(--t2-r-sm);
+}
+
+#cooling-pool .cp-thumb-btn img,
+#cooling-pool .cp-stage-thumb img,
+#cooling-pool .cp-receipt-photo img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+#cooling-pool .cp-thumb-badge {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  padding: .07rem 0 .09rem;
+  background: var(--t2-scrim-strong);
+  color: var(--t2-surface);
+  font-size: .56rem;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+}
+
+/* Thermometer Well inside Capsule Card */
+#cooling-pool .cp-thermo-well {
+  display: grid;
+  gap: .36rem;
+  padding: .58rem .72rem;
+  border-radius: var(--t2-r-md);
+  background: var(--t2-well);
+}
+
+#cooling-pool .cp-thermo-axis {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .35rem;
+  font-size: .71rem;
+  color: var(--t2-muted);
+}
+
+#cooling-pool .cp-thermo-rem {
+  color: var(--t2-accent-strong);
+  font-size: .76rem;
+  font-weight: 740;
+  text-align: center;
+  white-space: nowrap;
+}
+
+#cooling-pool .cp-thermo-rem.is-mint {
+  color: var(--t2-mint-ink);
+}
+
+#cooling-pool .cp-thermo-bar {
+  overflow: hidden;
+  block-size: .36rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-surface);
+}
+
+#cooling-pool .cp-thermo-bar i {
+  display: block;
+  block-size: 100%;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-cta);
+}
+
+#cooling-pool .cp-thermo-bar i.is-mint {
+  background: var(--t2-mint-cta);
+}
+
+#cooling-pool .cp-thermo-notes {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  padding-block-start: .14rem;
+}
+
+#cooling-pool .cp-thermo-quote {
+  min-inline-size: 0;
+  color: var(--t2-ink-2);
+  font-size: .73rem;
+  line-height: 1.32;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#cooling-pool .cp-thermo-impact {
+  flex: none;
+  color: var(--t2-muted);
+  font-size: .7rem;
+  font-weight: 620;
+  white-space: nowrap;
+}
+
+/* Capsule Footer & Dainty Proportional Action Pills */
+#cooling-pool .cp-capsule-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  padding-block-start: .5rem;
+  border-block-start: 1px solid var(--t2-line);
+}
+
+#cooling-pool .cp-capsule-foot.is-confirm {
+  border-block-start-color: var(--t2-danger-soft);
+}
+
+#cooling-pool .cp-foot-left {
+  display: inline-flex;
+  align-items: center;
+  gap: .58rem;
+}
+
+#cooling-pool .cp-confirm-txt {
+  color: var(--t2-danger-ink);
+  font-size: .76rem;
+  font-weight: 650;
+}
+
+#cooling-pool .cp-text-del {
+  position: relative;
+  padding: .15rem .22rem;
+  border: 0;
+  background: transparent;
+  color: var(--t2-muted);
+  font-size: .75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+#cooling-pool .cp-text-del::before {
+  content: "";
+  position: absolute;
+  inset: -.52rem -.15rem;
+}
+
+#cooling-pool .cp-text-del:active {
+  color: var(--t2-ink);
+}
+
+#cooling-pool .cp-item-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  margin-inline-start: auto;
+}
+
+#cooling-pool .cp-mini-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  block-size: 1.88rem;
+  padding: 0 .78rem;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-well);
+  color: var(--t2-ink-2);
+  font-size: .76rem;
+  font-weight: 680;
+  white-space: nowrap;
+}
+
+#cooling-pool .cp-mini-btn::before {
+  content: "";
+  position: absolute;
+  inset: -.44rem 0;
+}
+
+#cooling-pool .cp-mini-btn:active {
+  background: var(--t2-well-hover);
+}
+
+#cooling-pool .cp-mini-btn.is-mint {
+  border: 1px solid var(--t2-mint-edge);
+  background: var(--t2-mint-bg);
+  color: var(--t2-mint-ink);
+  font-weight: 720;
+}
+
+#cooling-pool .cp-mini-btn.is-accent {
+  background: var(--t2-cta);
+  color: var(--t2-surface);
+  font-weight: 720;
+}
+
+#cooling-pool .cp-mini-btn.is-danger {
+  background: var(--t2-danger);
+  color: var(--t2-surface);
+}
+
+/* ---------- Inline Empty Bar ---------- */
+#cooling-pool .cp-inline-empty {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .65rem;
+  padding: .92rem .95rem;
+  border: 1px solid var(--t2-glass-border);
+  border-radius: var(--t2-r-card);
+  background: var(--t2-surface);
+  box-shadow: var(--t2-shadow-soft);
+}
+
+#cooling-pool .cp-inline-clay {
+  inline-size: 3rem;
+  block-size: 3rem;
+  object-fit: contain;
+}
+
+#cooling-pool .cp-inline-empty-copy {
+  display: grid;
+  gap: .16rem;
+  min-inline-size: 0;
+}
+
+#cooling-pool .cp-inline-empty-copy strong {
+  color: var(--t2-ink);
+  font-size: .87rem;
+  font-weight: 740;
+}
+
+#cooling-pool .cp-inline-empty-copy span {
+  color: var(--t2-muted);
+  font-size: .74rem;
+  line-height: 1.4;
+}
+
+/* ---------- Single-Sheet Victory Report Card (Zero Card Soup) ---------- */
+#cooling-pool .cp-victory-sheet {
+  overflow: hidden;
+  border: 1px solid var(--t2-glass-border);
+  border-radius: var(--t2-r-card);
+  background: var(--t2-surface);
+  box-shadow: var(--t2-shadow-card);
+}
+
+#cooling-pool .cp-victory-head {
+  display: grid;
+  gap: .5rem;
+  padding: .92rem 1rem .86rem;
+  border-block-end: 1px solid var(--t2-line);
+  background: linear-gradient(155deg, var(--t2-surface-soft) 0%, var(--t2-accent-soft) 140%);
+}
+
+#cooling-pool .cp-victory-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: .5rem;
+}
+
+#cooling-pool .cp-victory-top strong {
+  display: block;
+  color: var(--t2-ink);
+  font-size: .95rem;
+  font-weight: 780;
+}
+
+#cooling-pool .cp-victory-top small {
+  display: block;
+  margin-block-start: .1rem;
+  color: var(--t2-muted);
+  font-size: .72rem;
+}
+
+#cooling-pool .cp-ratio-bar {
+  overflow: hidden;
+  block-size: .44rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-peach-bg);
+}
+
+#cooling-pool .cp-ratio-saved {
+  display: block;
+  block-size: 100%;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-mint-cta);
+}
+
+#cooling-pool .cp-ratio-legend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  color: var(--t2-ink-2);
+  font-size: .73rem;
+  font-weight: 620;
+}
+
+#cooling-pool .cp-ratio-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+}
+
+#cooling-pool .cp-ratio-legend i {
+  display: inline-block;
+  inline-size: .48rem;
+  block-size: .48rem;
+  border-radius: var(--t2-r-pill);
+}
+
+#cooling-pool .cp-ratio-legend i.is-mint {
+  background: var(--t2-mint-ink);
+}
+
+#cooling-pool .cp-ratio-legend i.is-peach {
+  background: var(--t2-accent);
+}
+
+#cooling-pool .cp-regret-tip {
+  padding: .34rem .58rem;
+  border-radius: var(--t2-r-sm);
+  background: var(--t2-butter-bg);
+  color: var(--t2-butter-ink);
+  font-size: .72rem;
+  font-weight: 640;
+  line-height: 1.38;
+}
+
+#cooling-pool .cp-victory-rows {
+  padding: 0 1rem;
+}
+
+#cooling-pool .cp-vrow {
+  display: grid;
+  gap: .45rem;
+  padding: .78rem 0;
+}
+
+#cooling-pool .cp-vrow + .cp-vrow {
+  border-block-start: 1px solid var(--t2-line);
+}
+
+#cooling-pool .cp-vrow:focus:not(:focus-visible) {
+  outline: none;
+}
+
+#cooling-pool .cp-vrow-main {
+  display: flex;
+  align-items: flex-start;
+  gap: .62rem;
+  min-inline-size: 0;
+}
+
+#cooling-pool .cp-vrow-copy {
+  flex: 1 1 0%;
+  min-inline-size: 0;
+  display: grid;
+  gap: .16rem;
+}
+
+#cooling-pool .cp-vrow-title {
+  display: flex;
+  align-items: center;
+  gap: .36rem;
+  min-inline-size: 0;
+}
+
+#cooling-pool .cp-vrow-title h3 {
+  min-inline-size: 0;
+  color: var(--t2-ink);
+  font-size: .9rem;
+  font-weight: 740;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#cooling-pool .cp-vrow-sub {
+  color: var(--t2-muted);
+  font-size: .72rem;
+  line-height: 1.34;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#cooling-pool .cp-vrow-side {
+  flex: none;
+  display: grid;
+  justify-items: end;
+  gap: .18rem;
+  text-align: end;
+}
+
+#cooling-pool .cp-vrow-amt-line {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+}
+
+#cooling-pool .cp-vrow-side strong {
+  font-size: .94rem;
+  font-weight: 780;
+  line-height: 1.15;
+}
+
+#cooling-pool .cp-vrow-side strong.is-mint {
+  color: var(--t2-mint-ink);
+}
+
+#cooling-pool .cp-vrow-side strong.is-muted {
+  color: var(--t2-ink-2);
+}
+
+#cooling-pool .cp-diff-pill {
+  padding: .05rem .36rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-mint-bg);
+  color: var(--t2-mint-ink);
+  font-style: normal;
+  font-size: .64rem;
+  font-weight: 740;
+}
+
+#cooling-pool .cp-hist-acts {
+  display: inline-flex;
+  align-items: center;
+  gap: .32rem;
+}
+
+#cooling-pool .cp-text-reopen {
+  position: relative;
+  padding: .12rem .18rem;
+  border: 0;
+  background: transparent;
+  color: var(--t2-accent-strong);
+  font-size: .72rem;
+  font-weight: 680;
+  white-space: nowrap;
+}
+
+#cooling-pool .cp-text-reopen::before {
+  content: "";
+  position: absolute;
+  inset: -.5rem -.12rem;
+}
+
+/* ---------- Matched Bill Banner, Wish Nudge & Clipboard Bar ---------- */
+#cooling-pool .cp-match-row,
+#cooling-pool .cp-wish-nudge,
+#cooling-pool .cp-clip-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .45rem;
+  min-inline-size: 0;
+  padding: .42rem .52rem .42rem .76rem;
+  border-radius: var(--t2-r-pill);
+  font-size: .76rem;
+}
+
+#cooling-pool .cp-match-row,
+#cooling-pool .cp-wish-nudge {
+  border: 1px solid var(--t2-mint-edge);
+  background: var(--t2-mint-bg);
+  color: var(--t2-mint-ink);
+}
+
+#cooling-pool .cp-clip-bar {
+  border: 1px solid var(--t2-accent-border);
+  background: var(--t2-accent-soft);
+  color: var(--t2-accent-strong);
+}
+
+#cooling-pool .cp-match-copy {
+  display: flex;
+  align-items: baseline;
+  gap: .18rem;
+  min-inline-size: 0;
+  font-weight: 640;
+}
+
+#cooling-pool .cp-match-shop,
+#cooling-pool .cp-wish-nudge-copy,
+#cooling-pool .cp-clip-copy {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 640;
+}
+
+#cooling-pool .cp-match-amt {
+  flex: none;
+  font-weight: 780;
+}
+
+#cooling-pool .cp-match-acts,
+#cooling-pool .cp-wish-nudge-acts,
+#cooling-pool .cp-clip-acts {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: .24rem;
+}
+
+#cooling-pool .cp-match-btn,
+#cooling-pool .cp-nudge-btn,
+#cooling-pool .cp-clip-fill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  block-size: 1.56rem;
+  padding: 0 .62rem;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  font-size: .72rem;
+  font-weight: 740;
+  white-space: nowrap;
+}
+
+#cooling-pool .cp-match-btn,
+#cooling-pool .cp-nudge-btn {
+  background: var(--t2-mint-cta);
+  color: var(--t2-surface);
+}
+
+#cooling-pool .cp-clip-fill {
+  background: var(--t2-cta);
+  color: var(--t2-surface);
+}
+
+#cooling-pool .cp-nudge-ghost {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  block-size: 1.56rem;
+  padding: 0 .54rem;
+  border: 1px solid var(--t2-mint-edge);
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-surface);
+  color: var(--t2-mint-ink);
+  font-size: .72rem;
+  font-weight: 700;
+}
+
+#cooling-pool .cp-match-btn::before,
+#cooling-pool .cp-nudge-btn::before,
+#cooling-pool .cp-clip-fill::before,
+#cooling-pool .cp-nudge-ghost::before {
+  content: "";
+  position: absolute;
+  inset: -.52rem 0;
+}
+
+#cooling-pool .cp-nudge-close {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  inline-size: 1.48rem;
+  block-size: 1.48rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  background: transparent;
+  color: currentColor;
+  font-size: .96rem;
+  line-height: 1;
+  opacity: .72;
+}
+
+#cooling-pool .cp-nudge-close::before {
+  content: "";
+  position: absolute;
+  inset: -.55rem -.35rem;
+}
+
+/* ---------- Post-Purchase Feedback Pills ---------- */
+#cooling-pool .cp-feedback-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .36rem;
+  padding-inline-start: 3.07rem;
+}
+
+#cooling-pool .cp-fb-label {
+  color: var(--t2-muted);
+  font-size: .71rem;
+  font-weight: 600;
+}
+
+#cooling-pool .cp-fb-label.is-due {
+  color: var(--t2-butter-ink);
+  font-weight: 720;
+}
+
+#cooling-pool .cp-fb-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: .32rem;
+}
+
+#cooling-pool .cp-fb-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  block-size: 1.5rem;
+  padding: 0 .54rem;
+  border: 1px solid var(--t2-line);
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-well);
+  color: var(--t2-muted);
+  font-size: .69rem;
+  font-weight: 640;
+  white-space: nowrap;
+}
+
+#cooling-pool .cp-fb-pill::before {
+  content: "";
+  position: absolute;
+  inset: -.58rem 0;
+}
+
+#cooling-pool .cp-fb-pill.is-worth[aria-pressed="true"] {
+  border-color: var(--t2-mint-edge);
+  background: var(--t2-mint-bg);
+  color: var(--t2-mint-ink);
+  font-weight: 740;
+}
+
+#cooling-pool .cp-fb-pill.is-regret[aria-pressed="true"] {
+  border-color: var(--t2-butter-edge);
+  background: var(--t2-butter-bg);
+  color: var(--t2-butter-ink);
+  font-weight: 740;
+}
+
+/* ---------- View 2: Editorial Create / Edit View ---------- */
+#cooling-pool .cp-sheet-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .75rem;
+}
+
+#cooling-pool .cp-editor-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .75rem;
+  padding: .25rem .2rem .1rem;
+}
+
+#cooling-pool .cp-editor-amount-col {
+  display: grid;
+  justify-items: start;
+  gap: .2rem;
+  min-inline-size: 0;
+}
+
+#cooling-pool .cp-editor-caption {
+  color: var(--t2-ink-2);
+  font-size: .8rem;
+  font-weight: 660;
+}
+
+#cooling-pool .cp-stage-amount {
+  display: inline-flex;
+  align-items: baseline;
+  gap: .16rem;
+  max-inline-size: 100%;
+  color: var(--t2-ink);
+  font-size: clamp(1.92rem, 8.8vw, 2.38rem);
+  font-weight: 820;
+  line-height: 1.06;
+  letter-spacing: -.02em;
+  cursor: text;
+}
+
+#cooling-pool .cp-stage-amount b {
+  font-size: .72em;
+  font-weight: 780;
+}
+
+#cooling-pool .cp-stage-amount.is-empty {
+  color: var(--t2-faint);
+}
+
+#cooling-pool .cp-stage-amount:focus-within {
+  color: var(--t2-accent);
+}
+
+#cooling-pool .cp-amount-sizer {
+  position: relative;
+  display: inline-grid;
+  align-items: center;
+  min-inline-size: 2.8ch;
+  max-inline-size: 10ch;
+}
+
+#cooling-pool .cp-amount-mirror {
+  visibility: hidden;
+  white-space: pre;
+  padding-inline: 1px;
+  font-size: inherit;
+  font-weight: inherit;
+  overflow: hidden;
+}
+
+#cooling-pool .cp-amount-sizer input {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  min-block-size: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  text-align: start;
+  outline: none;
+}
+
+#cooling-pool .cp-stage-amount input::placeholder {
+  color: var(--t2-faint);
+}
+
+#cooling-pool .cp-stage-orb {
+  display: grid;
+  justify-items: center;
+  gap: .22rem;
+}
+
+#cooling-pool .cp-stage-orb small {
+  color: var(--t2-ink-2);
+  font-size: .72rem;
+  font-weight: 640;
+}
+
+#cooling-pool .cp-stage-thumb {
+  position: relative;
+  inline-size: 3.65rem;
+  block-size: 3.65rem;
+  padding: 0;
+  border: 1.5px solid var(--t2-glass-border);
+  border-radius: var(--t2-r-md);
+  background: var(--t2-well);
+  overflow: hidden;
+  box-shadow: var(--t2-shadow-soft);
+}
+
+#cooling-pool .cp-forecast-pill {
+  max-inline-size: 100%;
+  padding: .22rem .66rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-accent-soft);
+  color: var(--t2-accent-strong);
+  font-size: .72rem;
+  font-weight: 650;
+  line-height: 1.38;
+}
+
+#cooling-pool .cp-forecast-pill.is-warn {
+  background: var(--t2-butter-bg);
+  color: var(--t2-butter-ink);
+}
+
+/* Smart Import Card */
+#cooling-pool .cp-import-card {
+  overflow: hidden;
+  border: 1px solid var(--t2-glass-border);
+  border-radius: var(--t2-r-lg);
+  background: var(--t2-surface);
+  box-shadow: var(--t2-shadow-soft);
+}
+
+#cooling-pool .cp-import-bar {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+#cooling-pool .cp-import-item {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .36rem;
+  block-size: 2.72rem;
+  padding: 0 .5rem;
+  border: 0;
+  background: transparent;
+  color: var(--t2-ink-2);
+  font-size: .8rem;
+  font-weight: 660;
+  white-space: nowrap;
+}
+
+#cooling-pool .cp-import-item + .cp-import-item::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block: 24%;
+  inline-size: 1px;
+  background: var(--t2-line);
+}
+
+#cooling-pool .cp-import-item.is-open {
+  background: var(--t2-accent-soft);
+  color: var(--t2-accent-strong);
+}
+
+#cooling-pool .cp-paste-drawer {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  padding: .56rem .75rem;
+  border-block-start: 1px solid var(--t2-line);
+  background: var(--t2-surface-soft);
+}
+
+#cooling-pool .cp-paste-drawer input {
+  flex: 1 1 0%;
+  min-inline-size: 0;
+  block-size: 2.25rem;
+  padding: 0 .7rem;
+  border: 1px solid var(--t2-line);
+  border-radius: var(--t2-r-md);
+  background: var(--t2-well);
+  color: var(--t2-ink);
+  font-size: .8rem;
+}
+
+#cooling-pool .cp-paste-drawer input:focus {
+  background: var(--t2-surface);
+  border-color: var(--t2-accent);
+  box-shadow: var(--t2-focus-ring);
+  outline: none;
+}
+
+#cooling-pool .cp-photo-filled-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .6rem;
+  padding: .62rem .85rem;
+}
+
+#cooling-pool .cp-photo-meta {
+  min-inline-size: 0;
+  display: grid;
+  gap: .08rem;
+}
+
+#cooling-pool .cp-photo-meta strong {
+  color: var(--t2-ink);
+  font-size: .82rem;
+  font-weight: 720;
+}
+
+#cooling-pool .cp-photo-meta small {
+  color: var(--t2-muted);
+  font-size: .71rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#cooling-pool .cp-photo-acts {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+}
+
+#cooling-pool .cp-link-act {
+  position: relative;
+  padding: .2rem .25rem;
+  border: 0;
+  background: transparent;
+  color: var(--t2-accent-strong);
+  font-size: .78rem;
+  font-weight: 680;
+}
+
+#cooling-pool .cp-link-act.is-muted {
+  color: var(--t2-muted);
+}
+
+#cooling-pool .cp-link-act::before {
+  content: "";
+  position: absolute;
+  inset: -.42rem 0;
+}
+
+/* Grouped Form Sheet */
+#cooling-pool .cp-sheet-card {
+  min-inline-size: 0;
+  padding: 0 .95rem;
+  border: 1px solid var(--t2-glass-border);
+  border-radius: var(--t2-r-card);
+  background: var(--t2-surface);
+  box-shadow: var(--t2-shadow-card);
+}
+
+#cooling-pool .cp-orb-picker {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: .28rem;
+  padding: .92rem 0 .82rem;
+}
+
+#cooling-pool .cp-orb-choice {
+  display: grid;
+  justify-items: center;
+  gap: .28rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--t2-muted);
+}
+
+#cooling-pool .cp-orb-choice .cp-orb {
+  position: relative;
+  inline-size: 2.58rem;
+  block-size: 2.58rem;
+}
+
+#cooling-pool .cp-orb-choice small {
+  font-size: .72rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+#cooling-pool .cp-orb-choice[aria-checked="true"] {
+  color: var(--t2-accent-strong);
+}
+
+#cooling-pool .cp-orb-choice[aria-checked="true"] .cp-orb {
+  box-shadow: 0 0 0 1.5px var(--t2-accent-border), var(--t2-shadow-soft);
+}
+
+#cooling-pool .cp-orb-choice[aria-checked="true"] .cp-orb::after {
+  content: "✓";
+  position: absolute;
+  right: -.16rem;
+  bottom: -.16rem;
+  display: grid;
+  place-items: center;
+  inline-size: .95rem;
+  block-size: .95rem;
+  border: 1.5px solid var(--t2-surface);
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-accent);
+  color: var(--t2-surface);
+  font-size: .56rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+#cooling-pool .cp-orb-choice[aria-checked="true"] small {
+  font-weight: 760;
+}
+
+#cooling-pool .cp-row-field {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: .65rem;
+  min-block-size: 3.1rem;
+  padding: .24rem 0;
+  border-block-start: 1px solid var(--t2-line);
+}
+
+#cooling-pool .cp-row-field.is-borderless {
+  border-block-start: 0;
+  min-block-size: 2.75rem;
+}
+
+#cooling-pool .cp-row-label {
+  color: var(--t2-ink);
+  font-size: .88rem;
+  font-weight: 660;
+  white-space: nowrap;
+}
+
+#cooling-pool .cp-row-field input {
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 2.1rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--t2-ink);
+  font-size: .9rem;
+  text-align: end;
+  outline: none;
+}
+
+#cooling-pool .cp-row-field input::placeholder {
+  color: var(--t2-faint);
+}
+
+#cooling-pool .cp-ocr-cands {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .32rem;
+  padding-block-end: .52rem;
+}
+
+#cooling-pool .cp-ocr-cands > span {
+  color: var(--t2-muted);
+  font-size: .72rem;
+}
+
+/* 4-Column Duration Pill Matrix */
+#cooling-pool .cp-dur-block {
+  display: grid;
+  gap: .5rem;
+  padding: .72rem 0 .82rem;
+  border-block-start: 1px solid var(--t2-line);
+}
+
+#cooling-pool .cp-dur-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .5rem;
+}
+
+#cooling-pool .cp-dur-head small {
+  color: var(--t2-accent-strong);
+  font-size: .73rem;
+  font-weight: 660;
+}
+
+#cooling-pool .cp-dur-matrix {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: .38rem;
+}
+
+#cooling-pool .cp-dur-option {
+  display: grid;
+  justify-items: center;
+  gap: .12rem;
+  min-inline-size: 0;
+  padding: .48rem .2rem;
+  border: 1px solid var(--t2-line);
+  border-radius: var(--t2-r-md);
+  background: var(--t2-well);
+  color: var(--t2-ink-2);
+  text-align: center;
+}
+
+#cooling-pool .cp-dur-option strong {
+  font-size: .8rem;
+  font-weight: 740;
+  white-space: nowrap;
+}
+
+#cooling-pool .cp-dur-option span {
+  font-size: .64rem;
+  color: var(--t2-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-inline-size: 100%;
+}
+
+#cooling-pool .cp-dur-option[aria-checked="true"] {
+  border-color: var(--t2-accent-border);
+  background: var(--t2-accent-soft);
+  color: var(--t2-accent-strong);
+  box-shadow: var(--t2-shadow-soft);
+}
+
+#cooling-pool .cp-dur-option[aria-checked="true"] span {
+  color: var(--t2-accent-strong);
+}
+
+#cooling-pool .cp-reason-block {
+  border-block-start: 1px solid var(--t2-line);
+  padding-block-end: .82rem;
+}
+
+#cooling-pool .cp-whisper-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .36rem;
+  padding-block-start: .14rem;
+}
+
+#cooling-pool .cp-whisper-chip {
+  position: relative;
+  max-inline-size: 100%;
+  block-size: 1.62rem;
+  padding: 0 .62rem;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-well);
+  color: var(--t2-muted);
+  font-size: .72rem;
+  font-weight: 620;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#cooling-pool .cp-whisper-chip::before {
+  content: "";
+  position: absolute;
+  inset: -.35rem 0;
+}
+
+#cooling-pool .cp-whisper-chip[aria-pressed="true"] {
+  background: var(--t2-accent-soft);
+  color: var(--t2-accent-strong);
+  font-weight: 720;
+}
+
+#cooling-pool .cp-error-msg {
+  justify-self: center;
+  padding: .34rem .85rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-danger-soft);
+  color: var(--t2-danger-ink);
+  font-size: .78rem;
+  font-weight: 660;
+  text-align: center;
+}
+
+#cooling-pool .cp-form-actions,
+#cooling-pool .cp-decide-actions {
+  display: grid;
+  grid-template-columns: minmax(0, .78fr) minmax(0, 1.22fr);
+  gap: .6rem;
+  inline-size: 100%;
+  max-inline-size: 24rem;
+  margin-inline: auto;
+  margin-block-start: .15rem;
+}
+
+#cooling-pool .cp-decide-actions {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* ---------- View 3: Perforated Rational Check Ticket ---------- */
+#cooling-pool .cp-receipt-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .85rem;
+}
+
+#cooling-pool .cp-ticket {
+  overflow: hidden;
+  border: 1px solid var(--t2-glass-border);
+  border-radius: var(--t2-r-card);
+  background: var(--t2-surface);
+  box-shadow: var(--t2-shadow-card);
+}
+
+#cooling-pool .cp-ticket-head {
+  display: grid;
+  justify-items: center;
+  gap: .4rem;
+  padding: 1.05rem 1rem 1.05rem;
+  background: var(--t2-surface-peach);
+  text-align: center;
+}
+
+#cooling-pool .cp-ticket-head h2 {
+  color: var(--t2-ink);
+  font-size: 1.04rem;
+  font-weight: 780;
+  line-height: 1.32;
+}
+
+#cooling-pool .cp-receipt-photo {
+  position: relative;
+  inline-size: 4.15rem;
+  block-size: 4.15rem;
+  padding: 0;
+  border: 1px solid var(--t2-glass-border);
+  border-radius: var(--t2-r-md);
+  background: var(--t2-surface);
+  overflow: hidden;
+  box-shadow: var(--t2-shadow-soft);
+}
+
+#cooling-pool .cp-receipt-amt-edit {
+  display: inline-flex;
+  align-items: center;
+  gap: .18rem;
+  padding: .16rem .66rem;
+  border: 1px solid var(--t2-accent-border);
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-surface);
+  color: var(--t2-accent);
+  font-size: 1.48rem;
+  font-weight: 820;
+  line-height: 1.15;
+  letter-spacing: -.02em;
+  cursor: text;
+}
+
+#cooling-pool .cp-receipt-amt-edit input {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  min-block-size: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--t2-accent);
+  font-size: inherit;
+  font-weight: inherit;
+  text-align: end;
+  outline: none;
+}
+
+#cooling-pool .cp-receipt-amt-edit:focus-within {
+  border-style: solid;
+  border-color: var(--t2-accent);
+  box-shadow: var(--t2-focus-ring);
+}
+
+#cooling-pool .cp-edit-pen {
+  flex: none;
+  inline-size: .84rem;
+  block-size: .84rem;
+  margin-inline-start: .06rem;
+  opacity: .72;
+}
+
+#cooling-pool .cp-decide-diff {
+  padding: .18rem .6rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-mint-bg);
+  color: var(--t2-mint-ink);
+  font-size: .72rem;
+  font-weight: 700;
+}
+
+#cooling-pool .cp-ticket-quote {
+  color: var(--t2-ink-2);
+  font-size: .78rem;
+  line-height: 1.45;
+  text-wrap: balance;
+}
+
+#cooling-pool .cp-ticket-notch {
+  position: relative;
+  block-size: 1px;
+  margin-inline: 1rem;
+  border-block-start: 1.5px dashed var(--t2-line-strong);
+}
+
+#cooling-pool .cp-ticket-notch::before,
+#cooling-pool .cp-ticket-notch::after {
+  content: "";
+  position: absolute;
+  top: -.58rem;
+  inline-size: 1.15rem;
+  block-size: 1.15rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-canvas-base);
+}
+
+#cooling-pool .cp-ticket-notch::before {
+  left: -1.6rem;
+}
+
+#cooling-pool .cp-ticket-notch::after {
+  right: -1.6rem;
+}
+
+#cooling-pool .cp-sober-box {
+  display: grid;
+  gap: .52rem;
+  padding: .82rem 1rem .78rem;
+}
+
+#cooling-pool .cp-sober-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .4rem;
+}
+
+#cooling-pool .cp-sober-head > span {
+  color: var(--t2-ink);
+  font-size: .82rem;
+  font-weight: 720;
+}
+
+#cooling-pool .cp-sober-head em {
+  font-style: normal;
+}
+
+#cooling-pool .cp-sober-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .38rem;
+}
+
+#cooling-pool .cp-sober-chip {
+  position: relative;
+  block-size: 1.74rem;
+  padding: 0 .66rem;
+  border: 1px solid var(--t2-line);
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-well);
+  color: var(--t2-ink-2);
+  font-size: .74rem;
+  font-weight: 620;
+  white-space: nowrap;
+}
+
+#cooling-pool .cp-sober-chip::before {
+  content: "";
+  position: absolute;
+  inset: -.35rem 0;
+}
+
+#cooling-pool .cp-sober-chip[aria-pressed="true"] {
+  border-color: var(--t2-mint-edge);
+  background: var(--t2-mint-bg);
+  color: var(--t2-mint-ink);
+  font-weight: 720;
+}
+
+#cooling-pool .cp-receipt-pairs {
+  padding: 0 1rem .4rem;
+  border-block-start: 1px solid var(--t2-line);
+}
+
+#cooling-pool .cp-pair {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .65rem;
+  min-block-size: 2.75rem;
+  padding: .24rem 0;
+}
+
+#cooling-pool .cp-pair + .cp-pair {
+  border-block-start: 1px solid var(--t2-line);
+}
+
+#cooling-pool .cp-pair dt {
+  color: var(--t2-ink-2);
+  font-size: .84rem;
+}
+
+#cooling-pool .cp-pair dd {
+  color: var(--t2-ink);
+  font-size: .85rem;
+  font-weight: 680;
+  text-align: end;
+}
+
+#cooling-pool .cp-pair dd.is-warn {
+  color: var(--t2-danger-ink);
+}
+
+#cooling-pool .cp-extend-link {
+  position: relative;
+  padding: .2rem 0;
+  border: 0;
+  background: transparent;
+  color: var(--t2-accent-strong);
+  font-size: .84rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+#cooling-pool .cp-extend-link::before {
+  content: "";
+  position: absolute;
+  inset: -.42rem 0;
+}
+
+#cooling-pool .cp-switch-pair {
+  padding-block: .48rem;
+}
+
+#cooling-pool .cp-switch-copy {
+  display: grid;
+  gap: .08rem;
+}
+
+#cooling-pool .cp-switch-copy dt {
+  color: var(--t2-ink);
+  font-weight: 650;
+}
+
+#cooling-pool .cp-switch-copy small {
+  color: var(--t2-muted);
+  font-size: .71rem;
+}
+
+#cooling-pool .cp-switch {
+  position: relative;
+  flex: none;
+  inline-size: 2.85rem;
+  block-size: 2.25rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+#cooling-pool .cp-switch::before,
+#cooling-pool .cp-switch::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+  border-radius: var(--t2-r-pill);
+}
+
+#cooling-pool .cp-switch::before {
+  inset-inline: 0;
+  block-size: 1.6rem;
+  background: var(--t2-track);
+}
+
+#cooling-pool .cp-switch::after {
+  inset-inline-start: .15rem;
+  inline-size: 1.32rem;
+  block-size: 1.32rem;
+  background: var(--t2-surface);
+  box-shadow: var(--t2-shadow-soft);
+}
+
+#cooling-pool .cp-switch[aria-checked="true"]::before {
+  background: var(--t2-cta);
+}
+
+#cooling-pool .cp-switch[aria-checked="true"]::after {
+  inset-inline: auto .15rem;
+}
+
+/* ---------- Micro Motion & Narrow Screen Refinement ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  #cooling-pool .cp-top-act,
+  #cooling-pool .cp-primary-pill,
+  #cooling-pool .cp-well-pill,
+  #cooling-pool .cp-mint-pill,
+  #cooling-pool .cp-soft-pill,
+  #cooling-pool .cp-mini-btn,
+  #cooling-pool .cp-dock-btn,
+  #cooling-pool .cp-preset-tile,
+  #cooling-pool .cp-dur-option,
+  #cooling-pool .cp-orb-choice {
+    transition: transform 140ms cubic-bezier(.2, .8, .2, 1), background-color 140ms ease;
+  }
+
+  #cooling-pool .cp-top-act:active,
+  #cooling-pool .cp-primary-pill:active,
+  #cooling-pool .cp-well-pill:active,
+  #cooling-pool .cp-mint-pill:active,
+  #cooling-pool .cp-soft-pill:active,
+  #cooling-pool .cp-mini-btn:active,
+  #cooling-pool .cp-dock-btn:active,
+  #cooling-pool .cp-preset-tile:active,
+  #cooling-pool .cp-dur-option:active,
+  #cooling-pool .cp-orb-choice:active {
+    transform: scale(.96);
+  }
+}
+
+@media (max-width: 375px) {
+  #cooling-pool .cp-orb-picker {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    row-gap: .56rem;
+  }
+
+  #cooling-pool .cp-inline-empty {
+    grid-template-columns: 2.5rem minmax(0, 1fr);
+  }
+
+  #cooling-pool .cp-inline-empty > button {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+
+  #cooling-pool .cp-dock-btn {
+    gap: .26rem;
+    font-size: .74rem;
+  }
+
+  #cooling-pool .cp-dock-ico {
+    inline-size: 1.4rem;
+    block-size: 1.4rem;
+  }
+
+  #cooling-pool .cp-cockpit-kpis > div + div {
+    padding-inline-start: .45rem;
+  }
+}
+
+@media (max-width: 340px) {
+  #cooling-pool .cp-preset-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #cooling-pool .cp-dur-matrix {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #cooling-pool .cp-cockpit-art {
+    inline-size: 3.85rem;
+    block-size: 3.85rem;
+  }
+
+  #cooling-pool .cp-feedback-row {
+    padding-inline-start: 0;
+  }
+}

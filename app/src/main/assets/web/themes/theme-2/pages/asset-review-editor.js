@@ -29,14 +29,25 @@ const ThemeTwoAssetReviewPage = assets => `
       <img id="asset-review-photo" alt=""/><span>原图</span>
       <span class="asset-review-source-link">查看原图 <svg class="budget-icon" aria-hidden="true"><use href="${assets}budget-icons.svg#chevron-right"/></svg></span>
      </button>
-     <div class="account-add-balance-head"><label id="asset-review-amount-label" for="asset-review-amount">当前账户余额</label><button type="button" id="review-fx-toggle" class="account-fx-toggle" aria-pressed="false">外币/USDT折算</button></div>
+     <div class="account-add-balance-head"><label id="asset-review-amount-label" for="asset-review-amount">当前账户余额</label><button type="button" id="review-fx-toggle" class="account-fx-toggle" aria-pressed="false">实时汇率/币价</button></div>
      <div id="review-fx-panel" class="account-fx-panel" hidden>
-      <div class="account-fx-row">
+      <div class="account-fx-row is-live-fx">
        <span class="account-fx-currency-wrap"><select id="review-fx-currency" aria-label="计价币种"></select></span>
-       <input type="text" id="review-fx-qty" inputmode="decimal" maxlength="20" placeholder="原币数量" autocomplete="off" aria-label="原币数量"/>
-       <span class="account-fx-mul" aria-hidden="true">×</span>
-       <input type="text" id="review-fx-rate" inputmode="decimal" maxlength="12" placeholder="汇率" autocomplete="off" aria-label="折算汇率"/>
+       <input type="text" id="review-fx-qty" inputmode="decimal" maxlength="24" placeholder="输入持仓数量，自动折算 ¥" autocomplete="off" aria-label="原币数量"/>
       </div>
+      <div class="account-fx-live-bar" id="review-fx-live-bar">
+       <span class="account-fx-quote" id="review-fx-quote"><i class="account-fx-dot" aria-hidden="true"></i><span>实时行情准备就绪</span></span>
+       <div class="account-fx-actions">
+        <button type="button" class="account-fx-refresh" id="review-fx-refresh" aria-label="刷新实时行情">↻ 刷新</button>
+        <button type="button" class="account-fx-adjust-btn" id="review-fx-adjust-btn" aria-expanded="false">微调单价</button>
+       </div>
+      </div>
+      <div class="account-fx-override-row" id="review-fx-override-row" hidden>
+       <label for="review-fx-rate">自定义单价 (¥)</label>
+       <input type="text" id="review-fx-rate" inputmode="decimal" maxlength="16" placeholder="汇率/单价" autocomplete="off" aria-label="折算汇率"/>
+       <button type="button" class="account-fx-reset-live" id="review-fx-reset-live" hidden>恢复实时</button>
+      </div>
+      <p id="review-fx-hint" class="account-fx-hint">只填数量即可按实时汇率/币价自动折算人民币</p>
      </div>
      <div class="account-money-field asset-review-money">
       <span aria-hidden="true">¥</span><input id="asset-review-amount" name="amount" type="text" inputmode="decimal" enterkeyhint="done" required maxlength="32" placeholder="输入金额" autocomplete="off"/>
@@ -181,6 +192,7 @@ window.ThemeTwoAssetReview = (() => {
    currency: $('review-fx-currency'),
    qty: $('review-fx-qty'),
    rate: $('review-fx-rate'),
+   hint: $('review-fx-hint'),
    amountInput: input(),
    amountField,
   });

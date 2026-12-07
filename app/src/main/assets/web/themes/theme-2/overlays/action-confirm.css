@@ -10,14 +10,14 @@
   block-size: fit-content;
   max-block-size: calc(100% - 1.5rem);
   padding: 1.75rem 1.125rem 1.125rem;
-  border-radius: var(--hm-r-sheet);
+  border-radius: var(--t2-r-sheet);
   overscroll-behavior: contain;
 }
 
 #sheet[open]:has(> #sheet-content > .action-confirm-art) {
   overflow: auto;
-  background: #fcf8ef;
-  box-shadow: 0 .85rem 2.25rem -.65rem rgb(70 38 19 / .32);
+  background: var(--t2-surface);
+  box-shadow: var(--t2-shadow-modal);
 }
 
 #sheet.fluid-pending:has(> #sheet-content > .action-confirm-art) {
@@ -27,7 +27,7 @@
 }
 
 #sheet:has(> #sheet-content > .action-confirm-art)::backdrop {
-  background: rgb(49 35 26 / .38);
+  background: var(--t2-scrim);
   overflow: hidden;
   overscroll-behavior: contain;
 }
@@ -44,7 +44,7 @@
   grid-area: title;
   align-self: end;
   padding-inline-end: .75rem;
-  color: #2c1a13;
+  color: var(--t2-ink);
   font-size: clamp(1.0625rem, 5.15vw, 1.375rem);
   line-height: 1.25;
 }
@@ -53,12 +53,12 @@
   position: absolute;
   inset: .8rem .8rem auto auto;
   z-index: 2;
-  inline-size: 1.75rem;
-  block-size: 1.75rem;
+  inline-size: 1.85rem;
+  block-size: 1.85rem;
   min-inline-size: 0;
   min-block-size: 0;
-  background: #f0e8d8;
-  color: #6f5542;
+  background: var(--t2-well);
+  color: var(--t2-ink-2);
   font-size: 1.2rem;
 }
 
@@ -82,7 +82,7 @@
 
 .action-confirm-copy .sheet-copy {
   margin: 0;
-  color: #3a2a21;
+  color: var(--t2-ink-2);
   font-size: .875rem;
   line-height: 1.5;
 }
@@ -99,14 +99,14 @@
 }
 
 #sheet .sheet-actions.action-confirm-actions > button {
-  --confirm-fill: #f0e8d8;
   margin: 0;
-  min-block-size: 2.75rem;
+  min-block-size: 2.85rem;
   padding: .4rem .55rem;
-  border-radius: var(--hm-r-pill);
-  background: var(--confirm-fill);
-  color: #302018;
-  font-size: 1.1875rem;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-well);
+  color: var(--t2-ink-2);
+  font-size: 1.125rem;
   font-weight: 700;
   line-height: 1.25;
   text-shadow: none;
@@ -114,20 +114,17 @@
 }
 
 #sheet .sheet-actions.action-confirm-actions > .primary {
-  --confirm-fill: #469b82;
+  background: var(--t2-mint-cta);
+  color: #fff;
+  box-shadow: var(--t2-mint-shadow);
 }
 
 #sheet .sheet-actions.action-confirm-actions > .danger {
-  --confirm-fill: #df6854;
-}
-
-#sheet .sheet-actions.action-confirm-actions > :is(.primary, .danger) {
-  background: var(--confirm-fill);
+  background: var(--t2-danger);
   color: #fff;
-  box-shadow: 0 .5rem .8rem -.4rem var(--confirm-fill);
+  box-shadow: var(--t2-danger-shadow);
 }
 
 #sheet .sheet-actions.action-confirm-actions > button:active:not(:disabled) {
-  background: var(--confirm-fill);
-  filter: brightness(.94);
+  filter: brightness(.95);
 }

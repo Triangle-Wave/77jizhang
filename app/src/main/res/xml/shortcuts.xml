@@ -8,7 +8,7 @@
         android:shortcutLongLabel="@string/shortcut_manual_long">
         <intent
             android:action="android.intent.action.VIEW"
-            android:targetPackage="net.ankio.ledger"
+            android:targetPackage="app.jizhang77.ledger"
             android:targetClass="net.ankio.ledger.ui.MainActivity">
             <extra android:name="net.ankio.ledger.OPEN_SCREEN" android:value="quick-manual" />
         </intent>
@@ -21,7 +21,7 @@
         android:shortcutLongLabel="@string/shortcut_import_long">
         <intent
             android:action="android.intent.action.VIEW"
-            android:targetPackage="net.ankio.ledger"
+            android:targetPackage="app.jizhang77.ledger"
             android:targetClass="net.ankio.ledger.ui.MainActivity">
             <extra android:name="net.ankio.ledger.OPEN_SCREEN" android:value="quick-import" />
         </intent>
@@ -34,9 +34,22 @@
         android:shortcutLongLabel="@string/shortcut_checkup_long">
         <intent
             android:action="android.intent.action.VIEW"
-            android:targetPackage="net.ankio.ledger"
+            android:targetPackage="app.jizhang77.ledger"
             android:targetClass="net.ankio.ledger.ui.MainActivity">
             <extra android:name="net.ankio.ledger.OPEN_SCREEN" android:value="asset-checkup" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="shortcut_cooling"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_cooling"
+        android:shortcutShortLabel="@string/shortcut_cooling_short"
+        android:shortcutLongLabel="@string/shortcut_cooling_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="app.jizhang77.ledger"
+            android:targetClass="net.ankio.ledger.ui.MainActivity">
+            <extra android:name="net.ankio.ledger.OPEN_SCREEN" android:value="cooling-create" />
         </intent>
     </shortcut>
 </shortcuts>

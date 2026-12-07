@@ -1,18 +1,18 @@
 <resources>
     <style name="ThemeTwoAppTheme" parent="android:style/Theme.Material.Light.NoActionBar">
         <item name="android:fontFamily">sans</item>
-        <item name="android:colorAccent">#B94D33</item>
+        <item name="android:colorAccent">#EA5E44</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowLightNavigationBar">true</item>
-        <item name="android:statusBarColor">#F7F2E9</item>
-        <item name="android:navigationBarColor">#F7F2E9</item>
+        <item name="android:statusBarColor">#FFFBF6</item>
+        <item name="android:navigationBarColor">#FFFBF6</item>
         <item name="android:windowActionModeOverlay">true</item>
-        <item name="android:windowBackground">#F7F2E9</item>
+        <item name="android:windowBackground">#FFFBF6</item>
     </style>
 
     <style name="ThemeTwoAlertDialog" parent="android:style/Theme.Material.Light.Dialog.Alert">
-        <item name="android:colorAccent">#B94D33</item>
-        <item name="android:colorBackground">#FCF8EF</item>
-        <item name="android:textColorPrimary">#2C1A13</item>
+        <item name="android:colorAccent">#EA5E44</item>
+        <item name="android:colorBackground">#FFFFFF</item>
+        <item name="android:textColorPrimary">#221B18</item>
     </style>
 </resources>

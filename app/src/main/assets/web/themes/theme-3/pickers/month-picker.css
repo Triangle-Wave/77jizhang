@@ -1,0 +1,1124 @@
+/* Theme 2 Unified Time & Ledger Almanac ("岁时账历舱") — Month & Year Bottom Marshmallow Sheet.
+   Strictly consumes --t2-* tokens, zero mud-yellow / brick-red / hard borders / backdrop-filter. */
+
+#sheet[open]:has(> #sheet-content > .month-grid-picker) {
+  --mp-paper: var(--t2-surface);
+  --mp-ink: var(--t2-ink);
+  --mp-muted: var(--t2-muted);
+  --mp-line: var(--t2-line);
+  --mp-accent: var(--t2-accent);
+  display: flex;
+  flex-direction: column;
+  inset: auto 0 0 0;
+  margin: auto auto 0;
+  inline-size: min(100%, 27.5rem);
+  max-inline-size: none;
+  block-size: fit-content;
+  max-block-size: calc(100dvh - 2.2rem);
+  padding: 0;
+  border: 0;
+  border-radius: var(--t2-r-sheet) var(--t2-r-sheet) 0 0;
+  overflow: hidden;
+  background: var(--mp-paper);
+  color: var(--mp-ink);
+  box-shadow: var(--t2-shadow-modal);
+  overscroll-behavior: contain;
+}
+
+#sheet.fluid-pending:has(> #sheet-content > .month-grid-picker) {
+  visibility: visible;
+  opacity: 0;
+}
+
+#sheet:has(> #sheet-content > .month-grid-picker)::backdrop {
+  background: var(--t2-scrim);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+#sheet:has(> #sheet-content > .month-grid-picker) :focus-visible,
+#sheet:has(> #sheet-content > .month-grid-picker) .sheet-heading > .sheet-close:focus-visible {
+  outline: 2px solid var(--mp-accent);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+/* Integrated Canopy Header: grabber + pinned close button outside scroll container */
+#sheet:has(> #sheet-content > .month-grid-picker) .sheet-heading {
+  position: relative;
+  flex: none;
+  block-size: 0;
+  min-block-size: 0;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  overflow: visible;
+  z-index: 4;
+}
+
+#sheet:has(> #sheet-content > .month-grid-picker) .sheet-heading::before {
+  content: "";
+  position: absolute;
+  inset-block-start: .52rem;
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  inline-size: 2.25rem;
+  block-size: .25rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-grabber);
+  pointer-events: none;
+}
+
+#sheet:has(> #sheet-content > .month-grid-picker) #sheet-title {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+#sheet:has(> #sheet-content > .month-grid-picker) #balance-account-settings {
+  display: none;
+}
+
+#sheet:has(> #sheet-content > .month-grid-picker) .sheet-heading > .sheet-close {
+  position: absolute;
+  inset-block-start: 1.15rem;
+  inset-inline-end: 1.08rem;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  min-inline-size: 0;
+  min-block-size: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: var(--t2-track);
+  color: var(--t2-ink-2);
+  font-size: 1.05rem;
+  line-height: 1;
+}
+
+#sheet:has(> #sheet-content > .month-grid-picker) .sheet-heading > .sheet-close::before {
+  content: "";
+  position: absolute;
+  inset: -.52rem;
+  border-radius: 50%;
+}
+
+#sheet:has(> #sheet-content > .month-grid-picker) .sheet-heading > .sheet-close:active:not(:disabled) {
+  background: var(--t2-well-hover);
+}
+
+#sheet:has(> #sheet-content > .month-grid-picker) > #sheet-content {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--t2-line-strong) transparent;
+  padding: 0 0 calc(1rem + env(safe-area-inset-bottom, 0px));
+}
+
+.month-grid-picker,
+.alm-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 1. Soft Peach-Cream Aura Canopy ---------- */
+.almanac-canopy {
+  padding: 1.15rem 1.08rem .85rem;
+  background:
+    radial-gradient(ellipse 88% 7.5rem at 92% 0%, var(--t2-canvas-glow-peach), transparent 70%),
+    radial-gradient(ellipse 82% 7rem at 8% 0%, var(--t2-canvas-glow-cream), transparent 68%),
+    var(--t2-surface);
+  border-block-end: 1px solid var(--t2-line);
+}
+
+.alm-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .45rem;
+  min-block-size: 1.75rem;
+  padding-inline-end: 2.2rem;
+  margin-block-end: .78rem;
+}
+
+.alm-year-cluster {
+  display: inline-flex;
+  align-items: center;
+  gap: .42rem;
+  min-inline-size: 0;
+}
+
+.alm-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: .24rem;
+}
+
+#sheet .alm-step-btn {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 1.65rem;
+  block-size: 1.65rem;
+  min-inline-size: 0;
+  min-block-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--t2-glass-border);
+  border-radius: 50%;
+  background: var(--t2-glass);
+  color: var(--t2-ink-2);
+  font-size: .95rem;
+  font-weight: 740;
+  line-height: 1;
+  box-shadow: var(--t2-shadow-soft);
+}
+
+#sheet .alm-step-btn::before {
+  content: "";
+  position: absolute;
+  inset: -.42rem;
+  border-radius: 50%;
+}
+
+#sheet .alm-step-btn:active:not(:disabled) {
+  background: var(--t2-accent-soft);
+  color: var(--t2-accent-strong);
+  filter: none;
+}
+
+#sheet .alm-step-btn:disabled {
+  opacity: .38;
+  box-shadow: none;
+}
+
+.alm-year-text {
+  padding-inline: .18rem;
+  color: var(--t2-ink);
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: -.02em;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.alm-year-text.is-static {
+  padding-inline-start: 0;
+}
+
+.alm-scene-chip {
+  padding: .16rem .52rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-accent-soft);
+  color: var(--t2-accent-strong);
+  font-size: .68rem;
+  font-weight: 720;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-inline-size: 6.5rem;
+}
+
+.alm-scene-chip.is-mint {
+  background: var(--t2-mint-bg);
+  color: var(--t2-mint-ink);
+}
+
+.alm-scene-chip.is-sky {
+  background: var(--t2-sky-bg);
+  color: var(--t2-sky-ink);
+}
+
+.alm-scene-chip.is-lavender {
+  background: var(--t2-lavender-bg);
+  color: var(--t2-lavender-ink);
+}
+
+.alm-right-tools {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+}
+
+.alm-mode-seg {
+  display: inline-flex;
+  align-items: center;
+  padding: .16rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-track);
+}
+
+#sheet .alm-mode-seg > button {
+  min-inline-size: 0;
+  min-block-size: 1.42rem;
+  margin: 0;
+  padding: .16rem .6rem;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  background: transparent;
+  color: var(--t2-ink-2);
+  font-size: .72rem;
+  font-weight: 700;
+  line-height: 1.15;
+  box-shadow: none;
+  white-space: nowrap;
+}
+
+#sheet .alm-mode-seg > button.is-active {
+  background: var(--t2-surface);
+  color: var(--t2-accent-strong);
+  box-shadow: var(--t2-shadow-soft);
+}
+
+/* ---------- 2. Editorial Summary & 12-Month Rhythm Skyline ---------- */
+.alm-summary-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: .5rem;
+  margin-block-end: .68rem;
+}
+
+.alm-summary-row.is-year-mode {
+  margin-block-end: .12rem;
+}
+
+.alm-sum-main {
+  min-inline-size: 0;
+}
+
+.alm-sum-caption {
+  color: var(--t2-muted);
+  font-size: .7rem;
+  font-weight: 600;
+  line-height: 1.25;
+  margin-block-end: .14rem;
+}
+
+.alm-sum-num-wrap {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: .18rem .44rem;
+}
+
+.alm-sum-num {
+  color: var(--t2-ink);
+  font-size: 1.38rem;
+  font-weight: 820;
+  letter-spacing: -.02em;
+  line-height: 1.08;
+}
+
+.alm-sum-num small {
+  color: var(--t2-accent);
+  font-size: .84rem;
+  font-weight: 760;
+  margin-inline-end: .06rem;
+}
+
+.alm-sum-avg {
+  color: var(--t2-ink-2);
+  font-size: .7rem;
+  font-weight: 620;
+  white-space: nowrap;
+}
+
+.alm-dir-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: .24rem;
+  flex: none;
+}
+
+#sheet .alm-dir-pill {
+  min-inline-size: 0;
+  min-block-size: 1.5rem;
+  margin: 0;
+  padding: .2rem .56rem;
+  border: 1px solid var(--t2-line);
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-glass);
+  color: var(--t2-muted);
+  font-size: .69rem;
+  font-weight: 700;
+  line-height: 1.15;
+  box-shadow: none;
+  white-space: nowrap;
+}
+
+#sheet .alm-dir-pill.is-active {
+  border-color: var(--t2-accent-border);
+  background: var(--t2-accent-soft);
+  color: var(--t2-accent-strong);
+}
+
+/* 12-Month Rhythm Skyline with Uniform Ghost Slots */
+.skyline-wrap {
+  position: relative;
+  padding-block-start: .28rem;
+}
+
+.skyline-avg-line {
+  position: absolute;
+  inset-inline: 0 1.35rem;
+  border-block-start: 1px dashed var(--t2-accent-border);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.skyline-avg-tag {
+  position: absolute;
+  inset-inline-end: 0;
+  color: var(--t2-accent);
+  font-size: .6rem;
+  font-weight: 740;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.skyline-bars {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: .28rem;
+}
+
+.skyline-wrap.has-avg .skyline-bars {
+  padding-inline-end: 1.25rem;
+}
+
+#sheet .sky-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .26rem;
+  min-inline-size: 0;
+  min-block-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.sky-slot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  inline-size: .68rem;
+  block-size: 2.2rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-track);
+  overflow: visible;
+}
+
+.sky-slot.is-future {
+  background: transparent;
+  border: 1px dashed var(--t2-line-strong);
+}
+
+.sky-fill {
+  display: block;
+  inline-size: 100%;
+  border-radius: var(--t2-r-pill);
+}
+
+.sky-fill.mint {
+  background: var(--t2-mint-cta);
+}
+
+.sky-fill.peach {
+  background: var(--t2-heatmap-peach);
+}
+
+.sky-fill.sky {
+  background: var(--t2-sky-ink);
+  opacity: .72;
+}
+
+.sky-fill.selected {
+  background: var(--t2-cta);
+  box-shadow: var(--t2-cta-shadow-sm);
+}
+
+.sky-col.is-sel .sky-slot::before {
+  content: "";
+  position: absolute;
+  inset-block-start: -.36rem;
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  inline-size: .26rem;
+  block-size: .26rem;
+  border-radius: 50%;
+  background: var(--t2-accent);
+}
+
+.sky-num {
+  color: var(--t2-faint);
+  font-size: .62rem;
+  font-weight: 650;
+  line-height: 1;
+}
+
+.sky-col.has-data .sky-num {
+  color: var(--t2-ink-2);
+  font-weight: 700;
+}
+
+.sky-col.is-sel .sky-num {
+  color: var(--t2-accent-strong);
+  font-weight: 820;
+}
+
+/* ---------- 3. Open Porcelain 4x3 Month Matrix ---------- */
+.alm-matrix-wrap {
+  padding: .72rem 1rem .48rem;
+  background: var(--t2-surface);
+}
+
+.month-grid-cells {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: .4rem;
+}
+
+#sheet .month-grid-cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-between;
+  min-inline-size: 0;
+  block-size: 3.78rem;
+  min-block-size: 3.78rem;
+  margin: 0;
+  padding: .46rem .54rem .42rem;
+  border: 0;
+  border-radius: var(--t2-r-md);
+  background: transparent;
+  color: var(--t2-ink);
+  box-shadow: none;
+  text-align: start;
+}
+
+#sheet .month-grid-cell.row-sep::after {
+  content: "";
+  position: absolute;
+  inset-inline: .58rem;
+  inset-block-end: -.22rem;
+  block-size: 1px;
+  background: var(--t2-line);
+  pointer-events: none;
+}
+
+/* Empty past month: pure open whitespace, zero card stacking */
+#sheet .month-grid-cell.is-open {
+  align-items: center;
+  justify-content: center;
+  gap: .3rem;
+  text-align: center;
+}
+
+#sheet .month-grid-cell.is-open b {
+  color: var(--t2-muted);
+  font-size: .84rem;
+  font-weight: 620;
+  line-height: 1;
+}
+
+.quiet-dash {
+  display: block;
+  inline-size: .62rem;
+  block-size: .12rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-track);
+}
+
+/* Future unrecorded month */
+#sheet .month-grid-cell.is-future {
+  align-items: center;
+  justify-content: center;
+  gap: .18rem;
+  text-align: center;
+}
+
+#sheet .month-grid-cell.is-future b {
+  color: var(--t2-faint);
+  font-size: .84rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+#sheet .month-grid-cell.is-future small {
+  color: var(--t2-faint);
+  font-size: .62rem;
+  font-weight: 560;
+  line-height: 1;
+}
+
+/* Unrecorded current month when viewing another month */
+#sheet .month-grid-cell.is-current-open {
+  background: var(--t2-accent-soft);
+  box-shadow: inset 0 0 0 1px var(--t2-accent-border);
+}
+
+/* Recorded month: warm porcelain micro-cushion */
+#sheet .month-grid-cell.is-recorded {
+  background: var(--t2-well-soft);
+  box-shadow: inset 0 0 0 1px var(--t2-line);
+}
+
+#sheet .month-grid-cell.is-recorded.is-current {
+  box-shadow: inset 0 0 0 1.5px var(--t2-accent-border);
+}
+
+/* Future scheduled plan month */
+#sheet .month-grid-cell.is-future-plan {
+  background: var(--t2-sky-soft);
+  box-shadow: inset 0 0 0 1px var(--t2-sky-edge);
+}
+
+#sheet .month-grid-cell.is-future-plan .mc-top b,
+#sheet .month-grid-cell.is-future-plan .mc-mid {
+  color: var(--t2-sky-ink);
+}
+
+.mc-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .2rem;
+  inline-size: 100%;
+}
+
+.mc-top b {
+  color: var(--t2-ink);
+  font-size: .84rem;
+  font-weight: 760;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.mc-dot {
+  flex: none;
+  inline-size: .35rem;
+  block-size: .35rem;
+  border-radius: 50%;
+}
+
+.mc-dot.mint { background: var(--t2-heatmap-mint); }
+.mc-dot.peach { background: var(--t2-accent); }
+.mc-dot.sky { background: var(--t2-sky-ink); }
+
+.mc-cur-tag {
+  padding: .08rem .32rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-peach-bg);
+  color: var(--t2-accent-strong);
+  font-size: .56rem;
+  font-weight: 740;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.mc-pill {
+  padding: .09rem .34rem;
+  border-radius: var(--t2-r-pill);
+  background: rgba(255, 255, 255, .25);
+  color: #ffffff;
+  font-size: .58rem;
+  font-weight: 760;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.mc-sub-inline {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .15rem;
+  min-inline-size: 0;
+}
+
+.mc-mid {
+  color: var(--t2-ink-2);
+  font-size: .74rem;
+  font-weight: 760;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.month-grid-cell.is-frugal .mc-mid {
+  color: var(--t2-mint-ink);
+}
+
+.mc-cnt {
+  flex: none;
+  color: var(--t2-muted);
+  font-size: .59rem;
+  font-weight: 580;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.mc-bar-track {
+  display: block;
+  inline-size: 100%;
+  block-size: .16rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-line);
+  overflow: hidden;
+}
+
+.mc-bar-fill {
+  display: block;
+  block-size: 100%;
+  border-radius: var(--t2-r-pill);
+  background: #ffffff;
+}
+
+.mc-bar-fill.mint { background: var(--t2-mint-cta); }
+.mc-bar-fill.peach { background: var(--t2-cta); }
+.mc-bar-fill.sky { background: var(--t2-sky-ink); }
+
+/* Selected Month: Signature Coral Jelly Cushion */
+#sheet .month-grid-cell.is-selected {
+  background: var(--t2-cta);
+  color: #ffffff;
+  box-shadow: var(--t2-cta-shadow-sm);
+}
+
+#sheet .month-grid-cell.is-selected::after {
+  display: none;
+}
+
+#sheet .month-grid-cell.is-selected .mc-top b,
+#sheet .month-grid-cell.is-selected .mc-mid {
+  color: #ffffff;
+}
+
+#sheet .month-grid-cell.is-selected .mc-cnt {
+  color: rgba(255, 255, 255, .88);
+}
+
+#sheet .month-grid-cell.is-selected .mc-bar-track {
+  background: rgba(255, 255, 255, .28);
+}
+
+#sheet .month-grid-cell.is-selected .mc-bar-fill {
+  background: #ffffff;
+}
+
+#sheet .month-grid-cell:active:not(:disabled):not(.is-selected) {
+  background: var(--t2-accent-soft);
+  filter: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #sheet .month-grid-cell:active:not(:disabled),
+  #sheet .yr-row:active:not(:disabled) {
+    transform: scale(.97);
+  }
+}
+
+/* ---------- 4. Year Chronicle View ("按年画卷") ---------- */
+.alm-body-zone {
+  background: var(--t2-surface);
+}
+
+.year-chronicle-list {
+  display: flex;
+  flex-direction: column;
+  gap: .48rem;
+  padding: .75rem 1.08rem .45rem;
+}
+
+#sheet .yr-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .7rem;
+  inline-size: 100%;
+  min-block-size: 3.6rem;
+  margin: 0;
+  padding: .68rem .88rem;
+  border: 0;
+  border-radius: var(--t2-r-lg);
+  background: var(--t2-well-soft);
+  color: var(--t2-ink);
+  box-shadow: inset 0 0 0 1px var(--t2-line);
+  text-align: start;
+}
+
+#sheet .yr-row.is-selected {
+  background: var(--t2-cta);
+  color: #ffffff;
+  box-shadow: var(--t2-cta-shadow-sm);
+}
+
+.yr-left {
+  display: flex;
+  flex-direction: column;
+  gap: .22rem;
+  min-inline-size: 6.2rem;
+}
+
+.yr-title {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  font-size: .96rem;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.yr-sub {
+  color: var(--t2-muted);
+  font-size: .68rem;
+  font-weight: 580;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+#sheet .yr-row.is-selected .yr-sub {
+  color: rgba(255, 255, 255, .88);
+}
+
+.yr-spark {
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: .15rem;
+  align-items: end;
+  block-size: 1.35rem;
+  max-inline-size: 7.2rem;
+}
+
+.yr-spark > i {
+  display: block;
+  inline-size: 100%;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-peach-edge);
+}
+
+.yr-spark > i.is-idle {
+  background: var(--t2-track);
+}
+
+#sheet .yr-row.is-selected .yr-spark > i {
+  background: rgba(255, 255, 255, .82);
+}
+
+#sheet .yr-row.is-selected .yr-spark > i.is-idle {
+  background: rgba(255, 255, 255, .3);
+}
+
+.yr-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: .18rem;
+  text-align: end;
+}
+
+.yr-amt {
+  font-size: .9rem;
+  font-weight: 800;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.yr-inc {
+  color: var(--t2-mint-ink);
+  font-size: .66rem;
+  font-weight: 640;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.yr-inc.is-muted {
+  color: var(--t2-faint);
+}
+
+#sheet .yr-row.is-selected .yr-inc {
+  color: rgba(255, 255, 255, .9);
+}
+
+.yr-earlier-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  margin-block-start: .15rem;
+  padding-block-start: .55rem;
+  border-block-start: 1px dashed var(--t2-line-strong);
+}
+
+.yr-earlier-label {
+  color: var(--t2-muted);
+  font-size: .69rem;
+  font-weight: 620;
+  white-space: nowrap;
+}
+
+.yr-pills {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: .32rem;
+}
+
+#sheet .yr-mini-pill {
+  min-inline-size: 0;
+  min-block-size: 1.56rem;
+  margin: 0;
+  padding: .2rem .62rem;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-well);
+  color: var(--t2-ink-2);
+  font-size: .71rem;
+  font-weight: 680;
+  line-height: 1.15;
+  box-shadow: none;
+}
+
+#sheet .yr-mini-pill.is-more {
+  background: var(--t2-accent-soft);
+  color: var(--t2-accent-strong);
+}
+
+.yr-decade-bar {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  margin-block-end: .25rem;
+}
+
+.yr-decade-title {
+  flex: 1 1 auto;
+  color: var(--t2-ink);
+  font-size: .9rem;
+  font-weight: 760;
+}
+
+.yr-decade-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: .42rem;
+}
+
+#sheet .yr-grid-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .14rem;
+  min-block-size: 2.95rem;
+  margin: 0;
+  padding: .3rem .25rem;
+  border: 0;
+  border-radius: var(--t2-r-md);
+  background: var(--t2-well-soft);
+  color: var(--t2-ink);
+  box-shadow: inset 0 0 0 1px var(--t2-line);
+}
+
+#sheet .yr-grid-pill b {
+  font-size: .84rem;
+  font-weight: 740;
+}
+
+#sheet .yr-grid-pill small {
+  color: var(--t2-accent);
+  font-size: .58rem;
+  font-weight: 720;
+}
+
+#sheet .yr-grid-pill.is-selected {
+  background: var(--t2-cta);
+  color: #ffffff;
+  box-shadow: var(--t2-cta-shadow-sm);
+}
+
+#sheet .yr-grid-pill.is-selected small {
+  color: rgba(255, 255, 255, .9);
+}
+
+/* ---------- 5. Compact Footer Strip (Zero Giant Buttons) ---------- */
+.alm-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .45rem;
+  margin-inline: 1.08rem;
+  padding-block-start: .62rem;
+  border-block-start: 1px solid var(--t2-line);
+}
+
+.alm-foot-left {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  min-inline-size: 0;
+}
+
+#sheet .micro-chip {
+  min-inline-size: 0;
+  block-size: 1.64rem;
+  min-block-size: 1.64rem;
+  margin: 0;
+  padding: 0 .64rem;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-well);
+  color: var(--t2-ink-2);
+  font-size: .7rem;
+  font-weight: 680;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: .22rem;
+  white-space: nowrap;
+  box-shadow: none;
+}
+
+#sheet .micro-chip.is-accent {
+  background: var(--t2-accent-soft);
+  color: var(--t2-accent-strong);
+  font-weight: 720;
+}
+
+.micro-chip.is-current {
+  background: var(--t2-well-soft);
+  color: var(--t2-muted);
+}
+
+.micro-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  margin-inline-start: .18rem;
+  color: var(--t2-muted);
+  font-size: .68rem;
+  white-space: nowrap;
+}
+
+.micro-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: .24rem;
+}
+
+.micro-legend i {
+  display: inline-block;
+  inline-size: .35rem;
+  block-size: .35rem;
+  border-radius: 50%;
+}
+
+.micro-legend i.is-mint { background: var(--t2-heatmap-mint); }
+.micro-legend i.is-peach { background: var(--t2-accent); }
+.micro-legend i.is-sky { background: var(--t2-sky-ink); }
+
+#sheet .annual-pill-link {
+  flex: none;
+  min-inline-size: 0;
+  block-size: 1.68rem;
+  min-block-size: 1.68rem;
+  margin: 0;
+  padding: 0 .68rem;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-accent-soft);
+  color: var(--t2-accent-strong);
+  font-size: .71rem;
+  font-weight: 720;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  box-shadow: none;
+}
+
+#sheet .annual-pill-link:active:not(:disabled) {
+  background: var(--t2-accent-soft-2);
+  filter: none;
+}
+
+.alm-foot-hint {
+  color: var(--t2-muted);
+  font-size: .68rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Narrow viewport (320px) & Large-text accessibility */
+@media (max-width: 22.5rem) {
+  .almanac-canopy {
+    padding-inline: .85rem;
+  }
+  #sheet:has(> #sheet-content > .month-grid-picker) .sheet-heading > .sheet-close {
+    inset-inline-end: .85rem;
+  }
+  .alm-matrix-wrap {
+    padding-inline: .82rem;
+  }
+  .month-grid-cells {
+    gap: .32rem;
+  }
+  #sheet .month-grid-cell {
+    padding-inline: .38rem;
+  }
+  .mc-top {
+    gap: .12rem;
+  }
+  .mc-top b {
+    font-size: .75rem;
+  }
+  .mc-pill,
+  .mc-cur-tag {
+    padding: .06rem .22rem;
+    font-size: .5rem;
+  }
+  .alm-scene-chip,
+  .mc-cnt,
+  .micro-legend,
+  .yr-spark {
+    display: none;
+  }
+  .alm-footer,
+  .year-chronicle-list {
+    padding-inline: .85rem;
+  }
+  .alm-footer {
+    margin-inline: .85rem;
+    padding-inline: 0;
+  }
+}
+
+.large-text .month-grid-cells {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}

@@ -1,0 +1,34 @@
+/* Cross-theme catalog & preview stage styles for Theme 3 ("浅海琉璃").
+   Loaded globally in index.html so Theme 3's Lookbook, Preview Aura, and Widget Skin render cleanly from any active theme. */
+
+.t2-w-skin-dot.is-seaglass {
+  background: linear-gradient(135deg, #5ce0dc 0%, #168ca3 100%);
+}
+
+#t2-widget-wallpaper[data-preview-skin="nordic_titanium"] {
+  background:
+    linear-gradient(180deg, rgba(226, 248, 252, .38) 0%, rgba(238, 248, 250, .86) 100%),
+    #d2f3f8 url("assets/ocean-caustics.webp") center top / cover no-repeat;
+}
+
+#t2-widget-wallpaper[data-preview-skin="nordic_titanium"] :is(.t2-w-4x2, .t2-w-2x2) {
+  background: rgba(255, 255, 255, .94);
+  border: 1.5px solid #ffffff;
+  box-shadow: 0 6px 18px -8px rgba(14, 116, 144, .18);
+}
+
+#t2-widget-wallpaper[data-preview-skin="nordic_titanium"] .t2-w-plus-orb {
+  background: linear-gradient(135deg, #5ce0dc 0%, #168ca3 100%);
+}
+
+#theme-preview[data-preview-theme="theme-3"] {
+  background:
+    radial-gradient(ellipse 92% 22rem at 94% 0%, #e0ebff, transparent 54%),
+    radial-gradient(ellipse 88% 20rem at 6% 0%, #c8f1f7, transparent 52%),
+    linear-gradient(165deg, #e5f7fa 0%, #f1fafc 52%, #eaf6f9 100%);
+}
+
+#theme-preview[data-preview-theme="theme-3"] .t2-stage-aura {
+  background: #cff1f7 url("assets/ocean-caustics.webp") center top / cover no-repeat;
+  opacity: .72;
+}

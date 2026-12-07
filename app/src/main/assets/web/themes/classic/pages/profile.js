@@ -304,7 +304,7 @@ const ClassicProfilePages = {
     <div class="vip-content">
      <header class="vip-header">
       <button type="button" class="vip-back" aria-label="返回"><svg class="budget-icon" aria-hidden="true"><use href="${assets}budget-icons.svg#chevron-right"/></svg></button>
-      <h1 id="vip-benefits-title" tabindex="-1">VIP 专属特权</h1>
+      <h1 id="vip-benefits-title" tabindex="-1">VIP 权益中心</h1>
      </header>
      <div class="vip-loading" role="status"></div>
      <div class="vip-error" hidden><p role="alert"></p><button type="button" class="vip-retry">重试</button></div>
@@ -317,23 +317,25 @@ const ClassicProfilePages = {
       </article>
       <div class="vip-trial-banner" id="vip-trial-banner" hidden>
        <span id="vip-trial-banner-text"></span>
-       <button type="button" id="vip-trial-renew">续期</button>
+       <button type="button" id="vip-trial-renew">转正</button>
       </div>
+      <div class="vip-usage-meters" id="vip-usage-meters" hidden aria-label="当前会员配额用量"></div>
       <section class="vip-section" aria-labelledby="vip-perks-title">
-       <h2 id="vip-perks-title">VIP 权益</h2>
+       <h2 id="vip-perks-title">已解锁 8 大专属特权 · 点按直达</h2>
        <ul class="vip-perks-grid">
-        <li><article class="vip-panel vip-perk"><svg aria-hidden="true"><use href="${assets}vip-perks.svg#recognition"/></svg><h3>自动识别</h3><p>微信、支付宝<span>基础功能</span></p></article></li>
-        <li><button type="button" id="vip-perk-books" class="vip-panel vip-perk is-interactive"><svg aria-hidden="true"><use href="${assets}vip-perks.svg#books"/></svg><h3>多账本管理</h3><p>独立隔离记账<span class="vip-perk-tag">VIP 专享 · 管理</span></p></button></li>
-        <li><article class="vip-panel vip-perk"><svg aria-hidden="true"><use href="${assets}vip-perks.svg#ad-free"/></svg><h3>无广告打扰</h3><p>当前无广告<span>基础体验</span></p></article></li>
-        <li><article class="vip-panel vip-perk"><svg aria-hidden="true"><use href="${assets}vip-perks.svg#sync"/></svg><h3>云端同步</h3><p>同步账单与截图<span>基础功能</span></p></article></li>
-        <li><article class="vip-panel vip-perk"><svg aria-hidden="true"><use href="${assets}vip-perks.svg#export"/></svg><h3>数据导出</h3><p>导出 CSV 账单<span>基础功能</span></p></article></li>
-        <li><article class="vip-panel vip-perk"><svg aria-hidden="true"><use href="${assets}vip-perks.svg#analysis"/></svg><h3>资产分析</h3><p>资产与收支趋势<span>基础功能</span></p></article></li>
-        <li><button type="button" id="vip-perk-skins" class="vip-panel vip-perk is-interactive"><svg aria-hidden="true"><use href="${assets}vip-perks.svg#skins"/></svg><h3>专属皮肤</h3><p>主题二个性图标<span class="vip-perk-tag">VIP 专享 · 预览</span></p></button></li>
-        <li><button type="button" id="vip-perk-support" class="vip-panel vip-perk is-interactive"><svg aria-hidden="true"><use href="${assets}vip-perks.svg#support"/></svg><h3>专属客服</h3><p>一对一支持<span class="vip-perk-tag">VIP 专享 · 优先响应</span></p></button></li>
+        <li><button type="button" id="vip-perk-books" class="vip-panel vip-perk is-interactive"><svg aria-hidden="true"><use href="${assets}vip-perks.svg#books"/></svg><h3>独立多账本</h3><p><span>20 个专项本</span><span class="vip-perk-tag">去管理 ›</span></p></button></li>
+        <li><button type="button" id="vip-perk-cross-book" class="vip-panel vip-perk is-interactive"><svg aria-hidden="true"><use href="${assets}vip-perks.svg#analysis"/></svg><h3>跨账本总览</h3><p><span>全本穿透汇总</span><span class="vip-perk-tag">立即看 ›</span></p></button></li>
+        <li><button type="button" id="vip-perk-shared" class="vip-panel vip-perk is-interactive"><svg aria-hidden="true"><use href="${assets}vip-perks.svg#books"/></svg><h3>多人共享本</h3><p><span>5 人免费共记</span><span class="vip-perk-tag">去开启 ›</span></p></button></li>
+        <li><button type="button" id="vip-perk-media" class="vip-panel vip-perk is-interactive"><svg aria-hidden="true"><use href="${assets}vip-perks.svg#sync"/></svg><h3>云端原图库</h3><p><span>5,000 张云存</span><span class="vip-perk-tag">看同步 ›</span></p></button></li>
+        <li><button type="button" id="vip-perk-reimburse" class="vip-panel vip-perk is-interactive"><svg aria-hidden="true"><use href="${assets}vip-perks.svg#export"/></svg><h3>报销交差包</h3><p><span>配对打包 ZIP</span><span class="vip-perk-tag">去打包 ›</span></p></button></li>
+        <li><button type="button" id="vip-perk-posters" class="vip-panel vip-perk is-interactive"><svg aria-hidden="true"><use href="${assets}vip-perks.svg#recognition"/></svg><h3>限定画报卡</h3><p><span>月刊与杂志版</span><span class="vip-perk-tag">去制卡 ›</span></p></button></li>
+        <li><button type="button" id="vip-perk-skins" class="vip-panel vip-perk is-interactive"><svg aria-hidden="true"><use href="${assets}vip-perks.svg#skins"/></svg><h3>微件换新装</h3><p><span>薄荷/香芋/流金</span><span class="vip-perk-tag">去换肤 ›</span></p></button></li>
+        <li><button type="button" id="vip-perk-support" class="vip-panel vip-perk is-interactive"><svg aria-hidden="true"><use href="${assets}vip-perks.svg#support"/></svg><h3>优先工单道</h3><p><span>专属置顶响应</span><span class="vip-perk-tag">一对一 ›</span></p></button></li>
        </ul>
       </section>
+      <p class="vip-free-promise" id="vip-free-promise">离线记账、无障碍识别、奶油蜜桃主界面与本地完整备份对全员永久免费。</p>
       <footer class="vip-page-footer vip-benefits-actions">
-       <button class="vip-gold-button" id="vip-show-plans" type="button">查看套餐<svg class="budget-icon" aria-hidden="true"><use href="${assets}budget-icons.svg#chevron-right"/></svg></button>
+       <button class="vip-gold-button" id="vip-show-plans" type="button">查看套餐与完整对比矩阵<svg class="budget-icon" aria-hidden="true"><use href="${assets}budget-icons.svg#chevron-right"/></svg></button>
        <button class="vip-redeem-link" id="vip-benefits-redeem" type="button" hidden>使用兑换码续期 / 升级</button>
        <button class="vip-channel-guide-btn" id="vip-benefits-channel-guide" type="button" hidden>如何获取兑换码？</button>
       </footer>
@@ -350,22 +352,16 @@ const ClassicProfilePages = {
      <div class="vip-loading" role="status"></div>
      <div class="vip-error" hidden><p role="alert"></p><button type="button" class="vip-retry">重试</button></div>
      <div class="vip-body" hidden>
-      <div class="vip-account-strip"><strong id="vip-plans-username"></strong><span id="vip-plans-status"></span><span class="vip-strip-caption">会员套餐</span></div>
+      <div class="vip-account-strip"><strong id="vip-plans-username"></strong><span id="vip-plans-status"></span><span class="vip-strip-caption">会员权益矩阵</span></div>
+      <div class="vip-plans-quota-pill" id="vip-plans-quota-pill" hidden></div>
       ${LedgerThemes.picker("vip-plan")}
       <section class="vip-section" aria-labelledby="vip-preview-title">
-       <h2 id="vip-preview-title">特权速览</h2>
-       <div class="vip-panel vip-preview">
-        <h3>功能与权益</h3>
-        <ul class="vip-preview-grid">
-         <li><span class="vip-preview-mark" aria-hidden="true">✓</span>自动识别</li>
-         <li><span class="vip-preview-mark" aria-hidden="true">✓</span>多账本管理</li>
-         <li><span class="vip-preview-mark" aria-hidden="true">✓</span>专属皮肤</li>
-         <li><span class="vip-preview-mark" aria-hidden="true">✓</span>专属客服</li>
-        </ul>
-       </div>
+       <h2 id="vip-preview-title">免费版 vs VIP 8 大权益对比</h2>
+       <div class="vip-panel vip-matrix-card" id="vip-matrix-host"></div>
+       <p class="vip-free-promise">承诺：离线记账、无障碍 OCR、奶油蜜桃主题、本地备份永久免费；会员到期后历史账本与云端原图 100% 保留可读。</p>
       </section>
       <footer class="vip-page-footer vip-purchase">
-       <button class="vip-trial-button" id="vip-trial-claim" type="button" hidden>免费试用 7 天 VIP</button>
+       <button class="vip-trial-button" id="vip-trial-claim" type="button" hidden>0 元免费试用 7 天 VIP</button>
        <button class="vip-gold-button" id="vip-redeem-open" type="button" aria-describedby="vip-purchase-notice">使用兑换码开通</button>
        <button class="vip-channel-guide-btn" id="vip-channel-guide-btn" type="button" hidden>如何获取兑换码？</button>
        <p id="vip-purchase-notice">选中套餐参考价 <span id="vip-purchase-price"></span> · 持兑换码可立即激活</p>

@@ -18,6 +18,23 @@ class CaptureHealth(private val context:Context) {
     private val prefs=context.getSharedPreferences("capture_health",Context.MODE_PRIVATE)
     private var lastNoticeAt=-30_000L
     private var lastNotice=""
+    @Volatile private var lastEventHeartbeatAt = 0L
+    @Volatile private var lastEventPersistElapsed = -60_000L
+
+    fun recordConnected() {
+        val now = System.currentTimeMillis()
+        prefs.edit().putLong("lastConnectedAt", now).apply()
+    }
+
+    fun recordEventHeartbeat() {
+        val now = System.currentTimeMillis()
+        lastEventHeartbeatAt = now
+        val elapsed = SystemClock.elapsedRealtime()
+        if (elapsed - lastEventPersistElapsed >= 30_000L) {
+            lastEventPersistElapsed = elapsed
+            prefs.edit().putLong("lastEventHeartbeatAt", now).apply()
+        }
+    }
     /** Persist only a verified, live posted bill, never model fields or a stale task message. */
     fun successful(recordId:Long,origin:String):Boolean {
         val record=context.ledger.store.get(recordId)?:return false
@@ -60,6 +77,9 @@ class CaptureHealth(private val context:Context) {
         return JSONObject().put("enabled",state.enabled).put("ready",state.blocker==CaptureBlocker.NONE)
             .put("blocker",state.blocker.name).put("message",message(state.blocker))
             .put("permitted",state.permitted).put("connected",state.connected).put("runtimeRunning",state.runtimeRunning)
+            .put("serviceDisconnectedWhilePermitted", state.enabled && state.permitted && !state.connected)
+            .put("lastConnectedAt", prefs.getLong("lastConnectedAt", 0))
+            .put("lastEventHeartbeatAt", maxOf(lastEventHeartbeatAt, prefs.getLong("lastEventHeartbeatAt", 0)))
             .put("deviceGuide",DevicePermissionGuidance.payload())
             .put("lastBlockedAt",prefs.getLong("lastBlockedAt",0)).put("lastBlockedReason",prefs.getString("lastBlockedReason",""))
             .put("lastSuccessfulAt",prefs.getLong("lastSuccessfulAt",0)).put("lastSuccessfulRecordId",prefs.getLong("lastSuccessfulRecordId",0))

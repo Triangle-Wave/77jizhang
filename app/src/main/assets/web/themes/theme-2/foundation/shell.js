@@ -22,6 +22,36 @@ ${pages["asset-review-editor"](assets)}
    <div class="tab-plane" aria-hidden="true"><div class="tab-window profile-window">
 ${pages["settings"](assets)}
    </div></div>
+${pages["recognition-settings"](assets)}
+${pages["backup-center"](assets)}
+${pages["social-ledger"](assets)}
+${pages["gear-studio"](assets)}
+${pages["cooling-pool"](assets)}
+${pages["installments"](assets)}
+${pages["credit-cycles"](assets)}
+${pages["cashflow-calendar"](assets)}
+${pages["shared-aa"](assets)}
+${pages["ledger-books"](assets)}
+${pages["reimbursements"](assets)}
+${pages["budget-center"](assets)}
+${pages["annual-bill"](assets)}
+${pages["payment-plans"](assets)}
+${pages["wish-savings"](assets)}
+${pages["milestones"](assets)}
+${pages["invite-hub"](assets)}
+${pages["memory-gallery"](assets)}
+${pages["global-search"](assets)}
+${pages["bill-search"](assets)}
+${pages["smart-entry"](assets)}
+${pages["active-hub"](assets)}
+${pages["pending-hub"](assets)}
+${pages["about-app"](assets)}
+${pages["about-updates"](assets)}
+${pages["about-licenses-page"](assets)}
+${pages["privacy-lock"](assets)}
+${pages["data-privacy"](assets)}
+${pages["help-feedback"](assets)}
+${pages["support-ticket-detail"](assets)}
 ${pages["account-profile"](assets)}
 ${pages["manual"](assets)}
    <div class="tab-plane" aria-hidden="true"><div class="tab-window stats-window">

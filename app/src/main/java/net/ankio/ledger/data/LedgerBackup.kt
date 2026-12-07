@@ -10,7 +10,8 @@ import java.util.UUID
 
 data class ValidatedBackup(val records: List<LedgerRecord>, val channels: Map<ChannelSettings.Channel, Boolean>,
     val accounts: List<LedgerAccount> = emptyList(), val categories: List<CustomCategory> = emptyList(),
-    val histories:Map<String,List<RestoredCaptureHistory>> = emptyMap())
+    val histories:Map<String,List<RestoredCaptureHistory>> = emptyMap(),
+    val subcategories: List<CustomSubcategoryRow> = emptyList())
 
 object LedgerBackup {
     const val MAX_BYTES = 16 * 1024 * 1024
@@ -52,7 +53,7 @@ object LedgerBackup {
     }
     fun encode(store: LedgerStore, channels: ChannelSettings): String = synchronized(store) {
         val records=store.all()
-        val root=JSONObject(encode(records, channels, store.accounts(), store.customCategories()))
+        val root=JSONObject(encode(records, channels, store.accounts(), store.customCategories(), store.customSubcategoryRows()))
         val histories=JSONObject()
         val grouped=store.captureHistories()
         var imageBytes=0L
@@ -79,7 +80,13 @@ object LedgerBackup {
         val db=store.writableDatabase
         db.beginTransaction()
         try {
-            val count=store.merge(backup.records,backup.accounts,backup.categories,createAccountBaselines=false)
+            val count=store.merge(
+                backup.records,
+                backup.accounts,
+                backup.categories,
+                createAccountBaselines=false,
+                subcategories=backup.subcategories,
+            )
             for((uid,id) in store.activeRecordIdsByUid())if(uid !in old)restoreMedia(requireNotNull(store.get(id)))
             restorePlans()
             store.ensureAccountBaselines()
@@ -98,7 +105,8 @@ object LedgerBackup {
         .put("refundAmountCents",e.refundAmountCents?:JSONObject.NULL).put("image",JSONObject.NULL)
 
     fun encode(records: List<LedgerRecord>, channels: ChannelSettings,
-               accounts: List<LedgerAccount> = emptyList(), categories: List<CustomCategory> = emptyList()): String {
+               accounts: List<LedgerAccount> = emptyList(), categories: List<CustomCategory> = emptyList(),
+               subcategories: List<CustomSubcategoryRow> = emptyList()): String {
         val settings = JSONObject()
         ChannelSettings.Channel.entries.forEach { settings.put(it.key, channels.enabled(it)) }
         val array = JSONArray()
@@ -108,6 +116,7 @@ object LedgerBackup {
             put("amount", r.bill.amountCents ?: JSONObject.NULL)
             put("direction", r.bill.direction?.name ?: JSONObject.NULL)
             put("merchant", r.bill.merchant); put("category", r.bill.category)
+            if (r.subCategory.isNotBlank()) put("subCategory", SubcategoryCatalog.sanitizeOptional(r.subCategory))
             put("occurredAt", r.bill.occurredAt); put("transactionId", r.bill.transactionId ?: JSONObject.NULL)
             put("reliable", r.bill.reliable); put("timeExplicit", r.bill.timeExplicit)
             put("state", r.state.name); put("reason", r.reason)
@@ -117,8 +126,15 @@ object LedgerBackup {
             if (r.excludeFromBudget) put("excludeFromBudget", true)
             if (r.reimbursedAt != null) put("reimbursedAt", r.reimbursedAt)
             if (!r.reimbursedNote.isNullOrBlank()) put("reimbursedNote", r.reimbursedNote)
+            if (r.reimburseSubmittedAt != null) put("reimburseSubmittedAt", r.reimburseSubmittedAt)
+            if (!r.reimburseSubmitNote.isNullOrBlank()) put("reimburseSubmitNote", r.reimburseSubmitNote)
+            if (!r.reimburseSettlementUid.isNullOrBlank()) put("reimburseSettlementUid", r.reimburseSettlementUid)
+            if (!r.reimburseOffsetBatchUid.isNullOrBlank()) put("reimburseOffsetBatchUid", r.reimburseOffsetBatchUid)
+            if (!r.reimburseInvoiceKey.isNullOrBlank()) put("reimburseInvoiceKey", r.reimburseInvoiceKey)
+            if (!r.reimburseInvoiceName.isNullOrBlank()) put("reimburseInvoiceName", r.reimburseInvoiceName)
             if (!r.authorName.isNullOrBlank()) put("authorName", r.authorName)
             if (r.splitMembers.isNotEmpty()) put("splitMembers", JSONArray(r.splitMembers))
+            if (r.aaMeta.isNotBlank()) put("aaMeta", JSONObject(r.aaMeta))
             if (r.sourceType != null) {
                 put("sourceType",r.sourceType); put("sourceRefId",r.sourceRefId); put("idempotencyKey",r.idempotencyKey)
             }
@@ -141,9 +157,26 @@ object LedgerBackup {
             categories.filter { it.direction == direction }.forEach { it.validate(); names.put(it.name) }
             custom.put(if (direction == Direction.EXPENSE) "expense" else "income", names)
         }
-        return JSONObject().put("format", "simple-ledger").put("version", 3)
+        val root = JSONObject().put("format", "simple-ledger").put("version", 3)
             .put("channels", settings).put("records", array).put("accounts", accountArray)
-            .put("customCategories", custom).toString(2)
+            .put("customCategories", custom)
+        if (subcategories.isNotEmpty()) {
+            val subArray = JSONArray()
+            subcategories.forEach { row ->
+                row.validate()
+                subArray.put(
+                    JSONObject()
+                        .put("direction", row.direction.name)
+                        .put("parentCategory", row.parentCategory)
+                        .put("name", row.name)
+                        .put("sortOrder", row.sortOrder)
+                        .put("isHidden", row.isHidden)
+                        .put("updatedAt", row.updatedAt),
+                )
+            }
+            root.put("customSubcategories", subArray)
+        }
+        return root.toString(2)
     }
 
     fun decode(stream: InputStream): ValidatedBackup {
@@ -218,6 +251,26 @@ object LedgerBackup {
             val reimbursedNote = if (obj.has("reimbursedNote") && !obj.isNull("reimbursedNote")) {
                 text("reimbursedNote", 120)
             } else null
+            val reimburseSubmittedAt = if (obj.has("reimburseSubmittedAt") && !obj.isNull("reimburseSubmittedAt")) {
+                integer("reimburseSubmittedAt").also { require(it in 0..4_102_444_800_000L) { "提单时间无效" } }
+            } else null
+            val reimburseSubmitNote = if (obj.has("reimburseSubmitNote") && !obj.isNull("reimburseSubmitNote")) {
+                text("reimburseSubmitNote", 120)
+            } else null
+            val reimburseSettlementUid = if (obj.has("reimburseSettlementUid") && !obj.isNull("reimburseSettlementUid")) {
+                text("reimburseSettlementUid", 64)
+            } else null
+            val reimburseOffsetBatchUid = if (obj.has("reimburseOffsetBatchUid") && !obj.isNull("reimburseOffsetBatchUid")) {
+                text("reimburseOffsetBatchUid", 64)
+            } else null
+            val reimburseInvoiceKey = if (obj.has("reimburseInvoiceKey") && !obj.isNull("reimburseInvoiceKey")) {
+                text("reimburseInvoiceKey", 80).also {
+                    require(ReimbursementInvoices.keyPattern.matches(it)) { "电子发票标识无效" }
+                }
+            } else null
+            val reimburseInvoiceName = if (obj.has("reimburseInvoiceName") && !obj.isNull("reimburseInvoiceName")) {
+                text("reimburseInvoiceName", 60)
+            } else null
             val authorName = if (obj.has("authorName") && !obj.isNull("authorName")) {
                 text("authorName", 40)
             } else null
@@ -231,6 +284,13 @@ object LedgerBackup {
                     }
                 }.distinct()
             } else emptyList()
+            val aaMeta = if (obj.has("aaMeta") && !obj.isNull("aaMeta")) {
+                val aaObj = obj.optJSONObject("aaMeta") ?: error("AA 元数据格式无效")
+                AaModels.encode(AaModels.fromJson(aaObj))
+            } else ""
+            val subCategory = if (obj.has("subCategory") && !obj.isNull("subCategory")) {
+                SubcategoryCatalog.sanitizeOptional(text("subCategory", 40))
+            } else ""
             LedgerRecord(uid = uid,
                 capture = Capture(Source.valueOf(text("source")), text("origin"), text("text", 32_768), positiveTime("receivedAt")),
                 bill = ParsedBill(amount, direction, text("merchant"), text("category"), positiveTime("occurredAt"),
@@ -245,7 +305,15 @@ object LedgerBackup {
                 reimbursedAt=reimbursedAt,
                 reimbursedNote=reimbursedNote,
                 authorName=authorName,
-                splitMembers=splitMembers)
+                splitMembers=splitMembers,
+                reimburseSubmittedAt=reimburseSubmittedAt,
+                reimburseSubmitNote=reimburseSubmitNote,
+                reimburseSettlementUid=reimburseSettlementUid,
+                reimburseOffsetBatchUid=reimburseOffsetBatchUid,
+                reimburseInvoiceKey=reimburseInvoiceKey,
+                reimburseInvoiceName=reimburseInvoiceName,
+                aaMeta=aaMeta,
+                subCategory=subCategory)
         }
         val settings = root.getJSONObject("channels")
         val channels = ChannelSettings.Channel.entries.associateWith { channel ->
@@ -317,6 +385,26 @@ object LedgerBackup {
                 }
             }
         }
-        return ValidatedBackup(records, channels, accounts, categories,histories)
+        val subcategories = root.optJSONArray("customSubcategories")?.let { arr ->
+            require(arr.length() <= 5_000) { "备份二级分类过多" }
+            (0 until arr.length()).map { idx ->
+                val obj = arr.getJSONObject(idx)
+                val dir = Direction.valueOf((obj.get("direction") as? String) ?: error("二级分类方向无效"))
+                val parent = (obj.get("parentCategory") as? String) ?: error("二级分类所属大类无效")
+                val name = (obj.get("name") as? String) ?: error("二级分类名称无效")
+                val sortOrder = ((obj.opt("sortOrder") as? Number)?.toInt() ?: 0).coerceAtLeast(0)
+                val isHidden = obj.optBoolean("isHidden", false)
+                val updatedAt = ((obj.opt("updatedAt") as? Number)?.toLong() ?: 0L).coerceAtLeast(0L)
+                CustomSubcategoryRow(
+                    direction = dir,
+                    parentCategory = parent,
+                    name = name,
+                    sortOrder = sortOrder,
+                    isHidden = isHidden,
+                    updatedAt = updatedAt,
+                ).also { it.validate() }
+            }
+        } ?: emptyList()
+        return ValidatedBackup(records, channels, accounts, categories, histories, subcategories)
     }
 }

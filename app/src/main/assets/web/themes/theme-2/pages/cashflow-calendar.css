@@ -1,0 +1,1918 @@
+/* cashflow-calendar.css: Theme-2 ("奶油蜜桃软糖风") Spiral Desk Almanac & Cashflow Rhythm Hub (#cashflow-calendar).
+   Three unified editorial vessels:
+   1. .cc-almanac   — Spiral Desk Almanac (Peach/Mint/Sky stage + 27px 3-lens switcher + soft-tile heatmap grid)
+   2. .cc-day-voucher — Tear-off Day Voucher (+ 27px backfill capsule, pending-reimburse banner, mint postmark seal)
+   3. .cc-pulse-dock  — Weekday Expense Pulse + Quick Jump Anchors + 44px Frameless Memory Echo Strip
+   Strictly consumes --t2-* tokens from foundation/theme-tokens.css; zero mud/parchment hexes, zero giant buttons,
+   zero stacked mini-cards; Android 11 WebView compatible. */
+
+.native-app #cashflow-calendar {
+  --cc-gutter: clamp(12px, 3.6vw, 16px);
+  margin-inline: auto;
+  padding: 0 var(--cc-gutter) max(22px, env(safe-area-inset-bottom, 0px));
+  overflow-x: hidden;
+  background: var(--t2-canvas);
+  color: var(--t2-ink);
+  font-family: var(--t2-font-sans);
+  font-variant-numeric: tabular-nums;
+  overscroll-behavior-y: contain;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#cashflow-calendar [hidden] {
+  display: none !important;
+}
+
+#cashflow-calendar button {
+  box-sizing: border-box;
+  margin: 0;
+  font-family: inherit;
+  color: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+#cashflow-calendar button:focus-visible {
+  outline: 2px solid var(--t2-accent);
+  outline-offset: 2px;
+}
+
+/* ---------- Sticky Centered Top Chrome (27px Micro-Capsules) ---------- */
+#cashflow-calendar .cc-header {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  min-height: 44px;
+  margin: 0 calc(0px - var(--cc-gutter)) 3px;
+  padding: calc(var(--home-status-inset, 0px) + 3px) var(--cc-gutter) 4px;
+  background:
+    radial-gradient(ellipse 92% 24rem at 100% 0%, var(--t2-canvas-glow-peach), transparent 52%),
+    radial-gradient(ellipse 88% 22rem at 0% 0%, var(--t2-canvas-glow-cream), transparent 50%),
+    var(--t2-canvas-base);
+}
+
+#cashflow-calendar .cc-back-btn {
+  display: inline-grid;
+  place-items: center;
+  justify-self: start;
+  width: 40px;
+  height: 40px;
+  margin-left: -8px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  background: transparent;
+  color: var(--t2-ink);
+}
+
+#cashflow-calendar .cc-back-btn .budget-icon {
+  width: 17px;
+  height: 17px;
+  transform: rotate(180deg);
+}
+
+#cashflow-calendar .cc-back-btn:active {
+  background: var(--t2-well);
+}
+
+#cashflow-calendar-title {
+  margin: 0;
+  color: var(--t2-ink);
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  text-align: center;
+  white-space: nowrap;
+}
+
+#cashflow-calendar-title:focus:not(:focus-visible) {
+  outline: none;
+}
+
+#cashflow-calendar .cc-header-side {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+#cashflow-calendar .cc-today-btn,
+#cashflow-calendar .cc-memory-entry-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 27px;
+  min-height: 27px;
+  max-height: 28px;
+  padding: 0 8.5px;
+  border: 1px solid var(--t2-glass-border);
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-glass);
+  box-shadow: var(--t2-shadow-pill);
+  font-size: 10.8px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+#cashflow-calendar .cc-today-btn {
+  color: var(--t2-ink-2);
+  padding: 0 7.5px;
+}
+
+#cashflow-calendar .cc-memory-entry-pill {
+  color: var(--t2-accent-strong);
+}
+
+#cashflow-calendar .cc-today-btn::before,
+#cashflow-calendar .cc-memory-entry-pill::before {
+  content: "";
+  position: absolute;
+  top: -9px;
+  right: -2px;
+  bottom: -9px;
+  left: -2px;
+  border-radius: var(--t2-r-pill);
+}
+
+#cashflow-calendar .cc-today-btn:active,
+#cashflow-calendar .cc-memory-entry-pill:active {
+  background: var(--t2-accent-soft);
+}
+
+/* ---------- Page Body (3 Unified Editorial Vessels) ---------- */
+#cashflow-calendar .cc-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  max-width: 560px;
+  margin-inline: auto;
+  padding-top: 5px;
+}
+
+/* =========================================================
+   VESSEL 1: SPIRAL DESK ALMANAC (.cc-almanac)
+   ========================================================= */
+#cashflow-calendar .cc-almanac {
+  position: relative;
+  border: 1px solid var(--t2-glass-border);
+  border-radius: var(--t2-r-card);
+  background: var(--t2-surface);
+  box-shadow: var(--t2-shadow-card);
+}
+
+#cashflow-calendar .cc-spiral-rings {
+  position: absolute;
+  top: -6px;
+  left: 0;
+  right: 0;
+  z-index: 3;
+  display: flex;
+  justify-content: space-between;
+  padding: 0 72px;
+  pointer-events: none;
+}
+
+#cashflow-calendar .cc-spiral-ring {
+  width: 12px;
+  height: 15px;
+  border-radius: var(--t2-r-pill);
+  border: 1px solid var(--t2-glass-border);
+  background: linear-gradient(180deg, var(--t2-surface) 0%, var(--t2-grabber) 62%, var(--t2-faint) 100%);
+  box-shadow: 0 3px 5px rgba(88, 52, 38, .16), inset 0 1px 1px var(--t2-surface);
+}
+
+#cashflow-calendar .cc-stage {
+  border-radius: 23px 23px 0 0;
+  padding: 12px clamp(12px, 3.5vw, 15px) 11px;
+  background: var(--t2-surface-peach);
+  overflow: hidden;
+}
+
+#cashflow-calendar .cc-stage.is-mint-stage {
+  background: linear-gradient(128deg, var(--t2-mint-soft) 0%, var(--t2-surface-soft) 58%, var(--t2-accent-soft) 100%);
+}
+
+#cashflow-calendar .cc-stage.is-sky-stage {
+  background: linear-gradient(128deg, var(--t2-sky-soft) 0%, var(--t2-surface-soft) 58%, var(--t2-accent-soft) 100%);
+}
+
+#cashflow-calendar .cc-stage-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  margin-bottom: 8px;
+}
+
+#cashflow-calendar .cc-month-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 2.5px;
+  min-width: 0;
+}
+
+#cashflow-calendar .cc-nav-arrow {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--t2-glass-border);
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-glass);
+  box-shadow: 0 2px 6px rgba(145, 102, 82, .08);
+  color: var(--t2-ink-2);
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+#cashflow-calendar .cc-nav-arrow::before {
+  content: "";
+  position: absolute;
+  top: -10px;
+  right: -3px;
+  bottom: -10px;
+  left: -3px;
+  border-radius: var(--t2-r-pill);
+}
+
+#cashflow-calendar .cc-nav-arrow:active:not(:disabled) {
+  background: var(--t2-surface);
+  color: var(--t2-accent);
+}
+
+#cashflow-calendar .cc-nav-arrow:disabled {
+  opacity: .38;
+}
+
+#cashflow-calendar .cc-month-title {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 2.5px;
+  padding: 1px 2px;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  background: transparent;
+  color: var(--t2-ink);
+  font-size: clamp(15px, 4.1vw, 16.8px);
+  font-weight: 850;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+#cashflow-calendar .cc-month-title::before {
+  content: "";
+  position: absolute;
+  top: -9px;
+  right: 0;
+  bottom: -9px;
+  left: 0;
+}
+
+#cashflow-calendar .cc-month-title .budget-icon {
+  width: 11px;
+  height: 11px;
+  color: var(--t2-muted);
+}
+
+#cashflow-calendar .cc-month-title:active {
+  color: var(--t2-accent);
+}
+
+#cashflow-calendar .cc-book-chip {
+  display: inline-flex;
+  align-items: center;
+  max-width: 82px;
+  padding: 2px 7px;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-glass);
+  color: var(--t2-ink-2);
+  font-size: 10.5px;
+  font-weight: 660;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 27px Perspective Lens Switcher */
+#cashflow-calendar .cc-lens-track {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 27px;
+  padding: 2.5px;
+  border: 1px solid var(--t2-glass-border);
+  border-radius: var(--t2-r-pill);
+  background: rgba(255, 255, 255, .7);
+  box-shadow: var(--t2-shadow-inset);
+}
+
+#cashflow-calendar .cc-lens-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 22px;
+  padding: 0 6.5px;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  background: transparent;
+  color: var(--t2-ink-2);
+  font-size: 10.2px;
+  font-weight: 660;
+  white-space: nowrap;
+}
+
+#cashflow-calendar .cc-lens-pill::before {
+  content: "";
+  position: absolute;
+  top: -10px;
+  right: 0;
+  bottom: -10px;
+  left: 0;
+}
+
+#cashflow-calendar .cc-lens-pill.is-active {
+  background: var(--t2-surface);
+  color: var(--t2-accent-strong);
+  font-weight: 800;
+  box-shadow: 0 2px 6px rgba(145, 102, 82, .14);
+}
+
+#cashflow-calendar .cc-lens-pill.is-active-mint {
+  background: var(--t2-mint-bg);
+  color: var(--t2-mint-ink);
+  font-weight: 800;
+}
+
+#cashflow-calendar .cc-lens-pill.is-active-sky {
+  background: var(--t2-sky-bg);
+  color: var(--t2-sky-ink);
+  font-weight: 800;
+}
+
+/* Stage Hero + 3D Clay Desk Calendar */
+#cashflow-calendar .cc-stage-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 56px;
+  align-items: center;
+  gap: 8px;
+}
+
+#cashflow-calendar .cc-hero-copy {
+  min-width: 0;
+}
+
+#cashflow-calendar .cc-hero-kicker-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 2px;
+}
+
+#cashflow-calendar .cc-hero-kicker {
+  color: var(--t2-ink-2);
+  font-size: 11.5px;
+  font-weight: 660;
+  white-space: nowrap;
+}
+
+#cashflow-calendar .cc-micro-tag {
+  display: inline-flex;
+  align-items: center;
+  height: 19px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  font-size: 10px;
+  font-weight: 720;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+#cashflow-calendar .cc-micro-tag.is-btn {
+  position: relative;
+}
+
+#cashflow-calendar .cc-micro-tag.is-btn::before {
+  content: "";
+  position: absolute;
+  top: -8px;
+  right: -2px;
+  bottom: -8px;
+  left: -2px;
+}
+
+#cashflow-calendar .cc-micro-tag.is-peach {
+  background: rgba(255, 255, 255, .86);
+  border: 1px solid var(--t2-peach-edge);
+  color: var(--t2-accent-strong);
+}
+
+#cashflow-calendar .cc-micro-tag.is-mint {
+  background: var(--t2-mint-bg);
+  color: var(--t2-mint-ink);
+}
+
+#cashflow-calendar .cc-micro-tag.is-sky {
+  background: var(--t2-sky-bg);
+  color: var(--t2-sky-ink);
+}
+
+#cashflow-calendar .cc-micro-tag.is-butter {
+  background: var(--t2-butter-bg);
+  color: var(--t2-butter-ink);
+}
+
+#cashflow-calendar .cc-micro-tag.is-well {
+  background: var(--t2-well);
+  color: var(--t2-muted);
+}
+
+#cashflow-calendar .cc-hero-figure-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 3px 8px;
+}
+
+#cashflow-calendar .cc-hero-figure {
+  display: inline-flex;
+  align-items: baseline;
+  color: var(--t2-ink);
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  white-space: nowrap;
+}
+
+#cashflow-calendar .cc-fig-sym {
+  margin-right: 1px;
+  color: var(--t2-accent);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+#cashflow-calendar .cc-fig-sym.is-sky {
+  color: var(--t2-sky-ink);
+}
+
+#cashflow-calendar .cc-fig-int {
+  font-size: clamp(22px, 6.2vw, 25px);
+  font-weight: 860;
+}
+
+#cashflow-calendar .cc-fig-int.is-mint {
+  color: var(--t2-mint-ink);
+}
+
+#cashflow-calendar .cc-fig-dec,
+#cashflow-calendar .cc-fig-unit {
+  color: var(--t2-ink-2);
+  font-size: 13px;
+  font-weight: 740;
+}
+
+#cashflow-calendar .cc-hero-note {
+  color: var(--t2-ink-2);
+  font-size: 11px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+#cashflow-calendar .cc-hero-note b {
+  color: var(--t2-mint-ink);
+  font-weight: 800;
+}
+
+#cashflow-calendar .cc-hero-art {
+  justify-self: end;
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 12px rgba(158, 108, 86, .2));
+  pointer-events: none;
+}
+
+#cashflow-calendar .cc-hero-art.is-framed {
+  padding: 3px;
+  border: 1px solid var(--t2-glass-border);
+  border-radius: var(--t2-r-md);
+  background: rgba(255, 255, 255, .78);
+  box-shadow: var(--t2-shadow-soft);
+  filter: none;
+}
+
+/* Inline 3-Column Metrics Ribbon (Zero Nested Boxes) */
+#cashflow-calendar .cc-stage-ribbon {
+  display: grid;
+  grid-template-columns: 1fr 1.15fr 1.05fr;
+  align-items: end;
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px solid var(--t2-line);
+}
+
+#cashflow-calendar .cc-ribbon-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1.5px;
+  min-width: 0;
+  padding: 0 6px 0 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+
+#cashflow-calendar .cc-ribbon-col + .cc-ribbon-col {
+  padding-left: 9px;
+  border-left: 1px solid var(--t2-line);
+}
+
+#cashflow-calendar .cc-ribbon-col:last-child {
+  padding-right: 0;
+}
+
+#cashflow-calendar .cc-ribbon-col.is-link:active:not(:disabled) {
+  opacity: .72;
+}
+
+#cashflow-calendar .cc-ribbon-col:disabled {
+  cursor: default;
+}
+
+#cashflow-calendar .cc-ribbon-lbl {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 100%;
+  color: var(--t2-muted);
+  font-size: 10.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#cashflow-calendar .cc-ribbon-lbl em {
+  font-style: normal;
+  color: var(--t2-accent);
+  font-weight: 720;
+}
+
+#cashflow-calendar .cc-ribbon-val {
+  max-width: 100%;
+  color: var(--t2-ink);
+  font-size: clamp(11.5px, 3.2vw, 12.6px);
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#cashflow-calendar .cc-ribbon-val.is-mint { color: var(--t2-mint-ink); }
+#cashflow-calendar .cc-ribbon-val.is-sky { color: var(--t2-sky-ink); }
+#cashflow-calendar .cc-ribbon-val.is-butter { color: var(--t2-butter-ink); }
+#cashflow-calendar .cc-ribbon-val.is-lavender { color: var(--t2-lavender-ink); }
+
+/* Ticket Perforation Seam */
+#cashflow-calendar .cc-perf-seam {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 9px;
+  background: var(--t2-surface);
+  overflow: hidden;
+}
+
+#cashflow-calendar .cc-perf-line {
+  width: 100%;
+  margin: 0 12px;
+  border-top: 1.5px dashed var(--t2-line);
+}
+
+#cashflow-calendar .cc-notch {
+  position: absolute;
+  top: -4.5px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--t2-canvas-base);
+  box-shadow: inset 0 1px 2px rgba(145, 102, 82, .12);
+}
+
+#cashflow-calendar .cc-notch.is-left { left: -4.5px; }
+#cashflow-calendar .cc-notch.is-right { right: -4.5px; }
+
+/* Soft-Tile Almanac Grid */
+#cashflow-calendar .cc-sheet-calendar {
+  padding: 2px clamp(8px, 2.5vw, 11px) 10px;
+  border-radius: 0 0 var(--t2-r-card) var(--t2-r-card);
+  background: var(--t2-surface);
+}
+
+#cashflow-calendar .cc-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  padding-bottom: 4px;
+  text-align: center;
+  color: var(--t2-muted);
+  font-size: 11px;
+  font-weight: 660;
+}
+
+#cashflow-calendar .cc-weekdays .is-weekend {
+  color: var(--t2-faint);
+}
+
+#cashflow-calendar .cc-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+}
+
+#cashflow-calendar .cc-cell-pad {
+  display: block;
+  min-height: 38px;
+}
+
+#cashflow-calendar .cc-cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-width: 0;
+  min-height: 38px;
+  padding: 3px 2px;
+  border: 1px solid transparent;
+  border-radius: var(--t2-r-sm);
+  background: transparent;
+  color: var(--t2-ink);
+  text-align: center;
+}
+
+#cashflow-calendar .cc-day-num {
+  font-size: 12.5px;
+  font-weight: 720;
+  line-height: 1.1;
+}
+
+#cashflow-calendar .cc-cell-sub {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  min-height: 11px;
+  font-size: 9.2px;
+  font-weight: 720;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+/* Soft Tile Tones */
+#cashflow-calendar .cc-cell[data-tone="future"] .cc-day-num {
+  color: var(--t2-faint);
+  font-weight: 560;
+}
+
+#cashflow-calendar .cc-cell[data-tone="dim"] {
+  opacity: .56;
+}
+
+#cashflow-calendar .cc-cell-sub.is-dim {
+  color: var(--t2-muted);
+}
+
+#cashflow-calendar .cc-cell-sub.is-zero-dot i {
+  display: block;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--t2-heatmap-mint);
+  box-shadow: 0 0 0 2px var(--t2-mint-soft);
+}
+
+#cashflow-calendar .cc-cell[data-tone="mint-stamp"] {
+  background: var(--t2-mint-soft);
+  border-color: var(--t2-mint-edge);
+}
+
+#cashflow-calendar .cc-cell[data-tone="mint-stamp"] .cc-day-num,
+#cashflow-calendar .cc-cell-sub.is-mint-mark {
+  color: var(--t2-mint-ink);
+  font-weight: 800;
+}
+
+#cashflow-calendar .cc-cell[data-tone="income"],
+#cashflow-calendar .cc-cell[data-tone="sched-inc"] {
+  background: var(--t2-mint-soft);
+}
+
+#cashflow-calendar .cc-cell[data-tone="income"] .cc-day-num,
+#cashflow-calendar .cc-cell-sub.is-inc {
+  color: var(--t2-mint-ink);
+}
+
+#cashflow-calendar .cc-cell[data-tone="heat-1"] {
+  background: var(--t2-peach-tint);
+}
+
+#cashflow-calendar .cc-cell[data-tone="heat-2"] {
+  background: var(--t2-accent-soft);
+}
+
+#cashflow-calendar .cc-cell[data-tone="heat-2"] .cc-day-num {
+  color: var(--t2-accent-deep);
+}
+
+#cashflow-calendar .cc-cell[data-tone="heat-3"] {
+  background: var(--t2-peach-bg);
+}
+
+#cashflow-calendar .cc-cell[data-tone="heat-3"] .cc-day-num {
+  color: var(--t2-peach-ink);
+}
+
+#cashflow-calendar .cc-cell-sub.is-exp {
+  color: var(--t2-accent-strong);
+}
+
+#cashflow-calendar .cc-cell[data-tone="heat-4"] {
+  background: var(--t2-cta);
+  box-shadow: var(--t2-cta-shadow-sm);
+}
+
+#cashflow-calendar .cc-cell[data-tone="heat-4"] .cc-day-num,
+#cashflow-calendar .cc-cell[data-tone="heat-4"] .cc-cell-sub {
+  color: var(--t2-surface);
+}
+
+#cashflow-calendar .cc-cell[data-tone="sched-plan"] {
+  background: var(--t2-sky-soft);
+  border: 1px dashed var(--t2-sky-edge);
+}
+
+#cashflow-calendar .cc-cell[data-tone="sched-plan"] .cc-day-num,
+#cashflow-calendar .cc-cell-sub.is-sched {
+  color: var(--t2-sky-ink);
+}
+
+#cashflow-calendar .cc-cell[data-tone="sched-credit"] {
+  background: var(--t2-butter-soft);
+  border: 1px dashed var(--t2-butter-edge);
+}
+
+#cashflow-calendar .cc-cell[data-tone="sched-credit"] .cc-day-num,
+#cashflow-calendar .cc-cell-sub.is-butter {
+  color: var(--t2-butter-ink);
+}
+
+#cashflow-calendar .cc-cell[data-tone="sched-inst"] {
+  background: var(--t2-lavender-bg);
+  border: 1px dashed var(--t2-lavender-edge);
+}
+
+#cashflow-calendar .cc-cell[data-tone="sched-inst"] .cc-day-num,
+#cashflow-calendar .cc-cell-sub.is-lavender {
+  color: var(--t2-lavender-ink);
+}
+
+#cashflow-calendar .cc-cell.is-today:not([data-tone="heat-4"]) .cc-day-num {
+  color: var(--t2-accent);
+  font-weight: 850;
+}
+
+/* Selected Day Ring (Harmonious across all lenses) */
+#cashflow-calendar .cc-cell.is-selected:not([data-tone="heat-4"]) {
+  opacity: 1;
+  background: var(--t2-accent-soft);
+  border: 1.5px solid var(--t2-accent);
+  box-shadow: 0 4px 10px -3px rgba(250, 101, 82, .24), inset 0 1px 0 var(--t2-surface);
+}
+
+#cashflow-calendar .cc-cell.is-selected:not([data-tone="heat-4"]) .cc-day-num {
+  color: var(--t2-accent-strong);
+  font-weight: 850;
+}
+
+#cashflow-calendar .cc-cell[data-tone="heat-4"].is-selected {
+  box-shadow: 0 0 0 2px var(--t2-surface), 0 0 0 3.5px var(--t2-accent);
+}
+
+#cashflow-calendar .cc-grid[data-lens="zero"] .cc-cell[data-tone="mint-stamp"].is-selected {
+  background: var(--t2-mint-bg);
+  border-color: var(--t2-mint-ink);
+  box-shadow: 0 4px 10px -3px rgba(43, 155, 109, .24), inset 0 1px 0 var(--t2-surface);
+}
+
+#cashflow-calendar .cc-grid[data-lens="zero"] .cc-cell[data-tone="mint-stamp"].is-selected .cc-day-num {
+  color: var(--t2-mint-ink);
+}
+
+#cashflow-calendar .cc-grid[data-lens="sched"] .cc-cell[data-tone="sched-plan"].is-selected {
+  background: var(--t2-sky-bg);
+  border: 1.5px solid var(--t2-sky-ink);
+}
+
+#cashflow-calendar .cc-grid[data-lens="sched"] .cc-cell[data-tone="sched-plan"].is-selected .cc-day-num {
+  color: var(--t2-sky-ink);
+}
+
+#cashflow-calendar .cc-grid[data-lens="sched"] .cc-cell[data-tone="sched-credit"].is-selected {
+  background: var(--t2-butter-bg);
+  border: 1.5px solid var(--t2-butter-ink);
+}
+
+#cashflow-calendar .cc-grid[data-lens="sched"] .cc-cell[data-tone="sched-credit"].is-selected .cc-day-num {
+  color: var(--t2-butter-ink);
+}
+
+#cashflow-calendar .cc-grid[data-lens="sched"] .cc-cell[data-tone="sched-inst"].is-selected {
+  background: var(--t2-lavender-bg);
+  border: 1.5px solid var(--t2-lavender-ink);
+}
+
+#cashflow-calendar .cc-grid[data-lens="sched"] .cc-cell[data-tone="sched-inst"].is-selected .cc-day-num {
+  color: var(--t2-lavender-ink);
+}
+
+#cashflow-calendar .cc-corner-dot {
+  position: absolute;
+  top: 3px;
+  right: 3.5px;
+  width: 5px;
+  height: 5px;
+  border: 1px solid var(--t2-surface);
+  border-radius: 50%;
+}
+
+#cashflow-calendar .cc-corner-dot.is-sky {
+  background: var(--t2-sky-ink);
+}
+
+/* Integrated Almanac Footer + Safe-to-Spend Pill */
+#cashflow-calendar .cc-cal-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 7px;
+  padding: 6px 2px 0;
+  border-top: 1px solid var(--t2-line);
+  color: var(--t2-muted);
+  font-size: 10.5px;
+}
+
+#cashflow-calendar .cc-legend-items {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+#cashflow-calendar .cc-legend-items span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3.5px;
+  white-space: nowrap;
+}
+
+#cashflow-calendar .cc-legend-items i {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+#cashflow-calendar .cc-legend-items .is-zero,
+#cashflow-calendar .cc-legend-items .is-mint-solid {
+  background: var(--t2-heatmap-mint);
+}
+
+#cashflow-calendar .cc-legend-items .is-heat-lo {
+  background: var(--t2-heatmap-peach);
+}
+
+#cashflow-calendar .cc-legend-items .is-heat-hi {
+  margin-left: -2px;
+  background: var(--t2-heatmap-coral);
+}
+
+#cashflow-calendar .cc-legend-items .is-sched {
+  background: var(--t2-sky-ink);
+}
+
+#cashflow-calendar .cc-legend-items .is-butter {
+  background: var(--t2-butter-fill);
+}
+
+#cashflow-calendar .cc-legend-items .is-lavender {
+  background: var(--t2-lavender-ink);
+}
+
+#cashflow-calendar .cc-legend-items .is-dim-dot {
+  background: var(--t2-faint);
+}
+
+#cashflow-calendar .cc-foot-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  font-size: 10px;
+  font-weight: 760;
+  white-space: nowrap;
+}
+
+#cashflow-calendar .cc-foot-pill::before {
+  content: "";
+  position: absolute;
+  top: -10px;
+  right: -2px;
+  bottom: -10px;
+  left: -2px;
+}
+
+#cashflow-calendar .cc-foot-pill.is-mint {
+  background: var(--t2-mint-soft);
+  color: var(--t2-mint-ink);
+}
+
+#cashflow-calendar .cc-foot-pill.is-sky {
+  background: var(--t2-sky-soft);
+  color: var(--t2-sky-ink);
+}
+
+/* =========================================================
+   VESSEL 2: TEAR-OFF DAY VOUCHER DOCK (.cc-day-voucher)
+   ========================================================= */
+#cashflow-calendar .cc-day-voucher {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 11px clamp(12px, 3.5vw, 14px);
+  border: 1px solid var(--t2-glass-border);
+  border-radius: var(--t2-r-card);
+  background: var(--t2-surface);
+  box-shadow: var(--t2-shadow-card);
+}
+
+#cashflow-calendar .cc-voucher-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px dashed var(--t2-line-strong);
+}
+
+#cashflow-calendar .cc-voucher-left {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+#cashflow-calendar .cc-mini-leaf {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 37px;
+  height: 39px;
+  border: 1px solid var(--t2-accent-border);
+  border-radius: 10px;
+  background: var(--t2-surface-soft);
+  box-shadow: 0 2px 6px rgba(158, 108, 86, .08);
+  overflow: hidden;
+}
+
+#cashflow-calendar .cc-mini-leaf-top {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 12px;
+  background: var(--t2-cta);
+  color: var(--t2-surface);
+  font-size: 7.8px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+#cashflow-calendar .cc-mini-leaf.is-mint {
+  border-color: var(--t2-mint-edge);
+}
+
+#cashflow-calendar .cc-mini-leaf.is-mint .cc-mini-leaf-top {
+  background: var(--t2-mint-cta);
+}
+
+#cashflow-calendar .cc-mini-leaf.is-sky {
+  border-color: var(--t2-sky-edge);
+}
+
+#cashflow-calendar .cc-mini-leaf.is-sky .cc-mini-leaf-top {
+  background: var(--t2-sky-ink);
+}
+
+#cashflow-calendar .cc-mini-leaf-num {
+  color: var(--t2-ink);
+  font-size: 15px;
+  font-weight: 860;
+  line-height: 25px;
+}
+
+#cashflow-calendar .cc-voucher-titles {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+#cashflow-calendar .cc-voucher-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+#cashflow-calendar #cc-day-title {
+  color: var(--t2-ink);
+  font-size: 12.8px;
+  font-weight: 800;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+#cashflow-calendar .cc-voucher-sub {
+  color: var(--t2-muted);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+/* Strictly 27~28px Jewel Micro Action Button */
+#cashflow-calendar .cc-micro-btn {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 27px;
+  min-height: 27px;
+  max-height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--t2-accent-border);
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-accent-soft);
+  color: var(--t2-accent-strong);
+  font-size: 11px;
+  font-weight: 760;
+  white-space: nowrap;
+}
+
+#cashflow-calendar .cc-micro-btn::before {
+  content: "";
+  position: absolute;
+  top: -9px;
+  right: -2px;
+  bottom: -9px;
+  left: -2px;
+  border-radius: var(--t2-r-pill);
+}
+
+#cashflow-calendar .cc-micro-btn:active {
+  background: var(--t2-accent-soft-2);
+}
+
+#cashflow-calendar .cc-micro-btn.is-jelly {
+  border: 0;
+  background: var(--t2-cta);
+  color: var(--t2-surface);
+  box-shadow: var(--t2-cta-shadow-sm);
+}
+
+#cashflow-calendar .cc-micro-btn.is-well {
+  border-color: transparent;
+  background: var(--t2-well);
+  color: var(--t2-ink-2);
+}
+
+/* Pending Reimbursement / Budget Isolation Gentle Strip */
+#cashflow-calendar .cc-reimb-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 1px solid var(--t2-butter-edge);
+  border-radius: var(--t2-r-sm);
+  background: var(--t2-butter-soft);
+  color: var(--t2-butter-ink);
+  font-size: 11px;
+  font-weight: 660;
+  line-height: 1.35;
+}
+
+#cashflow-calendar .cc-reimb-jump {
+  position: relative;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--t2-butter-ink);
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+#cashflow-calendar .cc-reimb-jump::before {
+  content: "";
+  position: absolute;
+  top: -8px;
+  right: -4px;
+  bottom: -8px;
+  left: -4px;
+}
+
+/* Scheduled Inline Strips & Posted Bill Rows */
+#cashflow-calendar .cc-sched-list,
+#cashflow-calendar .cc-bill-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#cashflow-calendar .cc-sched-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+#cashflow-calendar .cc-sched-list:empty,
+#cashflow-calendar .cc-bill-list:empty {
+  display: none;
+}
+
+#cashflow-calendar .cc-bill-list li + li {
+  border-top: 1px dashed var(--t2-line);
+}
+
+#cashflow-calendar .cc-sched-strip {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 7px 9px;
+  border: 1px solid var(--t2-sky-edge);
+  border-radius: 14px;
+  background: var(--t2-sky-soft);
+  color: var(--t2-ink);
+  text-align: left;
+}
+
+#cashflow-calendar .cc-sched-strip.is-butter {
+  border-color: var(--t2-butter-edge);
+  background: var(--t2-butter-soft);
+}
+
+#cashflow-calendar .cc-sched-strip.is-lavender {
+  border-color: var(--t2-lavender-edge);
+  background: var(--t2-lavender-bg);
+}
+
+#cashflow-calendar .cc-bill-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 44px;
+  padding: 5px 2px;
+  border: 0;
+  border-radius: var(--t2-r-sm);
+  background: transparent;
+  color: var(--t2-ink);
+  text-align: left;
+}
+
+#cashflow-calendar .cc-bill-row:active,
+#cashflow-calendar .cc-sched-strip:active {
+  opacity: .84;
+}
+
+#cashflow-calendar .cc-bill-row .category-icon,
+#cashflow-calendar .cc-sched-icon,
+#cashflow-calendar .cc-fallback-icon {
+  width: 35px;
+  height: 35px;
+  font-size: 13px;
+}
+
+#cashflow-calendar .cc-sched-icon {
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  padding: 5.5px;
+  background: var(--t2-surface);
+}
+
+#cashflow-calendar .cc-sched-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+#cashflow-calendar .cc-fallback-icon {
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--t2-accent-soft);
+  color: var(--t2-accent-strong);
+  font-weight: 760;
+}
+
+#cashflow-calendar .cc-bill-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+#cashflow-calendar .cc-bill-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+#cashflow-calendar .cc-bill-head b {
+  color: var(--t2-ink);
+  font-size: 13.2px;
+  font-weight: 760;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+#cashflow-calendar .cc-row-tag {
+  display: inline-flex;
+  align-items: center;
+  height: 16px;
+  padding: 0 5.5px;
+  border-radius: var(--t2-r-pill);
+  font-size: 9.8px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+#cashflow-calendar .cc-row-tag.is-butter { background: var(--t2-butter-bg); color: var(--t2-butter-ink); }
+#cashflow-calendar .cc-row-tag.is-mint { background: var(--t2-mint-bg); color: var(--t2-mint-ink); }
+#cashflow-calendar .cc-row-tag.is-sky { background: var(--t2-sky-bg); color: var(--t2-sky-ink); }
+#cashflow-calendar .cc-row-tag.is-peach { background: var(--t2-accent-soft); color: var(--t2-accent-strong); }
+#cashflow-calendar .cc-row-tag.is-lavender { background: var(--t2-surface); color: var(--t2-lavender-ink); }
+
+#cashflow-calendar .cc-bill-copy small {
+  color: var(--t2-muted);
+  font-size: 11px;
+  line-height: 1.28;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#cashflow-calendar .cc-bill-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+#cashflow-calendar .cc-sched-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  white-space: nowrap;
+}
+
+#cashflow-calendar .cc-bill-amt,
+#cashflow-calendar .cc-sched-right strong {
+  color: var(--t2-ink);
+  font-size: 13.6px;
+  font-weight: 820;
+}
+
+#cashflow-calendar .cc-bill-amt.is-income { color: var(--t2-mint-ink); }
+#cashflow-calendar .cc-bill-amt.is-muted { color: var(--t2-muted); }
+
+#cashflow-calendar .cc-mini-go {
+  display: inline-flex;
+  align-items: center;
+  height: 21px;
+  padding: 0 7px;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-surface);
+  font-size: 10px;
+  font-weight: 760;
+}
+
+#cashflow-calendar .cc-mini-go.is-sky { color: var(--t2-sky-ink); }
+#cashflow-calendar .cc-mini-go.is-butter { color: var(--t2-butter-ink); }
+#cashflow-calendar .cc-mini-go.is-lavender { color: var(--t2-lavender-ink); }
+
+#cashflow-calendar .cc-row-chevron {
+  width: 11px;
+  height: 11px;
+  color: var(--t2-faint);
+}
+
+/* Zero-Spend Mint Postmark Seal & Calm Empty Notes */
+#cashflow-calendar .cc-mint-stamp-card {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border: 1px dashed var(--t2-mint-edge);
+  border-radius: 14px;
+  background: var(--t2-mint-soft);
+}
+
+#cashflow-calendar .cc-postmark-seal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 1.5px dashed var(--t2-mint-ink);
+  border-radius: 50%;
+  background: var(--t2-surface);
+  color: var(--t2-mint-ink);
+  transform: rotate(-8deg);
+  box-shadow: 0 2px 6px rgba(43, 155, 109, .12);
+}
+
+#cashflow-calendar .cc-postmark-seal b {
+  font-size: 8.5px;
+  font-weight: 850;
+  line-height: 1.1;
+}
+
+#cashflow-calendar .cc-postmark-seal span {
+  font-size: 7.5px;
+  font-weight: 720;
+}
+
+#cashflow-calendar .cc-stamp-copy,
+#cashflow-calendar .cc-calm-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+#cashflow-calendar .cc-stamp-copy strong {
+  color: var(--t2-mint-ink);
+  font-size: 12.2px;
+  font-weight: 800;
+}
+
+#cashflow-calendar .cc-stamp-copy span {
+  color: var(--t2-ink-2);
+  font-size: 10.8px;
+  line-height: 1.35;
+}
+
+#cashflow-calendar .cc-calm-empty {
+  padding: 4px 2px 2px;
+}
+
+#cashflow-calendar .cc-calm-empty strong {
+  color: var(--t2-ink-2);
+  font-size: 12px;
+  font-weight: 740;
+}
+
+#cashflow-calendar .cc-calm-empty span {
+  color: var(--t2-muted);
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+#cashflow-calendar .cc-day-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: var(--t2-r-sm);
+  background: var(--t2-danger-soft);
+  color: var(--t2-danger-ink);
+}
+
+#cashflow-calendar .cc-day-error p {
+  margin: 0;
+  font-size: 12px;
+}
+
+#cashflow-calendar .cc-mini-btn,
+#cashflow-calendar .cc-more-btn {
+  height: 28px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-well);
+  color: var(--t2-ink-2);
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+#cashflow-calendar .cc-more-btn {
+  align-self: flex-start;
+}
+
+/* =========================================================
+   VESSEL 3: PULSE & MEMORY ECHO DOCK (.cc-pulse-dock)
+   ========================================================= */
+#cashflow-calendar .cc-pulse-dock {
+  border: 1px solid var(--t2-glass-border);
+  border-radius: var(--t2-r-card);
+  background: var(--t2-surface);
+  box-shadow: var(--t2-shadow-card);
+  overflow: hidden;
+}
+
+#cashflow-calendar .cc-pulse-upper {
+  padding: 10px clamp(12px, 3.5vw, 14px);
+}
+
+#cashflow-calendar .cc-pulse-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.04fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+}
+
+#cashflow-calendar .cc-pulse-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+
+#cashflow-calendar .cc-pulse-head b {
+  color: var(--t2-ink-2);
+  font-size: 11px;
+  font-weight: 760;
+  white-space: nowrap;
+}
+
+#cashflow-calendar .cc-pulse-head span {
+  color: var(--t2-muted);
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+#cashflow-calendar .cc-wk-bars {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  align-items: end;
+  gap: 4px;
+  height: 33px;
+}
+
+#cashflow-calendar .cc-wk-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2.5px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+#cashflow-calendar .cc-wk-track {
+  display: flex;
+  align-items: flex-end;
+  width: 8px;
+  height: 19px;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-track);
+  overflow: hidden;
+}
+
+#cashflow-calendar .cc-wk-fill {
+  display: block;
+  width: 100%;
+  border-radius: var(--t2-r-pill);
+}
+
+#cashflow-calendar .cc-wk-fill.is-warm { background: var(--t2-heatmap-peach); }
+#cashflow-calendar .cc-wk-fill.is-peak { background: var(--t2-cta); }
+#cashflow-calendar .cc-wk-fill.is-mint { background: var(--t2-heatmap-mint); opacity: .72; }
+
+#cashflow-calendar .cc-wk-lbl {
+  color: var(--t2-muted);
+  font-size: 9.2px;
+  font-weight: 650;
+  line-height: 1;
+}
+
+#cashflow-calendar .cc-wk-lbl.is-peak {
+  color: var(--t2-accent);
+  font-weight: 800;
+}
+
+#cashflow-calendar .cc-pulse-right {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  padding-left: 10px;
+  border-left: 1px solid var(--t2-line);
+}
+
+#cashflow-calendar .cc-quick-anchor {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+  height: 25px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  font-size: 10.2px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+#cashflow-calendar .cc-quick-anchor > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#cashflow-calendar .cc-quick-anchor strong {
+  flex: none;
+  font-weight: 800;
+}
+
+#cashflow-calendar .cc-quick-anchor.is-sky { background: var(--t2-sky-soft); color: var(--t2-sky-ink); }
+#cashflow-calendar .cc-quick-anchor.is-butter { background: var(--t2-butter-soft); color: var(--t2-butter-ink); }
+#cashflow-calendar .cc-quick-anchor.is-lavender { background: var(--t2-lavender-bg); color: var(--t2-lavender-ink); }
+#cashflow-calendar .cc-quick-anchor.is-peach { background: var(--t2-accent-soft); color: var(--t2-accent-strong); }
+#cashflow-calendar .cc-quick-anchor.is-mint { background: var(--t2-mint-soft); color: var(--t2-mint-ink); }
+
+/* Future Month Welcome Stage inside Vessel 3 */
+#cashflow-calendar .cc-future-welcome {
+  display: grid;
+  grid-template-columns: 50px minmax(0, 1fr);
+  align-items: center;
+  gap: 11px;
+}
+
+#cashflow-calendar .cc-future-art {
+  width: 50px;
+  height: 50px;
+  object-fit: contain;
+}
+
+#cashflow-calendar .cc-future-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+#cashflow-calendar .cc-future-copy strong {
+  color: var(--t2-ink);
+  font-size: 13px;
+  font-weight: 820;
+}
+
+#cashflow-calendar .cc-future-copy p {
+  margin: 0;
+  color: var(--t2-ink-2);
+  font-size: 11px;
+  line-height: 1.42;
+}
+
+#cashflow-calendar .cc-future-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+/* Perforated Seam + 44px Frameless Memory Echo Strip */
+#cashflow-calendar .cc-pulse-seam {
+  height: 0;
+  margin: 0 12px;
+  border-top: 1px dashed var(--t2-accent-border);
+}
+
+#cashflow-calendar .cc-memory-echo {
+  width: 100%;
+  height: 44px;
+  min-height: 44px;
+  max-height: 44px;
+  padding: 0 12px 0 10px;
+  border: 0;
+  border-radius: 0 0 var(--t2-r-card) var(--t2-r-card);
+  background: linear-gradient(90deg, var(--t2-accent-soft) 0%, var(--t2-surface) 74%);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  text-align: left;
+}
+
+#cashflow-calendar .cc-memory-echo:active {
+  background: var(--t2-accent-soft-2);
+}
+
+#cashflow-calendar .cc-echo-sticker {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--t2-surface);
+  padding: 2px;
+  box-shadow: 0 2px 6px rgba(145, 102, 82, .12);
+  overflow: hidden;
+}
+
+#cashflow-calendar .cc-echo-sticker img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: contain;
+}
+
+#cashflow-calendar .cc-echo-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 11.4px;
+  font-weight: 560;
+  color: var(--t2-ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#cashflow-calendar .cc-echo-kicker {
+  color: var(--t2-accent-strong);
+  font-weight: 760;
+}
+
+#cashflow-calendar .cc-echo-amt {
+  color: var(--t2-ink);
+  font-weight: 780;
+}
+
+#cashflow-calendar .cc-echo-chevron {
+  width: 11px;
+  height: 11px;
+  flex: none;
+  color: var(--t2-faint);
+}
+
+/* ---------- Error Card (Compact 36px CTA, No Giant Button) ---------- */
+#cashflow-calendar .cc-error-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 28px 18px;
+  border: 1px solid var(--t2-glass-border);
+  border-radius: var(--t2-r-card);
+  background: var(--t2-surface);
+  box-shadow: var(--t2-shadow-card);
+  text-align: center;
+}
+
+#cashflow-calendar .cc-error-clay {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+}
+
+#cashflow-calendar .cc-error-card h2 {
+  margin: 0;
+  color: var(--t2-ink);
+  font-size: 15.5px;
+  font-weight: 800;
+}
+
+#cashflow-calendar .cc-error-card p {
+  margin: 0;
+  color: var(--t2-ink-2);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+#cashflow-calendar .cc-cta-btn {
+  height: 36px;
+  margin-top: 4px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-cta);
+  color: var(--t2-surface);
+  font-size: 12.5px;
+  font-weight: 760;
+  box-shadow: var(--t2-cta-shadow-sm);
+}
+
+/* ---------- Motion, Narrow 320px & Large-Text Adaptation ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  #cashflow-calendar .cc-today-btn,
+  #cashflow-calendar .cc-memory-entry-pill,
+  #cashflow-calendar .cc-nav-arrow,
+  #cashflow-calendar .cc-lens-pill,
+  #cashflow-calendar .cc-cell,
+  #cashflow-calendar .cc-micro-btn,
+  #cashflow-calendar .cc-quick-anchor,
+  #cashflow-calendar .cc-cta-btn {
+    transition: transform 140ms cubic-bezier(.2, .8, .2, 1);
+  }
+
+  #cashflow-calendar .cc-today-btn:active,
+  #cashflow-calendar .cc-memory-entry-pill:active,
+  #cashflow-calendar .cc-nav-arrow:active,
+  #cashflow-calendar .cc-cell:active,
+  #cashflow-calendar .cc-micro-btn:active,
+  #cashflow-calendar .cc-quick-anchor:active,
+  #cashflow-calendar .cc-cta-btn:active {
+    transform: scale(.96);
+  }
+}
+
+@media (max-width: 382px) {
+  #cashflow-calendar .cc-pulse-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  #cashflow-calendar .cc-pulse-right {
+    padding-left: 0;
+    padding-top: 7px;
+    border-left: 0;
+    border-top: 1px solid var(--t2-line);
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+}
+
+@media (max-width: 356px) {
+  #cashflow-calendar .cc-today-btn,
+  #cashflow-calendar .cc-memory-entry-pill {
+    padding: 0 6.5px;
+    font-size: 10px;
+  }
+
+  #cashflow-calendar .cc-lens-pill {
+    padding: 0 5.5px;
+    font-size: 9.8px;
+  }
+
+  #cashflow-calendar .cc-stage-hero {
+    grid-template-columns: minmax(0, 1fr) 46px;
+  }
+
+  #cashflow-calendar .cc-hero-art {
+    width: 46px;
+    height: 46px;
+  }
+
+  #cashflow-calendar .cc-stage-ribbon {
+    grid-template-columns: 0.76fr 1.28fr 1.04fr;
+  }
+
+  #cashflow-calendar .cc-ribbon-col + .cc-ribbon-col {
+    padding-left: 5px;
+  }
+
+  #cashflow-calendar .cc-ribbon-val {
+    font-size: 10.8px;
+    letter-spacing: -0.02em;
+  }
+
+  #cashflow-calendar .cc-cell {
+    min-height: 35px;
+  }
+
+  #cashflow-calendar .cc-day-num {
+    font-size: 11.5px;
+  }
+
+  #cashflow-calendar .cc-cell-sub {
+    font-size: 8.5px;
+  }
+
+  #cashflow-calendar .cc-pulse-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  #cashflow-calendar .cc-pulse-right {
+    padding-left: 0;
+    padding-top: 7px;
+    border-left: 0;
+    border-top: 1px solid var(--t2-line);
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+}
+
+body.large-text #cashflow-calendar .cc-today-btn,
+body.large-text #cashflow-calendar .cc-memory-entry-pill,
+body.large-text #cashflow-calendar .cc-micro-btn {
+  height: auto;
+  max-height: none;
+  padding-top: 4px;
+  padding-bottom: 4px;
+  font-size: 12px;
+}
+
+body.large-text #cashflow-calendar .cc-lens-track {
+  height: auto;
+}
+
+body.large-text #cashflow-calendar .cc-lens-pill {
+  height: auto;
+  padding: 3px 8px;
+  font-size: 11.5px;
+}
+
+body.large-text #cashflow-calendar .cc-day-num {
+  font-size: 13.8px;
+}
+
+body.large-text #cashflow-calendar .cc-cell-sub {
+  font-size: 10px;
+}
+
+body.large-text #cashflow-calendar #cc-day-title,
+body.large-text #cashflow-calendar .cc-bill-head b {
+  font-size: 14.5px;
+}
+
+body.large-text #cashflow-calendar .cc-voucher-sub,
+body.large-text #cashflow-calendar .cc-bill-copy small {
+  font-size: 12px;
+}
+
+body.large-text #cashflow-calendar .cc-voucher-head {
+  flex-wrap: wrap;
+}
+
+body.large-text #cashflow-calendar .cc-pulse-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+body.large-text #cashflow-calendar .cc-pulse-right {
+  padding-left: 0;
+  padding-top: 7px;
+  border-left: 0;
+  border-top: 1px solid var(--t2-line);
+}
+
+/* Android 11 WebView no-flex-gap Fallbacks */
+.no-flex-gap #cashflow-calendar .cc-header-side > * + * { margin-left: 5px; }
+.no-flex-gap #cashflow-calendar .cc-lens-track > * + * { margin-left: 2px; }
+.no-flex-gap #cashflow-calendar .cc-hero-kicker-row > * + * { margin-left: 5px; }
+.no-flex-gap #cashflow-calendar .cc-memory-echo > * + * { margin-left: 7px; }

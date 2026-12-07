@@ -16,6 +16,9 @@ internal class WishPhotos(private val context: Context) {
         fun key(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) } + ".jpg"
     }
 
+    fun exists(book: String, key: String): Boolean =
+        keyPattern.matches(key) && runCatching { file(book, key).isFile }.getOrDefault(false)
+
     fun read(book: String, key: String): ByteArray? = file(book,key).takeIf(File::isFile)?.readBytes()
 
     fun put(book: String, key: String, bytes: ByteArray) {

@@ -1,0 +1,2020 @@
+/* credit-cycles.css: Theme-2 ("奶油蜜桃软糖风") Credit Card Wallet & Billing Cycle Timeline (#credit-cycles).
+   Crafted with tactile pastel bank-card faces, 1..31 monthly billing axis, compact buttons, and hairline form rows.
+   Strictly consumes --t2-* tokens from foundation/theme-tokens.css. Android 11 WebView compatible. */
+
+.native-app #credit-cycles {
+  --cc-gutter: clamp(.72rem, 3.4vw, 1.1rem);
+  --cc-gap: .68rem;
+  margin-inline: auto;
+  padding: 0 var(--cc-gutter) max(1.8rem, env(safe-area-inset-bottom));
+  background: var(--t2-canvas);
+  color: var(--t2-ink);
+  font-family: var(--t2-font-sans);
+  font-variant-numeric: tabular-nums;
+  overscroll-behavior-y: contain;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body.view-credit-cycles .toast {
+  bottom: max(1.1rem, env(safe-area-inset-bottom));
+  pointer-events: none;
+}
+
+#credit-cycles [hidden] {
+  display: none !important;
+}
+
+#credit-cycles button {
+  font-family: inherit;
+  color: inherit;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+
+#credit-cycles button:focus-visible,
+#credit-cycles [role="button"]:focus-visible,
+#credit-cycles input:focus-visible {
+  outline: 2px solid var(--t2-accent);
+  outline-offset: 2px;
+}
+
+/* ---------- Macaron Semantic Bank & Platform Icons ---------- */
+#credit-cycles .assets-row-icon,
+.cc-repay-sheet .assets-row-icon {
+  flex: none;
+  aspect-ratio: 1;
+}
+
+#credit-cycles .assets-row-icon[data-cc-tone="peach"],
+.cc-repay-sheet .assets-row-icon[data-cc-tone="peach"] {
+  background: var(--t2-peach-bg);
+  --account-symbol-ink: var(--t2-peach-ink);
+  color: var(--t2-peach-ink);
+}
+
+#credit-cycles .assets-row-icon[data-cc-tone="sky"],
+.cc-repay-sheet .assets-row-icon[data-cc-tone="sky"] {
+  background: var(--t2-sky-bg);
+  --account-symbol-ink: var(--t2-sky-ink);
+  color: var(--t2-sky-ink);
+}
+
+#credit-cycles .assets-row-icon[data-cc-tone="mint"],
+.cc-repay-sheet .assets-row-icon[data-cc-tone="mint"] {
+  background: var(--t2-mint-bg);
+  --account-symbol-ink: var(--t2-mint-ink);
+  color: var(--t2-mint-ink);
+}
+
+#credit-cycles .assets-row-icon[data-cc-tone="butter"],
+.cc-repay-sheet .assets-row-icon[data-cc-tone="butter"] {
+  background: var(--t2-butter-bg);
+  --account-symbol-ink: var(--t2-butter-ink);
+  color: var(--t2-butter-ink);
+}
+
+#credit-cycles .assets-row-icon[data-cc-tone="lavender"],
+.cc-repay-sheet .assets-row-icon[data-cc-tone="lavender"] {
+  background: var(--t2-lavender-bg);
+  --account-symbol-ink: var(--t2-lavender-ink);
+  color: var(--t2-lavender-ink);
+}
+
+/* ---------- Compact Sticky Header ---------- */
+#credit-cycles .cc-header {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  display: grid;
+  grid-template-columns: 2.35rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .25rem;
+  min-block-size: 2.85rem;
+  margin: 0 calc(0px - var(--cc-gutter)) .25rem;
+  padding: calc(var(--home-status-inset, 0px) + .16rem) var(--cc-gutter) .28rem;
+  background:
+    radial-gradient(ellipse 92% 24rem at 100% 0%, var(--t2-canvas-glow-peach), transparent 52%),
+    radial-gradient(ellipse 88% 22rem at 0% 0%, var(--t2-canvas-glow-cream), transparent 50%),
+    var(--t2-canvas-base);
+}
+
+#credit-cycles .cc-back-btn {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  justify-self: start;
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  margin-inline-start: -.35rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  background: transparent;
+  color: var(--t2-ink);
+}
+
+#credit-cycles .cc-back-btn::before {
+  content: "";
+  position: absolute;
+  inset: -.3rem;
+}
+
+#credit-cycles .cc-back-btn .budget-icon {
+  inline-size: 1rem;
+  block-size: 1rem;
+  transform: rotate(180deg);
+}
+
+#credit-cycles-title {
+  margin: 0;
+  color: var(--t2-ink);
+  font-size: 1.06rem;
+  font-weight: 760;
+  letter-spacing: -.01em;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#credit-cycles-title:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* Dainty 28px header action capsule with 44px invisible touch target */
+#credit-cycles .cc-head-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .2rem;
+  block-size: 1.78rem;
+  padding: 0 .68rem;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-cta);
+  color: var(--t2-surface);
+  font-size: .76rem;
+  font-weight: 680;
+  white-space: nowrap;
+  box-shadow: var(--t2-cta-shadow-sm);
+}
+
+#credit-cycles .cc-head-pill::before {
+  content: "";
+  position: absolute;
+  inset: -.48rem -.2rem;
+  border-radius: var(--t2-r-pill);
+}
+
+#credit-cycles .cc-head-pill .budget-icon {
+  inline-size: .72rem;
+  block-size: .72rem;
+}
+
+/* Editor mode top-right save is a lightweight text button so only ONE primary CTA exists on screen */
+#credit-cycles .cc-head-pill[data-mode="save"] {
+  padding: 0 .22rem;
+  background: transparent;
+  box-shadow: none;
+  color: var(--t2-accent-strong);
+  font-size: .86rem;
+  font-weight: 740;
+}
+
+#credit-cycles .cc-body {
+  display: grid;
+  gap: var(--cc-gap);
+  max-inline-size: 34rem;
+  margin-inline: auto;
+}
+
+.cc-chevron-mini {
+  inline-size: .76rem;
+  block-size: .76rem;
+  flex: none;
+}
+
+.cc-emv-chip {
+  inline-size: 1.25rem;
+  block-size: .9rem;
+  flex: none;
+}
+
+/* ---------- 1. Empty State: Fanned Card-Deck Stage (Zero Stacked KPI Boxes) ---------- */
+#credit-cycles .cc-showcase {
+  display: grid;
+  justify-items: center;
+  gap: .72rem;
+  padding: 1.35rem 1.05rem 1.25rem;
+  border: 1px solid var(--t2-glass-border);
+  border-radius: var(--t2-r-card);
+  background:
+    radial-gradient(circle at 50% 24%, var(--t2-canvas-glow-peach), transparent 62%),
+    var(--t2-surface);
+  box-shadow: var(--t2-shadow-card);
+  text-align: center;
+}
+
+#credit-cycles .cc-fanned-deck {
+  position: relative;
+  inline-size: min(100%, 15.6rem);
+  block-size: 9.65rem;
+  margin-bottom: .1rem;
+}
+
+#credit-cycles .cc-demo-card {
+  position: absolute;
+  overflow: hidden;
+  border-radius: var(--t2-r-lg);
+}
+
+#credit-cycles .cc-demo-card.is-back {
+  inset: 0 .35rem 2.85rem 1.15rem;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: .42rem .76rem;
+  transform: rotate(2.6deg);
+  border: 1px solid var(--t2-mint-edge);
+  background: linear-gradient(135deg, var(--t2-mint-bg), var(--t2-sky-bg));
+  color: var(--t2-mint-ink);
+  font-size: .65rem;
+  font-weight: 700;
+}
+
+#credit-cycles .cc-demo-card.is-front {
+  inset: 2.15rem .35rem .08rem .15rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: .68rem .88rem;
+  transform: rotate(-1.2deg);
+  border: 1px solid var(--t2-glass-border);
+  background: var(--t2-surface-peach);
+  box-shadow: var(--t2-shadow-card);
+}
+
+#credit-cycles .cc-demo-number {
+  color: var(--t2-muted);
+  font-size: .72rem;
+  font-weight: 650;
+  letter-spacing: .09em;
+  text-align: start;
+  opacity: .76;
+}
+
+#credit-cycles .cc-demo-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+#credit-cycles .cc-demo-pill {
+  padding: .12rem .48rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-surface);
+  color: var(--t2-accent-strong);
+  font-size: .66rem;
+  font-weight: 720;
+}
+
+#credit-cycles .cc-demo-track {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: .45rem;
+  text-align: start;
+}
+
+#credit-cycles .cc-demo-track span {
+  display: grid;
+  line-height: 1.15;
+}
+
+#credit-cycles .cc-demo-track b {
+  color: var(--t2-ink);
+  font-size: .82rem;
+  font-weight: 780;
+}
+
+#credit-cycles .cc-demo-track small {
+  color: var(--t2-muted);
+  font-size: .64rem;
+}
+
+#credit-cycles .cc-demo-track i {
+  position: relative;
+  display: block;
+  block-size: 2px;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-cta);
+}
+
+#credit-cycles .cc-demo-track i::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 58%;
+  inline-size: .46rem;
+  block-size: .46rem;
+  transform: translate(-50%, -50%);
+  border: 2px solid var(--t2-surface);
+  border-radius: 50%;
+  background: var(--t2-accent);
+}
+
+#credit-cycles .cc-showcase-copy {
+  display: grid;
+  gap: .28rem;
+  max-inline-size: 21rem;
+}
+
+#credit-cycles .cc-showcase-copy h2 {
+  margin: 0;
+  color: var(--t2-ink);
+  font-size: .96rem;
+  font-weight: 760;
+  line-height: 1.35;
+}
+
+#credit-cycles .cc-showcase-copy p {
+  margin: 0;
+  color: var(--t2-muted);
+  font-size: .77rem;
+  line-height: 1.48;
+}
+
+/* Refined 36px slim CTA button (never bloated) */
+#credit-cycles .cc-slim-cta {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .28rem;
+  block-size: 2.22rem;
+  padding: 0 1.08rem;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-cta);
+  color: var(--t2-surface);
+  font-size: .82rem;
+  font-weight: 680;
+  box-shadow: var(--t2-cta-shadow-sm);
+}
+
+#credit-cycles .cc-slim-cta::before {
+  content: "";
+  position: absolute;
+  inset: -.3rem -.1rem;
+  border-radius: var(--t2-r-pill);
+}
+
+#credit-cycles .cc-slim-cta.is-wide {
+  min-inline-size: 11.5rem;
+  block-size: 2.28rem;
+  padding: 0 1.5rem;
+  font-size: .83rem;
+}
+
+#credit-cycles .cc-slim-cta .budget-icon {
+  inline-size: .78rem;
+  block-size: .78rem;
+}
+
+/* ---------- 2. Unified Overview + Monthly 1..31 Billing Axis (Zero Nested Boxes) ---------- */
+#credit-cycles .cc-overview {
+  display: grid;
+  gap: .62rem;
+  padding: .82rem .94rem .86rem;
+  border: 1px solid var(--t2-glass-border);
+  border-radius: var(--t2-r-card);
+  background: var(--t2-surface-peach);
+  box-shadow: var(--t2-shadow-card);
+}
+
+#credit-cycles .cc-overview-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .4rem;
+}
+
+#credit-cycles .cc-overview-label {
+  color: var(--t2-ink-2);
+  font-size: .76rem;
+  font-weight: 600;
+}
+
+#credit-cycles .cc-overview-links {
+  display: inline-flex;
+  align-items: center;
+  gap: .65rem;
+}
+
+#credit-cycles .cc-overview-links button,
+#credit-cycles .cc-foot-links button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: .08rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--t2-ink-2);
+  font-size: .75rem;
+  font-weight: 620;
+}
+
+#credit-cycles .cc-overview-links button::before,
+#credit-cycles .cc-foot-links button::before {
+  content: "";
+  position: absolute;
+  inset: -.5rem -.25rem;
+}
+
+#credit-cycles .cc-overview-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) auto;
+  align-items: center;
+  gap: .65rem;
+}
+
+#credit-cycles .cc-overview-primary {
+  display: grid;
+  gap: .1rem;
+  min-inline-size: 0;
+}
+
+#credit-cycles .cc-overview-figure {
+  color: var(--t2-ink);
+  font-size: clamp(1.65rem, 7.6vw, 2.02rem);
+  font-weight: 800;
+  letter-spacing: -.025em;
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+}
+
+#credit-cycles .cc-overview-figure.is-debt {
+  color: var(--t2-accent);
+}
+
+#credit-cycles .cc-overview-primary small,
+#credit-cycles .cc-overview-nearest small {
+  color: var(--t2-muted);
+  font-size: .72rem;
+  line-height: 1.3;
+}
+
+#credit-cycles .cc-overview-nearest {
+  display: grid;
+  justify-items: end;
+  gap: .08rem;
+  padding-inline-start: .75rem;
+  border-inline-start: 1px solid var(--t2-accent-border);
+  text-align: end;
+}
+
+#credit-cycles .cc-overview-nearest-btn {
+  padding-block: 0;
+  padding-inline-end: 0;
+  border-top: 0;
+  border-right: 0;
+  border-bottom: 0;
+  background: transparent;
+}
+
+#credit-cycles .cc-overview-nearest span {
+  display: inline-flex;
+  align-items: center;
+  gap: .08rem;
+  color: var(--t2-ink-2);
+  font-size: .71rem;
+}
+
+#credit-cycles .cc-overview-nearest strong {
+  color: var(--t2-ink);
+  font-size: 1.02rem;
+  font-weight: 760;
+  line-height: 1.2;
+}
+
+#credit-cycles .cc-overview-nearest strong.is-urgent {
+  color: var(--t2-danger-ink);
+}
+
+/* Visual 1..31 Monthly Billing Axis */
+#credit-cycles .cc-axis-block {
+  display: grid;
+  gap: .44rem;
+  padding-top: .58rem;
+  border-top: 1px solid var(--t2-accent-border);
+}
+
+#credit-cycles .cc-axis-legend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .4rem;
+  color: var(--t2-ink-2);
+  font-size: .7rem;
+  font-weight: 600;
+}
+
+#credit-cycles .cc-axis-keys {
+  display: inline-flex;
+  align-items: center;
+  gap: .55rem;
+}
+
+#credit-cycles .cc-axis-keys b {
+  display: inline-flex;
+  align-items: center;
+  gap: .2rem;
+  font-weight: 580;
+  color: var(--t2-muted);
+}
+
+#credit-cycles .cc-axis-keys i {
+  display: inline-block;
+  inline-size: .4rem;
+  block-size: .4rem;
+  border-radius: 50%;
+}
+
+#credit-cycles .cc-axis-keys i.is-stmt { background: var(--t2-sky-ink); }
+#credit-cycles .cc-axis-keys i.is-due { background: var(--t2-accent); }
+#credit-cycles .cc-axis-keys i.is-now { background: var(--t2-mint-ink); }
+
+#credit-cycles .cc-axis-rail-wrap {
+  display: grid;
+  gap: .26rem;
+  padding-top: .82rem;
+}
+
+#credit-cycles .cc-axis-rail {
+  position: relative;
+  block-size: .28rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-line-strong);
+}
+
+#credit-cycles .cc-axis-dot {
+  position: absolute;
+  top: 50%;
+  z-index: 1;
+  inline-size: .48rem;
+  block-size: .48rem;
+  transform: translate(-50%, -50%);
+  border: 1.5px solid var(--t2-surface);
+  border-radius: 50%;
+}
+
+#credit-cycles .cc-axis-dot.is-stmt {
+  background: var(--t2-sky-ink);
+}
+
+#credit-cycles .cc-axis-dot.is-due {
+  background: var(--t2-accent);
+}
+
+#credit-cycles .cc-axis-dot.is-both {
+  inline-size: .58rem;
+  block-size: .58rem;
+  border: 2px solid var(--t2-accent);
+  background: var(--t2-sky-ink);
+  box-shadow: 0 0 0 1px var(--t2-surface);
+}
+
+#credit-cycles .cc-axis-today {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  inline-size: .62rem;
+  block-size: .62rem;
+  transform: translate(-50%, -50%);
+  border: 2px solid var(--t2-surface);
+  border-radius: 50%;
+  background: var(--t2-mint-ink);
+  box-shadow: var(--t2-shadow-soft);
+}
+
+#credit-cycles .cc-axis-today em {
+  position: absolute;
+  bottom: calc(100% + 2px);
+  left: 50%;
+  transform: translateX(-50%);
+  font-style: normal;
+  font-size: .62rem;
+  font-weight: 740;
+  color: var(--t2-mint-ink);
+  white-space: nowrap;
+}
+
+#credit-cycles .cc-axis-ticks {
+  display: flex;
+  justify-content: space-between;
+  color: var(--t2-muted);
+  font-size: .65rem;
+}
+
+#credit-cycles .cc-axis-advice,
+#credit-cycles .cc-liquidity-line {
+  display: flex;
+  align-items: baseline;
+  gap: .38rem;
+  padding-top: .14rem;
+  font-size: .74rem;
+  line-height: 1.38;
+  color: var(--t2-ink-2);
+}
+
+#credit-cycles .cc-advice-spark {
+  flex: none;
+  padding: .08rem .42rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-mint-bg);
+  color: var(--t2-mint-ink);
+  font-size: .67rem;
+  font-weight: 720;
+}
+
+#credit-cycles .cc-advice-spark.is-sky {
+  background: var(--t2-sky-bg);
+  color: var(--t2-sky-ink);
+}
+
+#credit-cycles .cc-advice-spark.is-peach {
+  background: var(--t2-peach-bg);
+  color: var(--t2-peach-ink);
+}
+
+#credit-cycles .cc-advice-text b {
+  color: var(--t2-ink);
+  font-weight: 720;
+}
+
+#credit-cycles .cc-advice-text em {
+  font-style: normal;
+  color: var(--t2-mint-ink);
+  font-weight: 780;
+}
+
+#credit-cycles .cc-advice-text em.is-danger {
+  color: var(--t2-danger-ink);
+}
+
+/* ---------- 3. Minimal Underline Tabs (Matches service-home .hub-tabs, Zero Box Clutter) ---------- */
+#credit-cycles .cc-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-bottom: 1px solid var(--t2-line);
+}
+
+#credit-cycles .cc-tabs button {
+  position: relative;
+  min-block-size: 2.3rem;
+  padding: .2rem .1rem .4rem;
+  border: 0;
+  background: transparent;
+  color: var(--t2-muted);
+  font-size: .82rem;
+  font-weight: 580;
+  text-align: center;
+  white-space: nowrap;
+}
+
+#credit-cycles .cc-tabs button[aria-selected="true"] {
+  color: var(--t2-ink);
+  font-weight: 760;
+}
+
+#credit-cycles .cc-tabs button[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: .1rem;
+  left: 0;
+  inline-size: 1.35rem;
+  block-size: .2rem;
+  margin-inline: auto;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-cta);
+}
+
+/* ---------- 4. Tactile Pastel Credit Card Deck ---------- */
+#credit-cycles .cc-wallet-deck {
+  display: grid;
+  gap: .62rem;
+}
+
+#credit-cycles .cc-wallet-card,
+#credit-cycles .cc-preview-card {
+  position: relative;
+  min-inline-size: 0;
+  overflow: hidden;
+  display: grid;
+  border: 1px solid var(--t2-glass-border);
+  border-radius: var(--t2-r-lg);
+  background: var(--t2-surface);
+  box-shadow: var(--t2-shadow-soft);
+}
+
+/* Subtle bank-card diagonal sheen + translucent dual-circle brand watermark */
+.cc-card-watermark {
+  position: absolute;
+  bottom: 2.15rem;
+  inset-inline-end: .45rem;
+  inline-size: 4.2rem;
+  block-size: 2.75rem;
+  color: var(--t2-ink);
+  pointer-events: none;
+}
+
+#credit-cycles .is-tone-peach {
+  background: linear-gradient(135deg, var(--t2-surface) 36%, var(--t2-peach-bg) 175%);
+}
+#credit-cycles .is-tone-sky {
+  background: linear-gradient(135deg, var(--t2-surface) 36%, var(--t2-sky-bg) 168%);
+}
+#credit-cycles .is-tone-mint {
+  background: linear-gradient(135deg, var(--t2-surface) 36%, var(--t2-mint-bg) 168%);
+}
+#credit-cycles .is-tone-butter {
+  background: linear-gradient(135deg, var(--t2-surface) 36%, var(--t2-butter-bg) 168%);
+}
+#credit-cycles .is-tone-lavender {
+  background: linear-gradient(135deg, var(--t2-surface) 36%, var(--t2-lavender-bg) 168%);
+}
+
+#credit-cycles .cc-wallet-card.is-urgent {
+  border-color: var(--t2-accent-border);
+}
+
+#credit-cycles .cc-wallet-card.is-highlighted {
+  border-color: var(--t2-accent);
+  box-shadow: var(--t2-focus-ring), var(--t2-shadow-card);
+}
+
+#credit-cycles .cc-wallet-main {
+  display: grid;
+  min-inline-size: 0;
+  gap: .62rem;
+  padding: .82rem .88rem .68rem;
+  cursor: pointer;
+}
+
+#credit-cycles .cc-wallet-top {
+  display: grid;
+  grid-template-columns: 2.15rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .54rem;
+}
+
+#credit-cycles .cc-wallet-top .assets-row-icon {
+  inline-size: 2.15rem;
+  block-size: 2.15rem;
+  border-radius: 50%;
+  border: 1.5px solid var(--t2-surface);
+  box-shadow: var(--t2-shadow-soft);
+}
+
+#credit-cycles .cc-wallet-title {
+  min-inline-size: 0;
+}
+
+#credit-cycles .cc-wallet-name-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .32rem;
+}
+
+#credit-cycles .cc-wallet-name-row h3 {
+  margin: 0;
+  color: var(--t2-ink);
+  font-size: .93rem;
+  font-weight: 740;
+  line-height: 1.28;
+  overflow-wrap: anywhere;
+}
+
+#credit-cycles .cc-mini-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: .08rem .44rem;
+  border-radius: var(--t2-r-pill);
+  font-size: .67rem;
+  font-weight: 680;
+  line-height: 1.28;
+  white-space: nowrap;
+}
+
+#credit-cycles .cc-mini-tag.is-peach { background: var(--t2-peach-bg); color: var(--t2-peach-ink); }
+#credit-cycles .cc-mini-tag.is-butter { background: var(--t2-butter-bg); color: var(--t2-butter-ink); }
+#credit-cycles .cc-mini-tag.is-mint { background: var(--t2-mint-bg); color: var(--t2-mint-ink); }
+#credit-cycles .cc-mini-tag.is-sky { background: var(--t2-sky-bg); color: var(--t2-sky-ink); }
+#credit-cycles .cc-mini-tag.is-neutral { background: var(--t2-well); color: var(--t2-muted); }
+
+#credit-cycles .cc-wallet-amount {
+  display: grid;
+  justify-items: end;
+  text-align: end;
+  line-height: 1.18;
+}
+
+#credit-cycles .cc-wallet-amount small {
+  color: var(--t2-muted);
+  font-size: .66rem;
+}
+
+#credit-cycles .cc-wallet-amount strong {
+  color: var(--t2-ink);
+  font-size: 1.02rem;
+  font-weight: 780;
+  white-space: nowrap;
+}
+
+#credit-cycles .cc-wallet-amount strong.is-debt {
+  color: var(--t2-accent);
+}
+
+#credit-cycles .cc-wallet-amount strong.is-clear {
+  color: var(--t2-ink-2);
+}
+
+#credit-cycles .cc-wallet-amount strong.is-mint-clear {
+  color: var(--t2-mint-ink);
+}
+
+#credit-cycles .cc-wallet-amount .cc-sub-amt {
+  font-style: normal;
+  color: var(--t2-muted);
+  font-size: .64rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Integrated Visual Cycle Node Track directly on Card Face */
+#credit-cycles .cc-face-timeline {
+  display: grid;
+  grid-template-columns: auto minmax(2.5rem, 1fr) auto;
+  align-items: center;
+  gap: .5rem;
+  padding-top: .12rem;
+}
+
+#credit-cycles .cc-face-node {
+  display: grid;
+  gap: .04rem;
+  line-height: 1.22;
+}
+
+#credit-cycles .cc-face-node.is-end {
+  justify-items: end;
+  text-align: end;
+}
+
+#credit-cycles .cc-face-node small {
+  color: var(--t2-muted);
+  font-size: .66rem;
+}
+
+#credit-cycles .cc-face-node strong {
+  color: var(--t2-ink);
+  font-size: .82rem;
+  font-weight: 740;
+}
+
+#credit-cycles .cc-face-node strong.is-urgent,
+#credit-cycles .cc-face-node span.is-urgent {
+  color: var(--t2-danger-ink);
+}
+
+#credit-cycles .cc-face-node span.is-mint-ok {
+  color: var(--t2-mint-ink);
+  font-weight: 660;
+}
+
+#credit-cycles .cc-face-node span {
+  color: var(--t2-ink-2);
+  font-size: .67rem;
+}
+
+#credit-cycles .cc-face-node strong.is-faint {
+  color: var(--t2-faint);
+  font-weight: 640;
+}
+
+#credit-cycles .cc-face-connector {
+  --cc-track-ink: var(--t2-sky-ink);
+  --cc-track-fill: linear-gradient(90deg, var(--t2-sky-bg), var(--t2-sky-ink));
+  display: grid;
+  justify-items: center;
+  gap: .26rem;
+  min-inline-size: 0;
+}
+
+#credit-cycles .cc-face-connector.is-mint {
+  --cc-track-ink: var(--t2-mint-ink);
+  --cc-track-fill: var(--t2-mint-cta);
+}
+
+#credit-cycles .cc-face-connector.is-peach {
+  --cc-track-ink: var(--t2-accent);
+  --cc-track-fill: var(--t2-cta);
+}
+
+#credit-cycles .cc-face-line {
+  position: relative;
+  display: block;
+  inline-size: calc(100% - .5rem);
+  block-size: .18rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-track);
+}
+
+#credit-cycles .cc-face-line::before,
+#credit-cycles .cc-face-line::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  inline-size: .36rem;
+  block-size: .36rem;
+  transform: translateY(-50%);
+  border: 1.5px solid var(--t2-line-strong);
+  border-radius: 50%;
+  background: var(--t2-surface);
+}
+
+#credit-cycles .cc-face-line::before {
+  inset-inline-start: -.18rem;
+  border-color: var(--cc-track-ink);
+}
+
+#credit-cycles .cc-face-line::after {
+  inset-inline-end: -.18rem;
+}
+
+#credit-cycles .cc-line-fill {
+  display: block;
+  block-size: 100%;
+  border-radius: inherit;
+  background: var(--cc-track-fill);
+}
+
+#credit-cycles .cc-line-cursor {
+  position: absolute;
+  top: 50%;
+  z-index: 1;
+  inline-size: .5rem;
+  block-size: .5rem;
+  transform: translate(-50%, -50%);
+  border: 1.5px solid var(--t2-surface);
+  border-radius: 50%;
+  background: var(--cc-track-ink);
+  box-shadow: var(--t2-shadow-soft);
+}
+
+#credit-cycles .cc-face-dashed {
+  display: block;
+  inline-size: 100%;
+  border-top: 1.5px dashed var(--t2-line-strong);
+}
+
+#credit-cycles .cc-face-free {
+  font-style: normal;
+  font-size: .68rem;
+  font-weight: 660;
+  color: var(--t2-ink-2);
+  white-space: nowrap;
+}
+
+#credit-cycles .cc-face-connector.is-dashed .cc-face-free {
+  color: var(--t2-muted);
+  font-weight: 580;
+}
+
+#credit-cycles .cc-face-free.is-mint {
+  color: var(--t2-mint-ink);
+  font-weight: 740;
+}
+
+/* Optional Whisper-Slim Inline Perks Strip (Installments + Annual Fee Waiver) */
+#credit-cycles .cc-card-perks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .34rem;
+  padding: 0 .88rem .48rem;
+}
+
+#credit-cycles .cc-perk-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: .22rem;
+  block-size: 1.38rem;
+  padding: 0 .5rem;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  font-size: .67rem;
+  font-weight: 660;
+  white-space: nowrap;
+}
+
+#credit-cycles button.cc-perk-pill::before {
+  content: "";
+  position: absolute;
+  inset: -.52rem -.1rem;
+}
+
+#credit-cycles .cc-perk-pill.is-sky {
+  background: var(--t2-sky-bg);
+  color: var(--t2-sky-ink);
+}
+
+#credit-cycles .cc-perk-pill.is-butter {
+  padding-inline-end: .2rem;
+  background: var(--t2-butter-bg);
+  color: var(--t2-butter-ink);
+}
+
+#credit-cycles .cc-perk-pill.is-mint {
+  background: var(--t2-mint-bg);
+  color: var(--t2-mint-ink);
+}
+
+#credit-cycles .cc-perk-pill.is-neutral {
+  background: var(--t2-well);
+  color: var(--t2-ink-2);
+}
+
+#credit-cycles .cc-swipe-plus {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  block-size: 1.08rem;
+  padding: 0 .34rem;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-surface);
+  color: var(--t2-accent-strong);
+  font-size: .64rem;
+  font-weight: 780;
+}
+
+#credit-cycles .cc-swipe-plus::before {
+  content: "";
+  position: absolute;
+  inset: -.68rem -.28rem;
+}
+
+/* Slim Card Footer Strip with Compact Micro Controls */
+#credit-cycles .cc-wallet-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  min-inline-size: 0;
+  min-block-size: 2.05rem;
+  padding: .3rem .88rem .38rem;
+  border-top: 1px solid var(--t2-line);
+}
+
+#credit-cycles .cc-wallet-meta {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: .36rem;
+  min-inline-size: 0;
+  overflow: hidden;
+  color: var(--t2-muted);
+  font-size: .7rem;
+}
+
+#credit-cycles .cc-wallet-meta > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#credit-cycles .cc-wallet-meta > span.is-high-util {
+  color: var(--t2-accent-strong);
+  font-weight: 660;
+}
+
+#credit-cycles .cc-wallet-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: .52rem;
+  flex: none;
+}
+
+#credit-cycles .cc-link-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: .08rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--t2-ink-2);
+  font-size: .74rem;
+  font-weight: 620;
+  white-space: nowrap;
+}
+
+#credit-cycles .cc-link-btn::before {
+  content: "";
+  position: absolute;
+  inset: -.48rem -.2rem;
+}
+
+/* Dainty 25px micro-pill button with 44px touch target */
+#credit-cycles .cc-micro-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  block-size: 1.56rem;
+  padding: 0 .6rem;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-well);
+  color: var(--t2-ink-2);
+  font-size: .72rem;
+  font-weight: 680;
+  white-space: nowrap;
+}
+
+#credit-cycles .cc-micro-pill::before {
+  content: "";
+  position: absolute;
+  inset: -.48rem -.14rem;
+  border-radius: var(--t2-r-pill);
+}
+
+#credit-cycles .cc-micro-pill.is-accent {
+  background: var(--t2-accent-soft);
+  color: var(--t2-accent-strong);
+}
+
+#credit-cycles .cc-filter-empty {
+  display: grid;
+  justify-items: center;
+  gap: .35rem;
+  padding: 1.4rem 1rem;
+  border-radius: var(--t2-r-lg);
+  background: var(--t2-surface);
+  color: var(--t2-muted);
+  font-size: .8rem;
+}
+
+#credit-cycles .cc-filter-empty p {
+  margin: 0;
+}
+
+/* ---------- 5. Single Borderless Bank Emblem Matrix (Replaces 6 Stacked Small Boxes) ---------- */
+#credit-cycles .cc-dock-panel {
+  padding: .72rem .82rem .8rem;
+  border: 1px solid var(--t2-glass-border);
+  border-radius: var(--t2-r-card);
+  background: var(--t2-surface);
+  box-shadow: var(--t2-shadow-soft);
+}
+
+#credit-cycles .cc-dock-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .4rem;
+  margin-bottom: .52rem;
+  padding-inline: .1rem;
+}
+
+#credit-cycles .cc-dock-head h2 {
+  margin: 0;
+  color: var(--t2-ink);
+  font-size: .86rem;
+  font-weight: 740;
+}
+
+#credit-cycles .cc-dock-head span {
+  color: var(--t2-muted);
+  font-size: .7rem;
+}
+
+#credit-cycles .cc-dock-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  row-gap: .52rem;
+  column-gap: .25rem;
+}
+
+#credit-cycles .cc-dock-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .16rem;
+  padding: .3rem .15rem;
+  border: 0;
+  border-radius: var(--t2-r-md);
+  background: transparent;
+  text-align: center;
+}
+
+#credit-cycles .cc-dock-item:active {
+  background: var(--t2-well);
+}
+
+#credit-cycles .cc-dock-item .assets-row-icon {
+  inline-size: 2.35rem;
+  block-size: 2.35rem;
+  border-radius: 50%;
+}
+
+#credit-cycles .cc-dock-item strong {
+  color: var(--t2-ink);
+  font-size: .78rem;
+  font-weight: 660;
+  line-height: 1.25;
+}
+
+#credit-cycles .cc-dock-item small {
+  color: var(--t2-muted);
+  font-size: .66rem;
+  line-height: 1.2;
+}
+
+/* ---------- Collapsible Other Liabilities & Quiet Footer Links ---------- */
+#credit-cycles .cc-other-panel {
+  border: 1px solid var(--t2-glass-border);
+  border-radius: var(--t2-r-lg);
+  background: var(--t2-surface);
+  box-shadow: var(--t2-shadow-soft);
+  overflow: hidden;
+}
+
+#credit-cycles .cc-other-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  inline-size: 100%;
+  min-block-size: 2.55rem;
+  padding: .42rem .88rem;
+  border: 0;
+  background: transparent;
+  color: var(--t2-ink-2);
+  font-size: .78rem;
+  font-weight: 600;
+}
+
+#credit-cycles .cc-other-head b {
+  display: inline-flex;
+  align-items: center;
+  gap: .14rem;
+  color: var(--t2-accent);
+  font-weight: 660;
+}
+
+#credit-cycles .cc-other-head .cc-chevron-mini {
+  transform: rotate(90deg);
+}
+
+#credit-cycles .cc-other-head.is-open .cc-chevron-mini {
+  transform: rotate(-90deg);
+}
+
+#credit-cycles .cc-other-rows {
+  border-top: 1px solid var(--t2-line);
+}
+
+#credit-cycles .cc-other-item {
+  display: grid;
+  grid-template-columns: 1.95rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .5rem;
+  padding: .5rem .88rem;
+}
+
+#credit-cycles .cc-other-item + .cc-other-item {
+  border-top: 1px solid var(--t2-line);
+}
+
+#credit-cycles .cc-other-item .assets-row-icon {
+  inline-size: 1.95rem;
+  block-size: 1.95rem;
+  border-radius: 50%;
+}
+
+#credit-cycles .cc-other-copy {
+  display: flex;
+  align-items: baseline;
+  gap: .4rem;
+  min-inline-size: 0;
+}
+
+#credit-cycles .cc-other-copy strong {
+  font-size: .82rem;
+  font-weight: 680;
+  color: var(--t2-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#credit-cycles .cc-other-copy small {
+  color: var(--t2-muted);
+  font-size: .72rem;
+  white-space: nowrap;
+}
+
+#credit-cycles .cc-foot-links {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .45rem;
+  padding: .25rem 0;
+  color: var(--t2-muted);
+  font-size: .74rem;
+}
+
+#credit-cycles .cc-foot-links i {
+  font-style: normal;
+}
+
+/* ---------- 6. Compact Editor: Live Card Face + Hairline Table Rows (plan-savings style) ---------- */
+#credit-cycles .cc-editor-form {
+  display: grid;
+  gap: .68rem;
+}
+
+#credit-cycles .cc-preview-card {
+  gap: .58rem;
+  padding: .85rem .92rem;
+  box-shadow: var(--t2-shadow-card);
+}
+
+#credit-cycles .cc-preview-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: .38rem;
+  border-top: 1px solid var(--t2-line);
+  color: var(--t2-muted);
+  font-size: .73rem;
+}
+
+#credit-cycles .cc-sheet-group {
+  padding: 0 .88rem;
+  border: 1px solid var(--t2-glass-border);
+  border-radius: var(--t2-r-card);
+  background: var(--t2-surface);
+  box-shadow: var(--t2-shadow-soft);
+}
+
+#credit-cycles .cc-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: .6rem;
+  min-block-size: 2.75rem;
+  padding: .22rem 0;
+  border-top: 1px solid var(--t2-line);
+}
+
+#credit-cycles .cc-sheet-group > .cc-row:first-child,
+#credit-cycles #cc-cycle-fields > .cc-row:first-child {
+  border-top: 0;
+}
+
+#credit-cycles #cc-cycle-fields {
+  border-top: 1px solid var(--t2-line);
+}
+
+#credit-cycles .cc-sheet-group > #cc-cycle-fields:first-child {
+  border-top: 0;
+}
+
+#credit-cycles .cc-row-label {
+  color: var(--t2-ink);
+  font-size: .85rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+#credit-cycles .cc-row-input {
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 2.1rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--t2-ink);
+  font: inherit;
+  font-size: .86rem;
+  text-align: end;
+  outline: none;
+}
+
+#credit-cycles .cc-row-input::placeholder {
+  color: var(--t2-faint);
+}
+
+#credit-cycles .cc-row-money {
+  display: inline-flex;
+  align-items: baseline;
+  justify-self: end;
+  gap: .08rem;
+  max-inline-size: 100%;
+}
+
+#credit-cycles .cc-row-money b {
+  color: var(--t2-accent);
+  font-size: .92rem;
+  font-weight: 760;
+}
+
+#credit-cycles .cc-row-money input {
+  inline-size: calc(var(--cc-amt-ch, 3) * 1ch + .08rem);
+  max-inline-size: 11.5rem;
+  min-inline-size: 0;
+  min-block-size: 2.1rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--t2-accent);
+  font: inherit;
+  font-size: 1.04rem;
+  font-weight: 780;
+  text-align: end;
+  outline: none;
+}
+
+#credit-cycles .cc-row-money.is-sub-money b {
+  color: var(--t2-ink-2);
+  font-size: .84rem;
+  font-weight: 660;
+}
+
+#credit-cycles .cc-row-money.is-sub-money.is-empty b {
+  display: none;
+}
+
+#credit-cycles .cc-row-money.is-sub-money input {
+  color: var(--t2-ink);
+  font-size: .92rem;
+  font-weight: 700;
+}
+
+#credit-cycles .cc-row-money.is-sub-money input::placeholder {
+  color: var(--t2-faint);
+  font-size: .85rem;
+  font-weight: 450;
+}
+
+#credit-cycles .cc-row-bank-val {
+  display: inline-flex;
+  align-items: center;
+  justify-self: end;
+  gap: .36rem;
+  min-inline-size: 0;
+}
+
+#credit-cycles .cc-bank-mini-icon .assets-row-icon {
+  inline-size: 1.32rem;
+  block-size: 1.32rem;
+  border-radius: 50%;
+}
+#credit-cycles .cc-bank-mini-icon .account-bank-logo,
+#credit-cycles .cc-bank-mini-icon .account-brand-svg {
+  inline-size: .9rem;
+  block-size: .9rem;
+}
+
+/* Borderless right-aligned inline picker trigger inside hairline row */
+#credit-cycles .cc-row-select .t2-picker-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  justify-self: end;
+  gap: .26rem;
+  inline-size: auto;
+  max-inline-size: 100%;
+  min-block-size: 2.15rem;
+  padding: .15rem 0;
+  border: 0;
+  border-radius: var(--t2-r-sm);
+  background: transparent;
+  box-shadow: none;
+  color: var(--t2-ink);
+  font-size: .86rem;
+  font-weight: 650;
+}
+
+#credit-cycles .cc-row-select .t2-picker-chevron {
+  display: block;
+  flex: none;
+  inline-size: .88rem;
+  block-size: .88rem;
+  color: var(--t2-muted);
+}
+
+/* Slim 28px right-aligned inline segmented toggle */
+#credit-cycles .cc-inline-seg {
+  display: inline-flex;
+  justify-self: end;
+  padding: .14rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-track);
+}
+
+#credit-cycles .cc-inline-seg button {
+  min-block-size: 1.66rem;
+  padding: .12rem .64rem;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  background: transparent;
+  color: var(--t2-ink-2);
+  font-size: .75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+#credit-cycles .cc-inline-seg button[aria-checked="true"] {
+  background: var(--t2-surface);
+  color: var(--t2-accent-strong);
+  font-weight: 720;
+  box-shadow: var(--t2-shadow-soft);
+}
+
+/* Compact inline reminder pills */
+#credit-cycles .cc-row-remind {
+  padding-block: .36rem;
+}
+
+#credit-cycles .cc-remind-inline {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: .28rem;
+}
+
+#credit-cycles .cc-remind-inline button {
+  position: relative;
+  block-size: 1.56rem;
+  padding: 0 .52rem;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-well);
+  color: var(--t2-ink-2);
+  font-size: .71rem;
+  font-weight: 620;
+  white-space: nowrap;
+}
+
+#credit-cycles .cc-remind-inline button::before {
+  content: "";
+  position: absolute;
+  inset: -.48rem -.08rem;
+}
+
+#credit-cycles .cc-remind-inline button[aria-checked="true"] {
+  background: var(--t2-accent-soft);
+  color: var(--t2-accent-strong);
+  font-weight: 740;
+}
+
+#credit-cycles .cc-row > .switch {
+  justify-self: end;
+}
+
+#credit-cycles .cc-swipe-pair {
+  display: inline-flex;
+  align-items: center;
+  justify-self: end;
+  gap: .25rem;
+  color: var(--t2-muted);
+  font-size: .78rem;
+}
+
+#credit-cycles .cc-swipe-pair input {
+  inline-size: 2.75rem;
+  block-size: 2.05rem;
+  padding: 0 .25rem;
+  border: 1px solid var(--t2-line);
+  border-radius: var(--t2-r-md);
+  background: var(--t2-well);
+  color: var(--t2-ink);
+  font: inherit;
+  font-size: .88rem;
+  font-weight: 740;
+  text-align: center;
+  outline: none;
+}
+
+#credit-cycles .cc-swipe-pair input::-webkit-inner-spin-button,
+#credit-cycles .cc-swipe-pair input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+/* Single-Card Repayment & Balance Snapshot History */
+#credit-cycles .cc-hist-group {
+  padding-block: .18rem .22rem;
+}
+
+#credit-cycles .cc-hist-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .4rem;
+  min-block-size: 2.15rem;
+  color: var(--t2-ink-2);
+  font-size: .78rem;
+  font-weight: 660;
+}
+
+#credit-cycles .cc-hist-head small {
+  color: var(--t2-muted);
+  font-size: .7rem;
+  font-weight: 560;
+}
+
+#credit-cycles .cc-hist-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .48rem;
+  padding: .42rem 0;
+  border-top: 1px solid var(--t2-line);
+}
+
+#credit-cycles .cc-hist-copy {
+  display: grid;
+  gap: .04rem;
+  min-inline-size: 0;
+}
+
+#credit-cycles .cc-hist-copy strong {
+  color: var(--t2-ink);
+  font-size: .82rem;
+  font-weight: 740;
+}
+
+#credit-cycles .cc-hist-copy small {
+  color: var(--t2-muted);
+  font-size: .68rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#credit-cycles .cc-hist-bal {
+  color: var(--t2-ink-2);
+  font-size: .74rem;
+  font-weight: 620;
+  white-space: nowrap;
+}
+
+#credit-cycles .cc-form-error,
+.cc-repay-sheet .cc-form-error {
+  margin: 0;
+  padding: .48rem .72rem;
+  border-radius: var(--t2-r-md);
+  background: var(--t2-danger-soft);
+  color: var(--t2-danger-ink);
+  font-size: .78rem;
+  font-weight: 620;
+}
+
+#credit-cycles .cc-editor-foot {
+  display: grid;
+  justify-items: center;
+  gap: .5rem;
+  padding-top: .15rem;
+}
+
+#credit-cycles .cc-text-danger {
+  min-block-size: 2rem;
+  padding: .2rem .75rem;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  background: transparent;
+  color: var(--t2-danger-ink);
+  font-size: .78rem;
+  font-weight: 620;
+}
+
+/* ---------- Compact Repayment Dialog ---------- */
+.cc-repay-sheet {
+  display: grid;
+  gap: .66rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.cc-repay-card-summary {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  padding: .64rem .78rem;
+  border-radius: var(--t2-r-lg);
+  background: var(--t2-surface-peach);
+}
+
+.cc-repay-card-summary .assets-row-icon {
+  flex: none;
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  border-radius: 50%;
+  border: 1.5px solid var(--t2-surface);
+  box-shadow: var(--t2-shadow-soft);
+}
+
+.cc-repay-summary-copy {
+  display: grid;
+  gap: .06rem;
+  min-inline-size: 0;
+}
+
+.cc-repay-summary-copy span {
+  color: var(--t2-ink-2);
+  font-size: .71rem;
+}
+
+.cc-repay-summary-copy strong {
+  color: var(--t2-ink);
+  font-size: 1.08rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.cc-repay-summary-copy small {
+  color: var(--t2-muted);
+  font-size: .7rem;
+}
+
+.cc-repay-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .2rem;
+  padding: .18rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-track);
+}
+
+.cc-repay-tabs button {
+  min-block-size: 1.95rem;
+  padding: .2rem .45rem;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  background: transparent;
+  color: var(--t2-ink-2);
+  font-family: inherit;
+  font-size: .77rem;
+  font-weight: 640;
+}
+
+.cc-repay-tabs button[aria-selected="true"] {
+  background: var(--t2-surface);
+  color: var(--t2-accent);
+  font-weight: 740;
+  box-shadow: var(--t2-shadow-soft);
+}
+
+.cc-repay-tabs button:disabled {
+  color: var(--t2-faint);
+}
+
+.cc-repay-form {
+  display: grid;
+  gap: .56rem;
+}
+
+.cc-sheet-amount-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  padding: .48rem .76rem;
+  border: 1px solid var(--t2-line);
+  border-radius: var(--t2-r-md);
+  background: var(--t2-well);
+}
+
+.cc-sheet-amount-row:focus-within {
+  border-color: var(--t2-accent);
+  background: var(--t2-surface);
+  box-shadow: var(--t2-focus-ring);
+}
+
+.cc-sheet-amount-row > span {
+  color: var(--t2-ink-2);
+  font-size: .8rem;
+  font-weight: 620;
+}
+
+.cc-sheet-amount-input {
+  display: inline-flex;
+  align-items: baseline;
+  gap: .08rem;
+}
+
+.cc-sheet-amount-input b {
+  color: var(--t2-accent);
+  font-size: .95rem;
+  font-weight: 760;
+}
+
+.cc-sheet-amount-input input {
+  inline-size: calc(var(--cc-amt-ch, 4) * 1ch + .08rem);
+  max-inline-size: 10rem;
+  min-inline-size: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--t2-ink);
+  font: inherit;
+  font-size: 1.06rem;
+  font-weight: 780;
+  text-align: end;
+  outline: none;
+}
+
+.cc-sheet-amount-row.is-sub-row {
+  padding-block: .38rem;
+}
+
+.cc-sheet-amount-row.is-sub-row input {
+  font-size: .92rem;
+  font-weight: 680;
+}
+
+.cc-sheet-amount-row.is-sub-row input::placeholder {
+  color: var(--t2-faint);
+  font-size: .78rem;
+  font-weight: 560;
+}
+
+.cc-sheet-select-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  padding: .36rem .76rem;
+  border: 1px solid var(--t2-line);
+  border-radius: var(--t2-r-md);
+  background: var(--t2-well);
+}
+
+.cc-sheet-select-row > span {
+  flex: none;
+  color: var(--t2-ink-2);
+  font-size: .8rem;
+  font-weight: 620;
+}
+
+.cc-sheet-select-row .t2-picker-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: .24rem;
+  inline-size: auto;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 1.9rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--t2-ink);
+  font-size: .82rem;
+  font-weight: 660;
+}
+
+.cc-sheet-select-row .t2-picker-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cc-sheet-select-row .t2-picker-chevron {
+  flex: none;
+  inline-size: .84rem;
+  block-size: .84rem;
+  color: var(--t2-muted);
+}
+
+.cc-repay-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+}
+
+.cc-repay-presets:empty {
+  display: none;
+}
+
+.cc-mini-chip {
+  position: relative;
+  block-size: 1.65rem;
+  padding: 0 .64rem;
+  border: 1px solid transparent;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-well);
+  color: var(--t2-ink-2);
+  font-family: inherit;
+  font-size: .72rem;
+  font-weight: 640;
+}
+
+.cc-mini-chip::before {
+  content: "";
+  position: absolute;
+  inset: -.45rem -.1rem;
+}
+
+.cc-mini-chip.is-active {
+  border-color: var(--t2-accent-border);
+  background: var(--t2-accent-soft);
+  color: var(--t2-accent-strong);
+  font-weight: 720;
+}
+
+.cc-repay-preview {
+  display: grid;
+  gap: .28rem;
+  padding: .46rem .72rem;
+  border-radius: var(--t2-r-md);
+  background: var(--t2-well);
+  color: var(--t2-ink-2);
+  font-size: .75rem;
+}
+
+.cc-preview-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+}
+
+.cc-repay-preview strong {
+  color: var(--t2-ink);
+  font-weight: 740;
+  text-align: end;
+}
+
+.cc-repay-preview strong.is-mint { color: var(--t2-mint-ink); }
+.cc-repay-preview strong.is-peach { color: var(--t2-accent); }
+.cc-repay-preview strong.is-danger { color: var(--t2-danger-ink); }
+
+/* Override huge default sheet action buttons inside cc-repay-sheet */
+#sheet[data-sheet-variant="cc-repay-sheet"] .sheet-actions {
+  margin-top: .25rem;
+}
+#sheet[data-sheet-variant="cc-repay-sheet"] .sheet-actions > button {
+  min-block-size: 2.3rem;
+  padding: .42rem .9rem;
+  font-size: .82rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #credit-cycles .cc-head-pill,
+  #credit-cycles .cc-slim-cta,
+  #credit-cycles .cc-micro-pill,
+  #credit-cycles .cc-dock-item {
+    transition: transform 140ms cubic-bezier(.2, .8, .2, 1);
+  }
+  #credit-cycles .cc-head-pill:active,
+  #credit-cycles .cc-slim-cta:active,
+  #credit-cycles .cc-micro-pill:active,
+  #credit-cycles .cc-dock-item:active {
+    transform: scale(.96);
+  }
+}
+
+@media (max-width: 360px) {
+  #credit-cycles .cc-overview-main {
+    grid-template-columns: 1fr;
+    gap: .45rem;
+  }
+  #credit-cycles .cc-overview-nearest {
+    justify-items: start;
+    padding-inline-start: 0;
+    padding-top: .42rem;
+    border-inline-start: 0;
+    border-top: 1px solid var(--t2-accent-border);
+    text-align: start;
+  }
+  #credit-cycles .cc-tabs button {
+    font-size: .75rem;
+  }
+  #credit-cycles .cc-face-timeline {
+    gap: .32rem;
+  }
+  #credit-cycles .cc-face-free {
+    font-size: .63rem;
+  }
+}

@@ -1,25 +1,66 @@
 :root {
-  --wish-cta: linear-gradient(108deg, #fa995e, #fa6255);
-  --wish-cta-shadow: 0 .35rem .65rem -.18rem #e95f4952;
+  --wish-cta: var(--t2-cta);
+  --wish-cta-shadow: var(--t2-cta-shadow);
 }
 #goal-editor, #payment-editor, #goal-detail, #sheet[data-sheet-variant^="wish-"] {
-  --wish-ink: #171210;
-  --wish-muted: #746c66;
-  --wish-accent: #b54f34;
-  --wish-line: #e7e4e0;
-  --wish-choice: #feebe3;
+  --wish-ink: var(--t2-ink);
+  --wish-muted: var(--t2-muted);
+  --wish-accent: var(--t2-accent);
+  --wish-line: var(--t2-line);
+  --wish-choice: var(--t2-accent-soft);
   color: var(--wish-ink);
+  font-family: var(--t2-font-sans);
   -webkit-tap-highlight-color: transparent;
 }
-.native-app :is(#goal-editor, #payment-editor, #goal-detail) {
-  padding: 0 clamp(.75rem, calc(4 * var(--budget-unit)), 1.5rem) .8rem;
+.native-app :is(#payment-editor, #goal-detail) {
+  padding: 0 clamp(.75rem, 3.6vw, 1.25rem) .8rem;
   overscroll-behavior: contain;
   scroll-padding-block: .75rem;
 }
-.native-app :is(#goal-editor, #payment-editor, .workspace:has(> #goal-detail.mobile-active)) {
-  background:
-    radial-gradient(ellipse at top right, #f9e9df, transparent 52%),
-    linear-gradient(150deg, #f8efde, #f6f3eb 45%, #f4f0e8);
+.native-app #goal-editor {
+  --wish-gutter: clamp(.88rem, 4.2vw, 1.22rem);
+  --wish-aura-right: var(--t2-canvas-glow-peach);
+  --wish-aura-left: var(--t2-canvas-glow-cream);
+  --wish-aura-wash: var(--t2-canvas-base);
+  --wish-stage-bg:
+    radial-gradient(ellipse 94% 21rem at 100% 0%, var(--wish-aura-right), transparent 58%),
+    radial-gradient(ellipse 90% 19rem at 0% 0%, var(--wish-aura-left), transparent 56%),
+    var(--wish-aura-wash);
+  padding: 0;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scroll-padding-block: .75rem;
+  background: var(--wish-stage-bg);
+}
+.native-app #goal-editor[data-wish-aura="sky"] {
+  --wish-aura-right: var(--t2-sky-bg);
+  --wish-aura-left: var(--t2-canvas-glow-cream);
+  --wish-aura-wash: var(--t2-sky-soft);
+}
+.native-app #goal-editor[data-wish-aura="mint"] {
+  --wish-aura-right: var(--t2-mint-bg);
+  --wish-aura-left: var(--t2-mint-soft);
+  --wish-aura-wash: var(--t2-canvas-base);
+}
+.native-app #goal-editor[data-wish-aura="butter"] {
+  --wish-aura-right: var(--t2-butter-bg);
+  --wish-aura-left: var(--t2-peach-tint);
+  --wish-aura-wash: var(--t2-canvas-base);
+}
+.native-app #goal-editor[data-wish-aura="lavender"] {
+  --wish-aura-right: var(--t2-lavender-bg);
+  --wish-aura-left: var(--t2-peach-tint);
+  --wish-aura-wash: var(--t2-canvas-base);
+}
+#goal-editor [hidden] {
+  display: none !important;
+}
+.native-app #goal-editor.mobile-active {
+  display: flex;
+  flex-direction: column;
+}
+.native-app :is(#payment-editor, .workspace:has(> #goal-detail.mobile-active)) {
+  background: var(--t2-canvas);
 }
 .native-app #goal-detail {
   position: absolute;
@@ -28,64 +69,592 @@
   block-size: auto;
   background: transparent;
 }
-#goal-editor-form, #payment-editor-form { display: flex; flex-direction: column; min-block-size: 100%; }
+#goal-editor-form, #payment-editor-form {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+  min-block-size: 100%;
+}
+
+/* ---------- Shared Editor Header ---------- */
 .wish-editor-header {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  min-block-size: clamp(3.25rem, calc(14.4 * var(--budget-unit)), 4.6rem);
+  align-items: center;
+  min-block-size: 2.95rem;
   padding: 0;
-  gap: .3em;
+  gap: .3rem;
+}
+#goal-editor .wish-editor-header {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  padding: calc(var(--home-status-inset, 0px) + .16rem) clamp(.82rem, 3.8vw, 1.18rem) .22rem;
+  background: var(--wish-stage-bg);
 }
 .wish-editor-header h1 {
   margin: 0;
-  color: inherit;
-  font-size: clamp(1.25rem, calc(5.55 * var(--budget-unit)), 1.85rem);
-  font-weight: 750;
-  letter-spacing: 0;
+  color: var(--t2-ink);
+  font-size: 1.06rem;
+  font-weight: 760;
+  letter-spacing: -.012em;
+  text-align: center;
+  white-space: nowrap;
 }
-.wish-editor-header button {
+.wish-editor-header .wish-back {
+  justify-self: start;
+  display: inline-grid;
+  place-items: center;
+  inline-size: 2.75rem;
   min-inline-size: 2.75rem;
   min-block-size: 2.75rem;
   padding: 0;
+  margin-inline-start: -.55rem;
+  color: var(--t2-ink);
 }
-.wish-back { justify-self: start; text-align: start; }
-.wish-back .budget-icon { inline-size: 1.18em; block-size: 1.18em; transform: rotate(180deg); stroke-width: 2; }
-.wish-top-save { justify-self: end; color: var(--wish-accent); font-weight: 700; }
-:is(#goal-editor, #payment-editor, #goal-detail) .wish-fields {
-  padding: 0 clamp(.65rem, calc(4 * var(--budget-unit)), 1.5rem);
-  background: #fff;
-  border-radius: var(--hm-r-lg);
-  box-shadow: 0 .55rem .9rem -.32rem #7b5d412d;
-  overflow: visible;
+.wish-back .budget-icon {
+  inline-size: 1.05rem;
+  block-size: 1.05rem;
+  transform: rotate(180deg);
+  stroke-width: 2;
 }
-.wish-fields + .wish-fields { margin-block-start: clamp(.75rem, calc(4 * var(--budget-unit)), 1.5rem); }
-.wish-icons {
+.wish-editor-header .wish-top-save {
+  justify-self: end;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 0;
+  min-block-size: 0;
+  block-size: 1.72rem;
+  padding: 0 .72rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-glass);
+  border: 1px solid var(--t2-glass-border);
+  box-shadow: var(--t2-shadow-pill);
+  color: var(--t2-accent-strong);
+  font-size: .75rem;
+  font-weight: 720;
+  white-space: nowrap;
+}
+#goal-editor .wish-top-save {
+  block-size: 1.76rem;
+  padding: 0 .82rem;
+  border: 0;
+  background: var(--t2-cta);
+  box-shadow: var(--t2-cta-shadow-sm);
+  color: #fff;
+  font-size: .76rem;
+}
+#goal-editor .wish-top-save:active:not(:disabled) {
+  background: var(--t2-cta-press);
+}
+.wish-top-save::before {
+  content: "";
+  position: absolute;
+  inset: -.52rem -.15rem;
+}
+
+#goal-editor .wish-head-pill {
+  justify-self: end;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .24rem;
+  block-size: 1.74rem;
+  padding: 0 .7rem;
+  border: 1px solid var(--t2-glass-border);
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-glass);
+  box-shadow: var(--t2-shadow-pill);
+  color: var(--t2-accent-strong);
+  font-size: .75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+#goal-editor .wish-head-pill.is-neutral {
+  color: var(--t2-ink-2);
+  font-weight: 660;
+}
+#goal-editor .wish-head-pill::before {
+  content: "";
+  position: absolute;
+  inset: -.5rem -.14rem;
+}
+#goal-editor .wish-head-pill:active {
+  background: var(--t2-surface);
+}
+
+/* ---------- Goal Studio Shell & 1:1 Postcard Stage ---------- */
+#goal-editor .wish-studio-main {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+  min-inline-size: 0;
+}
+.wish-editor-stage {
+  display: grid;
+  gap: .48rem;
+  padding: .1rem var(--wish-gutter, 1rem) .56rem;
+}
+#goal-editor .wish-postcard {
+  background: var(--t2-surface);
+  border: 1px solid var(--t2-glass-border);
+  border-radius: 1.32rem;
+  box-shadow: var(--t2-shadow-card);
+  overflow: hidden;
+}
+#goal-editor .wish-postcard-cover {
+  position: relative;
+  block-size: 5.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: linear-gradient(138deg, var(--t2-butter-bg) 0%, var(--t2-butter-soft) 54%, var(--t2-peach-tint) 100%);
+}
+#goal-editor .wish-postcard-cover[data-tone="sky"] {
+  background: linear-gradient(138deg, var(--t2-sky-bg) 0%, var(--t2-sky-soft) 56%, var(--t2-peach-tint) 100%);
+}
+#goal-editor .wish-postcard-cover[data-tone="mint"] {
+  background: linear-gradient(138deg, var(--t2-mint-bg) 0%, var(--t2-mint-soft) 58%, var(--t2-surface) 100%);
+}
+#goal-editor .wish-postcard-cover[data-tone="peach"] {
+  background: linear-gradient(138deg, var(--t2-peach-bg) 0%, var(--t2-peach-tint) 58%, var(--t2-butter-soft) 100%);
+}
+#goal-editor .wish-postcard-cover[data-tone="lavender"] {
+  background: linear-gradient(138deg, var(--t2-lavender-bg) 0%, var(--t2-peach-tint) 60%, var(--t2-surface) 100%);
+}
+#goal-editor .wish-postcard-cover.is-photo {
+  block-size: 6.05rem;
+  background: var(--t2-mint-soft);
+}
+#goal-editor .wish-cover-scene {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  pointer-events: none;
+}
+#goal-editor .wish-postcard-cover.is-photo .wish-cover-scene {
+  display: none;
+}
+#goal-editor .wish-cover-photo {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  object-position: center 42%;
+}
+#goal-editor .wish-postcard-cover.is-photo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(34, 27, 24, .22) 0%, rgba(34, 27, 24, .02) 48%, rgba(34, 27, 24, .18) 100%);
+  pointer-events: none;
+}
+#goal-editor .wish-cover-top {
+  position: absolute;
+  inset: .6rem .75rem auto;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .4rem;
+}
+#goal-editor .wish-cover-badge {
+  display: inline-flex;
+  align-items: center;
+  block-size: 1.38rem;
+  padding: 0 .56rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-glass);
+  color: var(--t2-butter-ink);
+  font-size: .68rem;
+  font-weight: 720;
+  max-inline-size: 58%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#goal-editor .wish-cover-badge[data-tone="sky"] { color: var(--t2-sky-ink); }
+#goal-editor .wish-cover-badge[data-tone="mint"] { color: var(--t2-mint-ink); }
+#goal-editor .wish-cover-badge[data-tone="peach"] { color: var(--t2-peach-ink); }
+#goal-editor .wish-cover-badge[data-tone="lavender"] { color: var(--t2-lavender-ink); }
+#goal-editor .wish-cover-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  block-size: 1.48rem;
+  padding: 0 .58rem;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  background: rgba(255, 255, 255, .92);
+  box-shadow: var(--t2-shadow-soft);
+  color: var(--t2-ink-2);
+  font-size: .68rem;
+  font-weight: 660;
+  white-space: nowrap;
+}
+#goal-editor .wish-cover-btn::before {
+  content: "";
+  position: absolute;
+  inset: -.48rem -.12rem;
+}
+#goal-editor .wish-live-orb {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  inline-size: 3.85rem;
+  block-size: 3.85rem;
+  margin-block-start: .42rem;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .94);
+  box-shadow: var(--t2-shadow-pill);
+}
+#goal-editor .wish-live-orb img {
+  inline-size: 2.95rem;
+  block-size: 2.95rem;
+  object-fit: contain;
+}
+#goal-editor .wish-live-orb.is-jar {
+  inline-size: 4.55rem;
+  block-size: 4.55rem;
+  margin-block-start: .56rem;
+  background: transparent;
+  box-shadow: none;
+}
+#goal-editor .wish-live-orb.is-jar img {
+  inline-size: 4.55rem;
+  block-size: 4.55rem;
+}
+#goal-editor .wish-postcard-cover.is-photo .wish-live-orb {
+  display: none;
+}
+#goal-editor .wish-cover-eta {
+  position: absolute;
+  inset: auto .75rem .56rem auto;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  block-size: 1.32rem;
+  padding: 0 .52rem;
+  border-radius: var(--t2-r-pill);
+  background: rgba(255, 255, 255, .88);
+  color: var(--t2-ink-2);
+  font-size: .66rem;
+  font-weight: 680;
+  font-variant-numeric: tabular-nums;
+}
+#goal-editor .wish-postcard-body {
+  display: grid;
+  gap: .38rem;
+  padding: .62rem .88rem .68rem;
+}
+#goal-editor .wish-pc-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .5rem;
+  min-inline-size: 0;
+}
+#goal-editor .wish-pc-title {
+  min-inline-size: 0;
+  color: var(--t2-ink);
+  font-size: 1rem;
+  font-weight: 760;
+  letter-spacing: -.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#goal-editor .wish-pc-title.is-placeholder {
+  color: var(--t2-muted);
+  font-weight: 650;
+}
+#goal-editor .wish-pc-target {
+  flex: none;
+  color: var(--t2-accent);
+  font-size: .96rem;
+  font-weight: 780;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+#goal-editor .wish-pc-target small {
+  margin-inline-end: .2rem;
+  color: var(--t2-muted);
+  font-size: .68rem;
+  font-weight: 600;
+}
+#goal-editor .wish-pc-target.is-muted {
+  color: var(--t2-faint);
+  font-size: .8rem;
+  font-weight: 640;
+}
+#goal-editor .wish-pc-rail-row {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+}
+#goal-editor .wish-pc-rail {
+  position: relative;
+  flex: 1 1 auto;
+  block-size: .38rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-track);
+}
+#goal-editor .wish-pc-rail-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-cta);
+}
+#goal-editor .wish-pc-dot {
+  position: absolute;
+  inset-block-start: 50%;
+  inline-size: .24rem;
+  block-size: .24rem;
+  border-radius: 50%;
+  background: var(--t2-line-strong);
+  transform: translate(-50%, -50%);
+}
+#goal-editor .wish-pc-meta {
+  flex: none;
+  color: var(--t2-muted);
+  font-size: .69rem;
+  font-weight: 640;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+#goal-editor .wish-pc-meta.is-accent {
+  color: var(--t2-accent-strong);
+}
+
+/* ---------- 6-Slot Quick Sticker & Cover Strip ---------- */
+#goal-editor .wish-strip-bar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: .28rem;
+  min-inline-size: 0;
+}
+#goal-editor .wish-icons {
+  flex: 1 1 auto;
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: clamp(.25rem, calc(1.4 * var(--budget-unit)), .6rem);
+  gap: .28rem;
   min-inline-size: 0;
-  padding: clamp(.875rem, calc(4.55 * var(--budget-unit)), 1.35rem) 0;
+  padding: 0;
   margin: 0;
   border: 0;
 }
-.wish-icons label { display: grid; place-items: center; position: relative; min-block-size: 2.75rem; cursor: pointer; }
-.wish-icons label > span {
-  display: grid; place-items: center;
-  inline-size: min(100%, clamp(2.5rem, calc(14 * var(--budget-unit)), 3.65rem));
-  aspect-ratio: 1;
+#goal-editor .wish-strip-bar.has-custom .wish-icons label:last-child {
+  display: none;
+}
+#goal-editor .wish-strip-bar.has-custom .wish-icons {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+#goal-editor .wish-icons label,
+#goal-editor .wish-custom-slot,
+#goal-editor .wish-more-slot {
+  display: grid;
+  justify-items: center;
+  gap: .22rem;
+  position: relative;
+  min-block-size: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+#goal-editor .wish-custom-slot,
+#goal-editor .wish-more-slot {
+  flex: 0 0 calc((100% - 1.4rem) / 6);
+}
+#goal-editor .wish-icons label > span,
+#goal-editor .wish-custom-orb,
+#goal-editor .wish-more-orb {
+  display: grid;
+  place-items: center;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  padding: .22rem;
   border-radius: 50%;
-  background: var(--wish-icon-bg);
+  background: rgba(255, 255, 255, .82);
+  border: 1.5px solid var(--t2-glass-border);
+  box-shadow: var(--t2-shadow-soft);
+  overflow: hidden;
 }
-.wish-icons label:nth-of-type(1), [data-wish-icon="pig"] { --wish-icon-bg: #f8e7d2; }
-.wish-icons label:nth-of-type(2), [data-wish-icon="travel"] { --wish-icon-bg: #fbe9d6; }
-.wish-icons label:nth-of-type(3), [data-wish-icon="camera"] { --wish-icon-bg: #deecf7; }
-.wish-icons label:nth-of-type(4), [data-wish-icon="gift"] { --wish-icon-bg: #fde3dc; }
-.wish-icons label:nth-of-type(5), [data-wish-icon="laptop"] { --wish-icon-bg: #e7e1ee; }
+#goal-editor .wish-custom-orb {
+  padding: 0;
+}
+#goal-editor .wish-custom-orb img.is-photo {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+#goal-editor .wish-custom-orb img.is-sticker,
+#goal-editor .wish-icons label > span img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+}
+#goal-editor .wish-more-orb {
+  padding: 0;
+  background: rgba(255, 255, 255, .64);
+  border: 1px dashed var(--t2-line-strong);
+  color: var(--t2-ink-2);
+  font-size: .74rem;
+  font-weight: 720;
+}
+#goal-editor .wish-icons label > em,
+#goal-editor .wish-custom-slot > em,
+#goal-editor .wish-more-slot > em {
+  color: var(--t2-ink-2);
+  font-style: normal;
+  font-size: .68rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+#goal-editor .wish-strip-bar:not(.has-custom) .wish-icons input:checked + span,
+#goal-editor .wish-custom-slot.is-active .wish-custom-orb {
+  border-color: var(--t2-accent);
+  background: var(--t2-surface);
+  box-shadow: 0 0 0 2.5px rgba(234, 94, 68, .16), var(--t2-shadow-soft);
+}
+#goal-editor .wish-strip-bar:not(.has-custom) .wish-icons input:checked + span + em,
+#goal-editor .wish-custom-slot.is-active > em {
+  color: var(--t2-accent-strong);
+  font-weight: 740;
+}
 .wish-icons svg, .wish-card-icon svg { inline-size: 64%; block-size: 64%; }
-.wish-icons input:checked + span { outline: 2px solid var(--wish-accent); outline-offset: 2px; }
 .wish-icons input:focus-visible + span, .wish-mode input:focus-visible + span {
-  box-shadow: 0 0 0 4px #d2745838;
+  box-shadow: 0 0 0 3px rgba(234, 94, 68, .22);
 }
+
+/* ---------- Goal Editor Continuous White Sheet ---------- */
+.wish-editor-sheet {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  padding: .62rem var(--wish-gutter, 1rem) 0;
+  border-radius: 1.75rem 1.75rem 0 0;
+  background: var(--t2-surface);
+  box-shadow: 0 -6px 22px -8px rgba(158, 108, 86, .08);
+}
+#goal-editor .wish-inspire-block {
+  padding-block: .02rem .54rem;
+  border-block-end: 1px solid var(--t2-line);
+}
+#goal-editor .wish-inspire-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  margin-block-end: .48rem;
+  color: var(--t2-muted);
+  font-size: .75rem;
+  font-weight: 640;
+}
+#goal-editor .wish-inspire-more {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--t2-accent);
+  font-size: .74rem;
+  font-weight: 720;
+}
+#goal-editor .wish-inspire-more::before {
+  content: "";
+  position: absolute;
+  inset: -.5rem -.2rem;
+}
+#goal-editor .wish-inspire-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .44rem;
+}
+#goal-editor .wish-ins-chip {
+  display: flex;
+  align-items: center;
+  gap: .44rem;
+  min-block-size: 2.32rem;
+  padding: .24rem .6rem .24rem .46rem;
+  border: 1px solid var(--t2-line);
+  border-radius: var(--t2-r-sm);
+  background: var(--t2-well-soft);
+  text-align: start;
+}
+#goal-editor .wish-ins-chip:active {
+  background: var(--t2-accent-soft);
+  border-color: var(--t2-accent-border);
+}
+#goal-editor .wish-ins-chip img {
+  flex: none;
+  inline-size: 1.38rem;
+  block-size: 1.38rem;
+  object-fit: contain;
+}
+#goal-editor .wish-ins-txt {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .28rem;
+  min-inline-size: 0;
+}
+#goal-editor .wish-ins-txt strong {
+  color: var(--t2-ink);
+  font-size: .76rem;
+  font-weight: 680;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#goal-editor .wish-ins-txt small {
+  flex: none;
+  color: var(--t2-muted);
+  font-size: .68rem;
+  font-weight: 640;
+  font-variant-numeric: tabular-nums;
+}
+#goal-editor .wish-fields {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+#goal-editor .wish-fields + .wish-fields {
+  margin-block-start: 0;
+  border-block-start: 1px solid var(--t2-line);
+}
+#goal-editor .wish-inspire-block[hidden] + .wish-fields > .wish-field:first-child {
+  border-block-start: 0;
+}
+#goal-editor .wish-inspire-block:not([hidden]) + .wish-fields > .wish-field:first-child {
+  border-block-start: 0;
+}
+
+/* ---------- Payment Editor & Detail Card Shells ---------- */
+:is(#payment-editor, #goal-detail) .wish-fields {
+  padding: 0 clamp(.75rem, 3.6vw, 1.15rem);
+  background: var(--t2-surface);
+  border: 1px solid var(--t2-glass-border);
+  border-radius: var(--t2-r-card);
+  box-shadow: var(--t2-shadow-card);
+  overflow: visible;
+}
+:is(#payment-editor, #goal-detail) .wish-fields + .wish-fields {
+  margin-block-start: .75rem;
+}
+
 .plan-jar.wish-card-icon {
   display: grid;
   place-items: center;
@@ -93,255 +662,1179 @@
   aspect-ratio: 1;
   margin-inline: auto;
   border-radius: 50%;
-  background: var(--wish-icon-bg);
+  background: transparent;
+}
+.plan-jar.wish-card-icon img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
 }
 
+/* ---------- Editorial Form Fields ---------- */
 .wish-field {
   position: relative;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: .55rem;
-  min-block-size: 2.75rem;
-  padding: .28rem 0;
+  min-block-size: 3rem;
+  padding: .32rem 0;
   border-block-start: 1px solid var(--wish-line);
   color: inherit;
-  font-size: clamp(.925rem, calc(4.5 * var(--budget-unit)), 1.35rem);
+  font-size: .92rem;
   text-align: start;
 }
-.wish-plan-settings > .wish-field:first-child { min-block-size: 3.3rem; border-block-start: 0; }
-.wish-plan-settings > .wish-field:last-child { min-block-size: 3.15rem; }
-:is(#goal-editor, #payment-editor) .wish-target { min-block-size: 3.4rem; }
-:is(#goal-editor, #payment-editor) .wish-field input:not([type="radio"]), #sheet .wish-deposit-form .wish-field input {
-  min-inline-size: 0; inline-size: 100%; min-block-size: 2rem;
-  padding: 0; margin: 0;
-  border: 0; border-radius: 0; background: transparent;
-  color: inherit; text-align: end; font: inherit;
+.wish-plan-settings > .wish-field:first-child { min-block-size: 3.15rem; }
+#payment-editor .wish-plan-settings > .wish-field:first-child { border-block-start: 0; }
+.wish-plan-settings > .wish-field:last-child { min-block-size: 3rem; }
+:is(#goal-editor, #payment-editor) .wish-target { min-block-size: 3.3rem; }
+:is(#goal-editor, #payment-editor) .wish-field input:not([type="radio"]),
+#sheet .wish-deposit-form .wish-field input {
+  min-inline-size: 0;
+  inline-size: 100%;
+  min-block-size: 2rem;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  text-align: end;
+  font: inherit;
 }
-.wish-field input::placeholder { color: var(--wish-muted); opacity: 1; }
+.wish-field input::placeholder { color: var(--t2-faint); opacity: 1; }
 .wish-target-figure {
   display: flex;
   justify-self: end;
   align-items: baseline;
-  gap: .3em;
+  gap: .24em;
   max-inline-size: 100%;
   color: var(--wish-accent);
-  font-size: clamp(1.375rem, calc(7.2 * var(--budget-unit)), 2.2rem);
-  font-weight: 750;
+  font-size: clamp(1.28rem, 5.4vw, 1.62rem);
+  font-weight: 780;
   font-variant-numeric: tabular-nums;
 }
 :is(#goal-editor, #payment-editor) .wish-target input { color: inherit; }
-.wish-target input::placeholder { color: inherit; opacity: .85; }
+.wish-target input::placeholder { color: inherit; opacity: .48; }
 .wish-field-value {
   display: flex;
   justify-content: flex-end;
   align-items: center;
-  gap: .26em;
+  gap: .24em;
   text-align: end;
   min-inline-size: 0;
   overflow-wrap: anywhere;
+  color: var(--t2-ink-2);
+  font-size: .88rem;
 }
-.wish-field-value .budget-icon { inline-size: .76em; block-size: .76em; color: #a09a93; }
+.wish-field-value .budget-icon { inline-size: .76em; block-size: .76em; color: var(--t2-faint); }
 .wish-disclosure { inline-size: 100%; }
+
+/* Segmented Mode Pill */
 .wish-mode {
   position: relative;
-  display: flex; flex-wrap: wrap; justify-content: flex-end;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   justify-self: end;
-  padding: .4rem 0;
+  padding: .22rem;
   margin: 0;
   min-inline-size: 0;
   border: 0;
-  font-size: clamp(.81rem, calc(3.95 * var(--budget-unit)), 1.12rem);
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-track);
+  font-size: .8rem;
 }
-.wish-mode::before {
-  content: ""; position: absolute; inset: .4rem 0;
-  border: 1px solid #d9d4cc; border-radius: var(--hm-r-pill);
-  pointer-events: none;
+.wish-mode label {
+  position: relative;
+  display: grid;
+  align-items: center;
+  min-block-size: 1.75rem;
+  cursor: pointer;
 }
-.wish-mode label { position: relative; display: grid; align-items: center; min-block-size: 1.95rem; cursor: pointer; }
 .wish-mode label > span {
-  display: grid; place-items: center;
-  min-block-size: 1.9rem;
-  padding: .14em .87em;
-  border: 1px solid transparent; border-radius: var(--hm-r-pill);
+  display: grid;
+  place-items: center;
+  min-block-size: 1.7rem;
+  padding: .12rem .82rem;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  color: var(--t2-ink-2);
+  font-weight: 600;
   text-align: center;
 }
 .wish-mode input:checked + span {
-  border-color: #c99076;
-  color: #a65c44;
-  background: var(--wish-choice);
-  box-shadow: 0 .18rem .48rem -.16rem #c15d4268;
+  color: var(--t2-accent-strong);
+  background: var(--t2-surface);
+  font-weight: 720;
+  box-shadow: var(--t2-shadow-soft);
 }
+
 .wish-installment-fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: .75rem;
-  padding: .55rem 0 .75rem;
+  gap: .68rem;
+  padding: .48rem 0 .72rem;
 }
-.wish-installment-fields label { display: grid; gap: .27em; color: var(--wish-muted); font-size: .81rem; }
+.wish-installment-fields label {
+  display: grid;
+  gap: .25rem;
+  color: var(--wish-muted);
+  font-size: .78rem;
+}
 .wish-installment-fields input, .wish-installment-fields select {
-  min-inline-size: 0; inline-size: 100%; min-block-size: 2.75rem;
-  padding: .3rem .6rem;
-  border: 1px solid var(--wish-line); border-radius: var(--hm-r-sm); background: #faf8f4;
-  color: var(--wish-ink); font-size: 1rem;
+  min-inline-size: 0;
+  inline-size: 100%;
+  min-block-size: 2.55rem;
+  padding: .28rem .6rem;
+  border: 1px solid var(--wish-line);
+  border-radius: var(--t2-r-md);
+  background: var(--t2-well);
+  color: var(--wish-ink);
+  font-size: .92rem;
 }
-:is(#goal-editor, #payment-editor) .wish-date input, #payment-editor .wish-account select, #sheet .wish-account select {
-  position: absolute; inset: 0; min-block-size: 0; block-size: 100%; inline-size: 100%;
-  padding: 0; margin: 0; opacity: 0; cursor: pointer;
+:is(#goal-editor, #payment-editor) .wish-date input,
+#payment-editor .wish-account select,
+#sheet .wish-account select {
+  position: absolute;
+  inset: 0;
+  min-block-size: 0;
+  block-size: 100%;
+  inline-size: 100%;
+  padding: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
 }
-.wish-date:focus-within, .wish-account:focus-within { outline: 2px solid #d2745868; outline-offset: -2px; }
+.wish-date:focus-within, .wish-account:focus-within {
+  outline: 2px solid var(--t2-accent);
+  outline-offset: -2px;
+}
+
 .wish-switch {
   position: relative;
   justify-self: end;
-  inline-size: 2.85rem;
+  inline-size: 2.8rem;
   min-block-size: 2.75rem;
   padding: 0;
 }
 .wish-switch::before, .wish-switch::after {
-  content: ""; position: absolute; inset-block-start: 50%; transform: translateY(-50%);
-  border-radius: var(--hm-r-pill);
+  content: "";
+  position: absolute;
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+  border-radius: var(--t2-r-pill);
 }
-.wish-switch::before { inset-inline: 0; block-size: 1.64rem; background: #d6d1c9; }
+.wish-switch::before { inset-inline: 0; block-size: 1.56rem; background: var(--t2-track); }
 .wish-switch::after {
-  inset-inline-start: .15rem;
-  inline-size: 1.38rem; block-size: 1.38rem; background: #fff;
-  box-shadow: 0 1px 3px #2f160927;
+  inset-inline-start: .14rem;
+  inline-size: 1.28rem;
+  block-size: 1.28rem;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(50, 35, 28, .18);
 }
 .wish-switch[aria-checked="true"]::before { background: var(--wish-cta); }
-.wish-switch[aria-checked="true"]::after { inset-inline: auto .15rem; }
+.wish-switch[aria-checked="true"]::after { inset-inline: auto .14rem; }
+
 .wish-forecast {
   align-self: center;
-  margin: clamp(.9rem, calc(5 * var(--budget-unit)), 1.6rem) 0 0;
-  padding: .22em .87em;
-  border-radius: var(--hm-r-pill);
-  background: #c8a786; color: #fff;
-  font-size: clamp(.8rem, calc(3.85 * var(--budget-unit)), 1.05rem);
+  margin: .85rem 0 0;
+  padding: .28rem .85rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-accent-soft);
+  color: var(--t2-accent-strong);
+  font-size: .78rem;
+  font-weight: 660;
   text-align: center;
 }
-.wish-error { color: var(--hm-danger-ink); font-size: .875rem; line-height: 1.35; margin: .6rem 0 0; }
-.wish-editor-footer { margin-block-start: auto; padding: .85rem .35rem 0; }
+.wish-error {
+  color: var(--hm-danger-ink);
+  font-size: .84rem;
+  line-height: 1.38;
+  margin: .55rem 0 0;
+}
+.wish-editor-footer {
+  margin-block-start: auto;
+  padding: 1rem 0 0;
+}
 .wish-primary {
   display: block;
-  inline-size: 100%; min-block-size: 2.75rem;
-  padding: .35em .75em;
-  border: 0; border-radius: var(--hm-r-pill);
-  background: var(--wish-cta); box-shadow: var(--wish-cta-shadow);
-  color: white;
-  font-size: clamp(1rem, calc(4.7 * var(--budget-unit)), 1.35rem);
-  font-weight: 650;
-  text-shadow: 0 1px 1px #97392245;
+  inline-size: 100%;
+  block-size: 2.65rem;
+  min-block-size: 2.65rem;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  background: var(--wish-cta);
+  box-shadow: var(--t2-cta-shadow-sm);
+  color: #fff;
+  font-size: .92rem;
+  font-weight: 700;
+  text-shadow: 0 1px 1px rgba(175, 48, 28, .16);
 }
 
-#sheet[data-sheet-variant="wish-deposit"] {
-  padding: 0; max-block-size: calc(100% - var(--home-status-inset, 0px));
-  border-radius: var(--hm-r-lg) var(--hm-r-lg) 0 0;
-  overscroll-behavior: contain;
+/* ---------- Goal Studio Atelier Sheet Controls, Gallery & Dress-up Sheet ---------- */
+#goal-editor .wish-field {
+  min-block-size: 2.52rem;
+  font-size: .88rem;
 }
-#sheet[data-sheet-variant="wish-deposit"]::backdrop { background: #15120fb5; overflow: hidden; overscroll-behavior: contain; }
-#sheet[data-sheet-variant="wish-deposit"] .sheet-heading {
-  display: grid;
-  grid-template-columns: minmax(2.75rem, 1fr) minmax(0, max-content) minmax(2.75rem, 1fr);
-  gap: 0; margin: 0; padding: .15rem .55rem 0;
-  min-block-size: 2.9rem;
+#goal-editor .wish-field > span:first-child {
+  color: var(--t2-ink-2);
+  font-weight: 620;
 }
-#sheet[data-sheet-variant="wish-deposit"] .sheet-heading::before { content: none; }
-#sheet[data-sheet-variant="wish-deposit"] .sheet-heading h2 {
-  grid-column: 2;
-  color: inherit;
-  text-align: center; text-wrap: balance;
-  overflow-wrap: anywhere;
-  font-size: clamp(1.05rem, calc(4.6 * var(--budget-unit)), 1.45rem);
+#goal-editor #goal-name {
+  font-weight: 680;
+  color: var(--t2-ink);
 }
-#sheet[data-sheet-variant="wish-deposit"] .sheet-heading > button {
-  justify-self: end; min-inline-size: 2.75rem; min-block-size: 2.75rem;
-  isolation: isolate;
-  background: transparent; color: #666057; font-weight: 400;
+#goal-editor #goal-motto {
+  font-size: .84rem;
+  color: var(--t2-ink-2);
 }
-#sheet[data-sheet-variant="wish-deposit"] .sheet-heading > button::before { inset: .62rem; z-index: -1; background: #f5f2ea; }
-#sheet[data-sheet-variant="wish-deposit"] #sheet-content { padding: 0; }
-.wish-deposit-form { --deposit-gutter: clamp(.875rem, calc(4.9 * var(--budget-unit)), 1.65rem); }
-#sheet .wish-deposit-form label { margin-block: 0; }
-.wish-deposit-figure {
-  display: flex; justify-content: center; align-items: baseline;
-  gap: .18em;
-  min-inline-size: 0;
-  min-block-size: 3.35rem;
-  padding: .1rem 0 .45rem;
-  margin-inline: var(--deposit-gutter);
-  color: #dd6d52;
-  font-size: clamp(1.95rem, calc(9.5 * var(--budget-unit)), 3rem);
-  font-weight: 800;
+#goal-editor .wish-amount-block {
+  border-block-start: 1px solid var(--t2-line);
+  padding-block-end: .64rem;
+}
+#goal-editor .wish-amount-block > .wish-target {
+  border-block-start: 0;
+  min-block-size: 2.95rem;
+  padding-block-end: .12rem;
+}
+#goal-editor .wish-target-figure .wish-sym {
+  font-size: .64em;
+  font-weight: 720;
+}
+#goal-editor .wish-target-figure.is-empty {
+  color: var(--t2-faint);
+}
+#goal-editor .wish-quick-amounts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: .36rem;
+}
+#goal-editor .wish-quick-amounts button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  block-size: 1.58rem;
+  padding: 0 .62rem;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-well);
+  color: var(--t2-ink-2);
+  font-size: .72rem;
+  font-weight: 640;
   font-variant-numeric: tabular-nums;
 }
-.wish-deposit-figure > span:first-child { font-size: .72em; }
+#goal-editor .wish-quick-amounts button::before {
+  content: "";
+  position: absolute;
+  inset: -.42rem -.04rem;
+}
+#goal-editor .wish-quick-amounts button.is-active {
+  background: var(--t2-accent-soft);
+  color: var(--t2-accent-strong);
+  font-weight: 720;
+  box-shadow: inset 0 0 0 1px var(--t2-accent-border);
+}
+
+#goal-editor .wish-mode-block {
+  padding-block-end: .62rem;
+}
+#goal-editor .wish-mode-row {
+  border-block-start: 0;
+}
+#goal-editor .wish-mode {
+  padding: .18rem;
+  font-size: .76rem;
+}
+#goal-editor .wish-mode label,
+#goal-editor .wish-mode label > span {
+  min-block-size: 1.58rem;
+}
+#goal-editor .wish-mode label > span {
+  padding: .08rem .74rem;
+}
+
+#goal-editor .wish-rhythm-well {
+  margin-block-start: .22rem;
+  padding: .68rem .8rem;
+  border: 1px solid var(--t2-line);
+  border-radius: var(--t2-r-md);
+  background: var(--t2-well-soft);
+}
+#goal-editor .wish-rw-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  align-items: center;
+}
+#goal-editor .wish-rw-field {
+  display: flex;
+  flex-direction: column;
+  gap: .16rem;
+  min-inline-size: 0;
+  margin: 0;
+}
+#goal-editor .wish-rw-field + .wish-rw-field {
+  padding-inline-start: .75rem;
+  border-inline-start: 1px solid var(--t2-line);
+}
+#goal-editor .wish-rw-kicker {
+  color: var(--t2-muted);
+  font-size: .69rem;
+  font-weight: 560;
+}
+#goal-editor .wish-rw-field .t2-picker-trigger {
+  justify-content: flex-start;
+  gap: .28rem;
+  min-block-size: 1.65rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--t2-ink);
+  font-size: .88rem;
+  font-weight: 740;
+}
+#goal-editor .wish-rw-amt-wrap {
+  display: flex;
+  align-items: baseline;
+  gap: .18rem;
+  color: var(--t2-accent);
+  font-size: .92rem;
+  font-weight: 760;
+  font-variant-numeric: tabular-nums;
+}
+#goal-editor .wish-rw-amt-wrap i {
+  font-style: normal;
+  font-size: .78rem;
+}
+#goal-editor #goal-installment-amount,
+#goal-editor #goal-kickoff-custom {
+  min-block-size: 1.65rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--t2-accent);
+  text-align: start;
+  font-size: .92rem;
+  font-weight: 760;
+  font-variant-numeric: tabular-nums;
+}
+#goal-editor #goal-installment-amount::placeholder,
+#goal-editor #goal-kickoff-custom::placeholder {
+  color: var(--t2-faint);
+  font-weight: 560;
+}
+
+#goal-editor .wish-rw-timeline {
+  display: grid;
+  gap: .36rem;
+  margin-block-start: .6rem;
+  padding-block-start: .55rem;
+  border-block-start: 1px dashed var(--t2-line-strong);
+}
+#goal-editor .wish-tl-bar {
+  position: relative;
+  block-size: .24rem;
+  margin: .18rem .35rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-track);
+}
+#goal-editor .wish-tl-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-cta);
+  opacity: .46;
+}
+#goal-editor .wish-tl-node {
+  position: absolute;
+  inset-block-start: 50%;
+  inline-size: .48rem;
+  block-size: .48rem;
+  border-radius: 50%;
+  background: var(--t2-surface);
+  border: 2px solid var(--t2-accent);
+  transform: translate(-50%, -50%);
+}
+#goal-editor .wish-tl-labels {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .24rem .5rem;
+  color: var(--t2-muted);
+  font-size: .67rem;
+  font-variant-numeric: tabular-nums;
+}
+#goal-editor .wish-tl-labels b {
+  color: var(--t2-accent-strong);
+  font-weight: 720;
+}
+
+#goal-editor .wish-kickoff-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .2rem .5rem;
+  margin-block-end: .48rem;
+}
+#goal-editor .wish-kickoff-head span {
+  color: var(--t2-ink-2);
+  font-size: .75rem;
+  font-weight: 660;
+}
+#goal-editor .wish-kickoff-head small {
+  color: var(--t2-muted);
+  font-size: .68rem;
+}
+#goal-editor .wish-kickoff-pills {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: .36rem;
+}
+#goal-editor .wish-kickoff-pills button {
+  min-block-size: 1.82rem;
+  padding: 0 .24rem;
+  border: 1px solid var(--t2-line);
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-surface);
+  color: var(--t2-ink-2);
+  font-size: .71rem;
+  font-weight: 640;
+  font-variant-numeric: tabular-nums;
+}
+#goal-editor .wish-kickoff-pills button[aria-pressed="true"] {
+  background: var(--t2-accent-soft);
+  border-color: var(--t2-accent-border);
+  color: var(--t2-accent-strong);
+  font-weight: 740;
+}
+#goal-editor .wish-kickoff-custom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  margin-block-start: .52rem;
+  padding-block-start: .46rem;
+  border-block-start: 1px dashed var(--t2-line-strong);
+  color: var(--t2-ink-2);
+  font-size: .76rem;
+}
+#goal-editor .wish-kickoff-custom .wish-rw-amt-wrap {
+  justify-content: flex-end;
+}
+#goal-editor #goal-kickoff-custom {
+  text-align: end;
+  max-inline-size: 8.5rem;
+}
+
+#goal-editor #goal-earmark-row select {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+#goal-editor .wish-earmark-dot {
+  display: inline-block;
+  inline-size: .42rem;
+  block-size: .42rem;
+  margin-inline-end: .32rem;
+  border-radius: 50%;
+  background: var(--t2-mint-ink);
+  vertical-align: middle;
+}
+#goal-editor .wish-remind-right {
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: .52rem;
+}
+#goal-editor .wish-remind-sub {
+  color: var(--t2-muted);
+  font-size: .74rem;
+  font-variant-numeric: tabular-nums;
+}
+#goal-editor .wish-switch {
+  inline-size: 2.38rem;
+  min-block-size: 2.2rem;
+}
+#goal-editor .wish-switch::before {
+  block-size: 1.38rem;
+}
+#goal-editor .wish-switch::after {
+  inline-size: 1.12rem;
+  block-size: 1.12rem;
+}
+
+#goal-editor .wish-commit-dock {
+  position: sticky;
+  bottom: 0;
+  z-index: 4;
+  margin-block-start: auto;
+  padding: .56rem var(--wish-gutter, 1rem) max(.82rem, env(safe-area-inset-bottom));
+  margin-inline: calc(-1 * var(--wish-gutter, 1rem));
+  border-block-start: 1px solid var(--t2-line);
+  background: var(--t2-surface);
+  box-shadow: 0 -8px 18px -12px rgba(158, 108, 86, .14);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+}
+#goal-editor .wish-dock-copy {
+  display: grid;
+  gap: .1rem;
+  min-inline-size: 0;
+}
+#goal-editor .wish-dock-copy strong {
+  color: var(--t2-ink);
+  font-size: .82rem;
+  font-weight: 740;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+#goal-editor .wish-dock-copy strong.is-muted {
+  color: var(--t2-ink-2);
+}
+#goal-editor .wish-dock-copy span {
+  color: var(--t2-muted);
+  font-size: .69rem;
+}
+#goal-editor .wish-cta-capsule {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  block-size: 2.38rem;
+  min-block-size: 2.38rem;
+  padding: 0 1.25rem;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-cta);
+  box-shadow: var(--t2-cta-shadow-sm);
+  color: #fff;
+  font-size: .85rem;
+  font-weight: 740;
+  white-space: nowrap;
+}
+#goal-editor .wish-cta-capsule.is-quiet,
+#goal-editor .wish-cta-capsule:disabled {
+  opacity: .48;
+  box-shadow: none;
+}
+
+/* ---------- Sub-View: Wish Inspiration Gallery (#goal-gallery-view) ---------- */
+#goal-editor .wish-gallery-view {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+  min-inline-size: 0;
+}
+#goal-editor .wish-gal-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  padding: .35rem var(--wish-gutter, 1rem) .88rem;
+}
+#goal-editor .wish-gal-hero-copy {
+  display: grid;
+  gap: .26rem;
+  min-inline-size: 0;
+}
+#goal-editor .wish-gal-hero-copy h2 {
+  margin: 0;
+  color: var(--t2-ink);
+  font-size: 1.12rem;
+  font-weight: 800;
+  letter-spacing: -.015em;
+  line-height: 1.28;
+}
+#goal-editor .wish-gal-hero-copy p {
+  margin: 0;
+  color: var(--t2-muted);
+  font-size: .75rem;
+  line-height: 1.45;
+}
+#goal-editor .wish-gal-hero-art {
+  flex: none;
+  inline-size: 4.1rem;
+  block-size: 4.1rem;
+  object-fit: contain;
+}
+#goal-editor .wish-gal-sheet {
+  flex: 1 0 auto;
+  margin-block-start: .22rem;
+  padding: .92rem var(--wish-gutter, 1rem) max(1.4rem, env(safe-area-inset-bottom));
+  border-radius: 1.75rem 1.75rem 0 0;
+  background: var(--t2-surface);
+  box-shadow: 0 -6px 22px -8px rgba(158, 108, 86, .08);
+}
+#goal-editor .wish-gal-tabs {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  gap: .28rem;
+  margin-block-end: .78rem;
+}
+#goal-editor .wish-gal-tabs::-webkit-scrollbar {
+  display: none;
+}
+#goal-editor .wish-gal-tabs button {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  block-size: 1.66rem;
+  padding: 0 .52rem;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-well);
+  color: var(--t2-ink-2);
+  font-size: .72rem;
+  font-weight: 640;
+  white-space: nowrap;
+}
+#goal-editor .wish-gal-tabs button[aria-selected="true"] {
+  background: var(--t2-cta);
+  box-shadow: var(--t2-cta-shadow-sm);
+  color: #fff;
+  font-weight: 740;
+}
+#goal-editor .wish-gal-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .72rem;
+}
+#goal-editor .wish-gal-card {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  border: 1px solid var(--t2-line);
+  border-radius: 1.12rem;
+  background: var(--t2-surface);
+  box-shadow: var(--t2-shadow-soft);
+  text-align: start;
+  overflow: hidden;
+}
+#goal-editor .wish-gc-cover {
+  position: relative;
+  inline-size: 100%;
+  block-size: 4.85rem;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: linear-gradient(135deg, var(--t2-butter-bg), var(--t2-butter-soft));
+}
+#goal-editor .wish-gc-cover[data-tone="sky"] { background: linear-gradient(135deg, var(--t2-sky-bg), var(--t2-sky-soft)); }
+#goal-editor .wish-gc-cover[data-tone="mint"] { background: linear-gradient(135deg, var(--t2-mint-bg), var(--t2-mint-soft)); }
+#goal-editor .wish-gc-cover[data-tone="peach"] { background: linear-gradient(135deg, var(--t2-peach-bg), var(--t2-peach-tint)); }
+#goal-editor .wish-gc-cover[data-tone="lavender"] { background: linear-gradient(135deg, var(--t2-lavender-bg), var(--t2-peach-tint)); }
+#goal-editor .wish-gc-cover img.is-photo {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+#goal-editor .wish-gc-orb {
+  inline-size: 2.85rem;
+  block-size: 2.85rem;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .92);
+  box-shadow: var(--t2-shadow-soft);
+  display: grid;
+  place-items: center;
+}
+#goal-editor .wish-gc-orb img {
+  inline-size: 2.12rem;
+  block-size: 2.12rem;
+  object-fit: contain;
+}
+#goal-editor .wish-gc-tag {
+  position: absolute;
+  inset: .44rem .48rem auto auto;
+  display: inline-flex;
+  align-items: center;
+  block-size: 1.18rem;
+  padding: 0 .44rem;
+  border-radius: var(--t2-r-pill);
+  background: rgba(255, 255, 255, .88);
+  color: var(--t2-ink-2);
+  font-size: .62rem;
+  font-weight: 700;
+}
+#goal-editor .wish-gc-body {
+  inline-size: 100%;
+  display: grid;
+  gap: .24rem;
+  padding: .62rem .68rem .68rem;
+}
+#goal-editor .wish-gc-title {
+  color: var(--t2-ink);
+  font-size: .84rem;
+  font-weight: 740;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#goal-editor .wish-gc-amt-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .3rem;
+}
+#goal-editor .wish-gc-amt {
+  color: var(--t2-accent);
+  font-size: .78rem;
+  font-weight: 760;
+  font-variant-numeric: tabular-nums;
+}
+#goal-editor .wish-gc-use {
+  padding: .1rem .48rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-accent-soft);
+  color: var(--t2-accent-strong);
+  font-size: .68rem;
+  font-weight: 720;
+}
+#goal-editor .wish-gc-pace {
+  color: var(--t2-muted);
+  font-size: .68rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------- Bottom Sheet: Cover & Sticker Atelier (wish-cover-studio) ---------- */
+#sheet[data-sheet-variant="wish-cover-studio"] {
+  inset: auto 0 0;
+  margin: auto 0 0;
+  inline-size: 100%;
+  max-inline-size: 100%;
+  padding: 0;
+  border-radius: var(--t2-r-sheet) var(--t2-r-sheet) 0 0;
+  background: var(--t2-surface);
+}
+#sheet[data-sheet-variant="wish-cover-studio"] .sheet-heading {
+  position: relative;
+  padding-block-start: .85rem;
+}
+#sheet[data-sheet-variant="wish-cover-studio"] .sheet-heading::before {
+  content: "";
+  position: absolute;
+  inset: .38rem auto auto 50%;
+  transform: translateX(-50%);
+  inline-size: 2.25rem;
+  block-size: .22rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-grabber, #e5ddd7);
+}
+#sheet[data-sheet-variant="wish-cover-studio"]::backdrop {
+  background: var(--t2-scrim);
+  backdrop-filter: none;
+}
+#sheet[data-sheet-variant="wish-cover-studio"] #sheet-content {
+  padding: .25rem 1.15rem max(1.25rem, env(safe-area-inset-bottom));
+}
+.wcs-body {
+  display: grid;
+  gap: .95rem;
+}
+.wcs-sec-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .5rem;
+  margin-block-end: .48rem;
+}
+.wcs-sec-head strong {
+  color: var(--t2-ink);
+  font-size: .82rem;
+  font-weight: 740;
+}
+.wcs-sec-head span {
+  color: var(--t2-muted);
+  font-size: .69rem;
+}
+.wcs-photo-slots {
+  display: grid;
+  grid-template-columns: 1.14fr 1fr 1fr;
+  gap: .52rem;
+}
+.wcs-photo-slot {
+  position: relative;
+  block-size: 4.35rem;
+  padding: 0;
+  border: 1.5px solid transparent;
+  border-radius: .95rem;
+  background: var(--t2-well-soft);
+  overflow: hidden;
+  cursor: pointer;
+}
+.wcs-photo-slot.is-upload {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .16rem;
+  border: 1.5px dashed var(--t2-accent-border);
+  color: var(--t2-accent-strong);
+}
+.wcs-photo-slot.is-upload b { font-size: .75rem; font-weight: 720; }
+.wcs-photo-slot.is-upload small { font-size: .63rem; color: var(--t2-muted); }
+.wcs-photo-slot img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+.wcs-photo-slot[aria-pressed="true"] {
+  border-color: var(--t2-accent);
+  box-shadow: 0 0 0 2.5px rgba(234, 94, 68, .16);
+}
+.wcs-slot-cap {
+  position: absolute;
+  inset: auto auto .36rem .42rem;
+  padding: .08rem .42rem;
+  border-radius: var(--t2-r-pill);
+  background: rgba(255, 255, 255, .9);
+  color: var(--t2-ink);
+  font-size: .63rem;
+  font-weight: 700;
+}
+.wcs-swatches {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: .44rem;
+}
+.wcs-swatch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .28rem;
+  block-size: 2.2rem;
+  padding: 0 .2rem;
+  border: 1.5px solid transparent;
+  border-radius: var(--t2-r-sm);
+  font-size: .72rem;
+  font-weight: 680;
+  cursor: pointer;
+}
+.wcs-swatch[data-tone="butter"] { background: var(--t2-butter-bg); color: var(--t2-butter-ink); }
+.wcs-swatch[data-tone="sky"] { background: var(--t2-sky-bg); color: var(--t2-sky-ink); }
+.wcs-swatch[data-tone="mint"] { background: var(--t2-mint-bg); color: var(--t2-mint-ink); }
+.wcs-swatch[data-tone="peach"] { background: var(--t2-peach-bg); color: var(--t2-peach-ink); }
+.wcs-swatch[data-tone="lavender"] { background: var(--t2-lavender-bg); color: var(--t2-lavender-ink); }
+.wcs-swatch i {
+  inline-size: .62rem;
+  block-size: .62rem;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: .75;
+}
+.wcs-swatch[aria-pressed="true"] {
+  border-color: var(--t2-accent);
+  box-shadow: 0 0 0 2px rgba(234, 94, 68, .14);
+}
+.wcs-stickers {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: .58rem .35rem;
+}
+.wcs-st-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .24rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.wcs-st-orb {
+  inline-size: 2.82rem;
+  block-size: 2.82rem;
+  border-radius: 50%;
+  background: var(--t2-well-soft);
+  border: 1.5px solid transparent;
+  display: grid;
+  place-items: center;
+}
+.wcs-st-orb img {
+  inline-size: 2.1rem;
+  block-size: 2.1rem;
+  object-fit: contain;
+}
+.wcs-st-btn[aria-pressed="true"] .wcs-st-orb {
+  background: var(--t2-surface);
+  border-color: var(--t2-accent);
+  box-shadow: 0 0 0 2.5px rgba(234, 94, 68, .16), var(--t2-shadow-soft);
+}
+.wcs-st-btn span {
+  color: var(--t2-ink-2);
+  font-size: .68rem;
+  font-weight: 600;
+}
+.wcs-st-btn[aria-pressed="true"] span {
+  color: var(--t2-accent-strong);
+  font-weight: 740;
+}
+.wcs-actions {
+  display: grid;
+  grid-template-columns: 1fr 1.35fr;
+  gap: .62rem;
+  padding-block-start: .2rem;
+}
+.wcs-btn-sec,
+.wcs-btn-pri {
+  block-size: 2.48rem;
+  min-block-size: 2.48rem;
+  padding: 0 .9rem;
+  border: 0;
+  border-radius: var(--t2-r-pill);
+  font-size: .84rem;
+  cursor: pointer;
+}
+.wcs-btn-sec {
+  background: var(--t2-well);
+  color: var(--t2-ink-2);
+  font-weight: 680;
+}
+.wcs-btn-pri {
+  background: var(--t2-cta);
+  box-shadow: var(--t2-cta-shadow-sm);
+  color: #fff;
+  font-weight: 740;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #goal-editor .wish-cta-capsule:active:not(:disabled),
+  #goal-editor .wish-gal-card:active,
+  .wcs-btn-pri:active,
+  .wcs-btn-sec:active {
+    transform: scale(.97);
+  }
+}
+
+@media (max-width: 345px) {
+  #goal-editor .wish-inspire-grid,
+  #goal-editor .wish-gal-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #goal-editor .wish-kickoff-pills {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #goal-editor .wish-icons label > span,
+  #goal-editor .wish-custom-orb,
+  #goal-editor .wish-more-orb {
+    inline-size: 2.2rem;
+    block-size: 2.2rem;
+  }
+  .wcs-photo-slots {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ---------- Deposit / Withdraw Keypad Sheet (wish-deposit) ---------- */
+#sheet[data-sheet-variant="wish-deposit"] {
+  padding: 0;
+  max-block-size: calc(100% - var(--home-status-inset, 0px));
+  border-radius: var(--t2-r-sheet) var(--t2-r-sheet) 0 0;
+  background: var(--t2-surface);
+  overscroll-behavior: contain;
+}
+#sheet[data-sheet-variant="wish-deposit"]::backdrop {
+  background: var(--t2-scrim);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+#sheet[data-sheet-variant="wish-deposit"] .sheet-heading {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(2.75rem, 1fr) minmax(0, max-content) minmax(2.75rem, 1fr);
+  align-items: center;
+  gap: 0;
+  margin: 0;
+  padding: .95rem .72rem .18rem;
+  min-block-size: 2.85rem;
+}
+#sheet[data-sheet-variant="wish-deposit"] .sheet-heading::before {
+  content: "";
+  position: absolute;
+  inset: .42rem auto auto 50%;
+  translate: -50%;
+  inline-size: 2.3rem;
+  block-size: .22rem;
+  border-radius: var(--t2-r-pill);
+  background: #e5ddd7;
+}
+#sheet[data-sheet-variant="wish-deposit"] .sheet-heading h2 {
+  grid-column: 2;
+  color: var(--t2-ink);
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  font-size: 1.02rem;
+  font-weight: 740;
+}
+#sheet[data-sheet-variant="wish-deposit"] .sheet-heading > button {
+  position: relative;
+  justify-self: end;
+  inline-size: 1.85rem;
+  block-size: 1.85rem;
+  width: 1.85rem;
+  height: 1.85rem;
+  min-inline-size: 0;
+  min-block-size: 0;
+  min-width: 0;
+  min-height: 0;
+  border-radius: 50%;
+  background: var(--t2-well);
+  color: var(--t2-ink-2);
+  font-size: 1.15rem;
+  font-weight: 400;
+  line-height: 1;
+}
+#sheet[data-sheet-variant="wish-deposit"] .sheet-heading > button::before {
+  content: "";
+  position: absolute;
+  inset: -.5rem;
+  border-radius: 50%;
+}
+#sheet[data-sheet-variant="wish-deposit"] #sheet-content { padding: 0; }
+.wish-deposit-form { --deposit-gutter: clamp(.88rem, 4.2vw, 1.35rem); }
+#sheet .wish-deposit-form label { margin-block: 0; }
+
+.wish-deposit-figure {
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  gap: .24em;
+  min-inline-size: 0;
+  min-block-size: 3rem;
+  padding: .05rem 0 .35rem;
+  margin-inline: var(--deposit-gutter);
+  color: var(--t2-accent);
+  font-size: clamp(1.75rem, 8vw, 2.35rem);
+  font-weight: 820;
+  font-variant-numeric: tabular-nums;
+}
+.wish-deposit-figure > span:first-child { font-size: .68em; }
 .wish-figure-value { display: grid; position: relative; min-inline-size: 0; max-inline-size: 100%; }
 .wish-figure-value > * { grid-area: 1 / 1; }
 .wish-figure-value > span { visibility: hidden; white-space: nowrap; padding-inline-end: .08em; }
 .wish-figure-value > input { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; }
 #sheet .wish-deposit-figure input {
-  inline-size: 100%; min-inline-size: 0; min-block-size: 0;
-  padding: 0; margin: 0; border: 0;
-  background: transparent; color: inherit; caret-color: var(--wish-accent);
-  font: inherit; font-variant-numeric: inherit;
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  caret-color: var(--wish-accent);
+  font: inherit;
+  font-variant-numeric: inherit;
 }
 #sheet .wish-deposit-figure input:focus-visible { outline: none; }
-#sheet .wish-deposit-figure input::placeholder { color: #b39b90; opacity: 1; }
+#sheet .wish-deposit-figure input::placeholder { color: var(--t2-faint); opacity: 1; }
+
 .wish-presets {
-  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.27fr);
-  gap: clamp(.25rem, calc(2.4 * var(--budget-unit)), .75rem);
-  margin-inline: var(--deposit-gutter); padding-block: .35rem;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.25fr);
+  gap: .36rem;
+  margin-inline: var(--deposit-gutter);
+  padding-block: .22rem;
   border-block-start: 1px solid var(--wish-line);
 }
 .wish-presets button {
-  position: relative; isolation: isolate;
+  position: relative;
+  isolation: isolate;
   min-block-size: 2.75rem;
-  padding: .35em .2em;
-  border-radius: var(--hm-r-pill);
+  padding: .22rem .2rem;
+  border-radius: var(--t2-r-pill);
   overflow-wrap: anywhere;
-  font-size: clamp(.81rem, calc(4.1 * var(--budget-unit)), 1.15rem);
+  font-size: .8rem;
+  font-weight: 640;
+  color: var(--t2-ink-2);
 }
 .wish-presets button::before {
-  content: ""; position: absolute; inset: .38rem 0; z-index: -1;
-  border: 1px solid #d9d5ce; border-radius: inherit;
+  content: "";
+  position: absolute;
+  inset: .42rem 0;
+  z-index: -1;
+  border: 0;
+  background: var(--t2-well);
+  border-radius: inherit;
 }
-.wish-presets button[aria-pressed="true"] { color: #a65c44; }
+.wish-presets button[aria-pressed="true"] {
+  color: var(--t2-accent-strong);
+  font-weight: 720;
+}
 .wish-presets button[aria-pressed="true"]::before {
-  border-color: #c99076; background: var(--wish-choice); box-shadow: 0 .2rem .5rem -.13rem #c15d4270;
+  background: var(--wish-choice);
+  box-shadow: 0 0 0 1px var(--t2-accent-border);
 }
-#sheet .wish-deposit-form .wish-field { margin-inline: var(--deposit-gutter); min-block-size: 2.56rem; }
+
+#sheet .wish-deposit-form .wish-field {
+  margin-inline: var(--deposit-gutter);
+  min-block-size: 2.6rem;
+  font-size: .88rem;
+}
 #sheet .wish-account .wish-field-value { color: var(--wish-muted); }
 .wish-deposit-form .wish-error { margin-inline: var(--deposit-gutter); }
+
 .wish-deposit-action {
   margin-inline: var(--deposit-gutter);
-  padding: .55rem 0 .55rem;
+  padding: .5rem 0 .55rem;
   border-block-start: 1px solid var(--wish-line);
 }
+.wish-deposit-action .wish-primary {
+  block-size: 2.45rem;
+  min-block-size: 2.45rem;
+  font-size: .88rem;
+}
+
 .wish-keypad {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: .25rem;
-  padding: .3rem .18rem;
-  background: #e1dccd;
+  gap: .32rem;
+  padding: .4rem .36rem max(.42rem, env(safe-area-inset-bottom));
+  background: var(--t2-well);
 }
 .wish-keypad button {
-  display: grid; place-items: center;
-  min-block-size: clamp(2.27rem, calc(10 * var(--budget-unit)), 3.4rem);
-  padding: .07em .25em;
-  border-radius: .32em;
-  background: #f6f1e7;
-  font-size: clamp(1.3rem, calc(6.1 * var(--budget-unit)), 1.85rem);
+  display: grid;
+  place-items: center;
+  min-block-size: 2.55rem;
+  padding: .08em .25em;
+  border-radius: var(--t2-r-md);
+  background: var(--t2-surface);
+  box-shadow: var(--t2-shadow-soft);
+  font-size: 1.32rem;
+  font-weight: 600;
   line-height: 1;
   font-variant-numeric: tabular-nums;
   user-select: none;
 }
-.wish-keypad [data-wish-key="."] { background: transparent; }
-.wish-keypad [data-wish-key="delete"] { background: #cbc5b9; }
-.wish-keypad svg { inline-size: 1em; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; }
+.wish-keypad [data-wish-key="."] { background: transparent; box-shadow: none; }
+.wish-keypad [data-wish-key="delete"] { background: var(--t2-track); box-shadow: none; }
+.wish-keypad svg {
+  inline-size: 1em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
 .wish-editing-note .wish-keypad { display: none; }
 .wish-history { min-inline-size: 0; overflow-wrap: anywhere; }
 .wish-history > * { display: block; }
 
 @media (max-width: 335px) {
   .wish-presets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .wish-mode label > span { padding-inline: .52em; }
+  .wish-mode label > span { padding-inline: .55rem; }
+  .wish-icons { gap: .22rem; }
 }

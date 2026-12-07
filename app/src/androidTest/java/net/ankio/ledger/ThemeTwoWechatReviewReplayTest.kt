@@ -75,6 +75,7 @@ class ThemeTwoWechatReviewReplayTest {
         synchronized(app.captureQueue) {
             check(app.tasks.queued(task, prepared))
             check(app.captureQueue.enqueue(task, PaymentApps.WECHAT, true,
+                factory = { CaptureProcessor(app, confirmWechatAuto = true) },
                 onWechatReview = { record ->
                     recognized.complete(record)
                     true
@@ -127,7 +128,7 @@ class ThemeTwoWechatReviewReplayTest {
         for (key in listOf("pixel-$now-ocr", "pixel-$now-reopen")) {
             val duplicate = captureTask(app, key)
             assertEquals(IngestResult.DuplicateSkipped,
-                CaptureProcessor(app).processPrepared(prepared, Source.OCR, PaymentApps.WECHAT, duplicate) { true })
+                CaptureProcessor(app, confirmWechatAuto = true).processPrepared(prepared, Source.OCR, PaymentApps.WECHAT, duplicate) { true })
             assertEquals(initial + original.id, store.all().map { it.id }.toSet())
         }
 
@@ -173,7 +174,7 @@ class ThemeTwoWechatReviewReplayTest {
         val ignoredReplay = captureTask(app, "pixel-$now-ignored-replay")
         app.tasks.diagnose(ignoredReplay, "payment_identity", ignoredIdentity)
         assertEquals(IngestResult.DuplicateSkipped,
-            CaptureProcessor(app).processPrepared(prepared, Source.OCR, PaymentApps.WECHAT, ignoredReplay) { true })
+            CaptureProcessor(app, confirmWechatAuto = true).processPrepared(prepared, Source.OCR, PaymentApps.WECHAT, ignoredReplay) { true })
         assertEquals(initial + original.id + closed.id, store.all().map { it.id }.toSet())
         assertEquals(assetsBefore, store.accounts())
         println("WECHAT_REPLAY posted=${original.id}; review=${closed.id}; ignoredTask=$ignoreTask; originalCents=$originalCents; postedCents=$updatedCents")

@@ -43,7 +43,7 @@ class BudgetAlertEvaluatorTest {
         assertTrue(first.nextNotified80)
         assertFalse(first.nextNotified100)
         assertEquals("「日常账本」11月预算已用 84%，剩余可花 ¥800.00", first.message)
-        assertEquals("home", first.openScreen)
+        assertEquals("budget-center", first.openScreen)
 
         val second = BudgetAlertEvaluator.evaluate(
             baseInput(
@@ -153,5 +153,93 @@ class BudgetAlertEvaluatorTest {
         assertEquals("ledger.db:$customUid:2026-11:80", blocked.key80)
         assertFalse(blocked.shouldNotify)
         assertFalse(blocked.nextNotified80)
+    }
+
+    @Test
+    fun evaluatesCategoryLimit80And100WithSelfHealingWatermarks() {
+        val warn = BudgetAlertEvaluator.evaluateCategory(
+            CategoryLimitAlertInput(
+                dbName = "ledger.db",
+                bookUid = null,
+                bookName = "日常账本",
+                month = "2026-11",
+                monthNumber = 11,
+                category = "餐饮",
+                limitCents = 100_000L,
+                spentCents = 85_000L,
+                warnAt80 = true,
+                notified80 = false,
+                notified100 = false,
+                notificationsAllowed = true,
+                allowTriggerNotification = true,
+            ),
+        )
+        assertEquals("ledger.db:default:2026-11:cat:餐饮:80", warn.key80)
+        assertTrue(warn.shouldNotify)
+        assertEquals(80, warn.level)
+        assertEquals("分类预算提醒", warn.title)
+        assertEquals("「日常账本」11月「餐饮」限额已用 85%，剩余 ¥150.00", warn.message)
+        assertEquals("budget-center", warn.openScreen)
+
+        val suppressed = BudgetAlertEvaluator.evaluateCategory(
+            CategoryLimitAlertInput(
+                dbName = "ledger.db",
+                bookUid = null,
+                bookName = "日常账本",
+                month = "2026-11",
+                monthNumber = 11,
+                category = "餐饮",
+                limitCents = 100_000L,
+                spentCents = 85_000L,
+                warnAt80 = false,
+                notified80 = false,
+                notified100 = false,
+                notificationsAllowed = true,
+                allowTriggerNotification = true,
+            ),
+        )
+        assertFalse(suppressed.shouldNotify)
+        assertFalse(suppressed.nextNotified80)
+
+        val over = BudgetAlertEvaluator.evaluateCategory(
+            CategoryLimitAlertInput(
+                dbName = "ledger.db",
+                bookUid = null,
+                bookName = "日常账本",
+                month = "2026-11",
+                monthNumber = 11,
+                category = "餐饮",
+                limitCents = 100_000L,
+                spentCents = 123_400L,
+                warnAt80 = true,
+                notified80 = true,
+                notified100 = false,
+                notificationsAllowed = true,
+                allowTriggerNotification = true,
+            ),
+        )
+        assertTrue(over.shouldNotify)
+        assertEquals(100, over.level)
+        assertEquals("「日常账本」11月「餐饮」已超限额 ¥234.00", over.message)
+
+        val healed = BudgetAlertEvaluator.evaluateCategory(
+            CategoryLimitAlertInput(
+                dbName = "ledger.db",
+                bookUid = null,
+                bookName = "日常账本",
+                month = "2026-11",
+                monthNumber = 11,
+                category = "餐饮",
+                limitCents = 200_000L,
+                spentCents = 123_400L,
+                warnAt80 = true,
+                notified80 = true,
+                notified100 = true,
+                notificationsAllowed = true,
+                allowTriggerNotification = false,
+            ),
+        )
+        assertFalse(healed.nextNotified80)
+        assertFalse(healed.nextNotified100)
     }
 }
