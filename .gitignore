@@ -19,6 +19,7 @@ output/branding/*.job.json
 
 # Local evidence, caches, private data and signing material.
 output/
+.local/
 backend/acceptance.private.json
 node_modules/
 **/node_modules/
