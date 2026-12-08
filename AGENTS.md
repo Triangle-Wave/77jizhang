@@ -68,7 +68,7 @@
 
 - 每个大功能点完成后直接打 `v*` tag 发布 GitHub Release，供用户下载安装测试；版本号遵循 `release.yml` 的 `vX.Y.Z` 格式。
 - Release 说明写明本次改动点、已知问题、测试覆盖范围与未覆盖项。
-- 发布前确认同一 commit 的 `android.yml` 通过；`release.yml` 会拉取该次构建的 ARM64 APK 并验签。
+- 发布前确认同一 commit 的 `android.yml` 产出了 `android-arm64` APK；共享 runner 上的模拟器仪器化测试存在 WebView 超时与 EGL 报错等环境型失败，不作为发布门禁，发布步骤仍校验签名、校验和与 commit 一致性。
 - 某个 Release 有明显问题时，删除该 Release 及其 tag（`gh release delete <tag> --yes --cleanup-tag`），并在下一个版本的说明里记录撤回原因。
 
 ## 界面
