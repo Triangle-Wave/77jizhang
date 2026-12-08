@@ -45,6 +45,7 @@ jobs:
           node scripts/check-tab-navigation.cjs
           node scripts/check-ledger-optimization.cjs
           node scripts/check-ledger-search.cjs
+          node scripts/check-installments.cjs
           node scripts/check-theme-ordering.cjs
           node scripts/check-first-use-theme-onboarding.cjs
           node scripts/check-release-css-minifier.cjs

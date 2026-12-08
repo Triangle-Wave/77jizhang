@@ -1455,6 +1455,203 @@ body.view-installments > .toast {
   white-space: nowrap;
 }
 
+/* ---------- Platform / Interest Mode Choice Rows ---------- */
+.installment-platform-row {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+#installments .ia-stack-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .12rem;
+  padding-block: .42rem;
+}
+
+#installments .ia-choice-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .34rem;
+  min-inline-size: 0;
+}
+
+#installments .ia-choice {
+  position: relative;
+  isolation: isolate;
+  min-inline-size: 0;
+  min-block-size: 2.75rem;
+  padding: 0 .36rem;
+  border-radius: var(--t2-r-pill);
+  color: var(--t2-ink-2);
+  font-size: .78rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#installments .ia-choice::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: .42rem 0;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-well);
+  border: 1px solid var(--t2-line);
+}
+
+#installments .ia-choice[aria-pressed="true"] {
+  color: var(--t2-surface);
+  font-weight: 700;
+}
+
+#installments .ia-choice[aria-pressed="true"]::before {
+  background: var(--t2-cta);
+  border-color: transparent;
+  box-shadow: var(--t2-cta-shadow-sm);
+}
+
+#installments .ia-choice[aria-pressed="true"]:active::before {
+  background: var(--t2-cta-press);
+}
+
+/* ---------- Paid Periods Stepper ---------- */
+#installments .ia-stepper {
+  display: grid;
+  grid-template-columns: 2.75rem minmax(2.2rem, auto) 2.75rem;
+  align-items: center;
+  justify-items: center;
+  gap: .26rem;
+}
+
+#installments .ia-stepper button {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-well);
+  color: var(--t2-ink);
+  font-size: 1.1rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+#installments .ia-stepper button:active {
+  background: var(--t2-well-hover);
+}
+
+#installments .ia-stepper button:disabled {
+  color: var(--t2-faint);
+  opacity: .55;
+}
+
+#installments .ia-stepper output {
+  min-inline-size: 2.2rem;
+  color: var(--t2-ink);
+  font-size: 1.02rem;
+  font-weight: 780;
+  text-align: center;
+}
+
+/* ---------- Readonly Linked-Account Facts ---------- */
+#installments .ia-info-value {
+  min-inline-size: 0;
+  color: var(--t2-ink-2);
+  font-size: .82rem;
+  font-weight: 600;
+  text-align: end;
+  overflow-wrap: anywhere;
+}
+
+#installments .ia-card-facts {
+  display: grid;
+  gap: .18rem;
+  padding-block: .12rem;
+}
+
+#installments .ia-card-facts > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .6rem;
+  font-size: .8rem;
+  color: var(--t2-muted);
+}
+
+#installments .ia-card-facts strong {
+  min-inline-size: 0;
+  color: var(--t2-ink-2);
+  font-weight: 640;
+  text-align: end;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Semantic Tag Extensions ---------- */
+#installments .ia-tag.is-lavender {
+  background: var(--t2-lavender-bg);
+  color: var(--t2-lavender-ink);
+}
+
+#installments .ia-tag.is-danger {
+  background: var(--t2-danger-soft);
+  color: var(--t2-danger-ink);
+}
+
+/* ---------- Overdue Timeline ---------- */
+#installments .ia-period.is-overdue .ia-period-dot {
+  border-color: var(--t2-danger);
+  background: var(--t2-danger-soft);
+}
+
+#installments .ia-period.is-overdue .ia-period-copy strong,
+#installments .ia-period.is-overdue .ia-period-amt,
+#installments .ia-period.is-overdue .ia-period-sub small {
+  color: var(--t2-danger-ink);
+}
+
+/* ---------- Detail Facts & Settle Entry ---------- */
+#installments .ia-detail-facts {
+  display: grid;
+  margin-top: .7rem;
+  padding-top: .14rem;
+  border-top: 1px solid var(--t2-line);
+}
+
+#installments .ia-detail-facts > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .6rem;
+  padding-block: .4rem;
+  font-size: .8rem;
+}
+
+#installments .ia-detail-facts > div + div {
+  border-top: 1px solid var(--t2-line);
+}
+
+#installments .ia-detail-facts dt {
+  flex: none;
+  color: var(--t2-muted);
+}
+
+#installments .ia-detail-facts dd {
+  min-inline-size: 0;
+  margin: 0;
+  color: var(--t2-ink-2);
+  font-weight: 620;
+  text-align: end;
+  overflow-wrap: anywhere;
+}
+
+#installments .ia-detail-paid {
+  margin-top: .7rem;
+}
+
+#installments .ia-settle-wrap {
+  margin-top: .35rem;
+}
+
 /* ---------- Motion & Narrow Viewport (<= 355px / 320px) ---------- */
 @media (prefers-reduced-motion: no-preference) {
   #installments .ia-head-action::before,
@@ -1502,4 +1699,72 @@ body.view-installments > .toast {
   #installments .ia-detail-metrics dd {
     font-size: .88rem;
   }
+
+  #installments .ia-choice {
+    font-size: .72rem;
+    padding-inline: .18rem;
+  }
+
+  #installments .ia-stepper {
+    grid-template-columns: 2.75rem minmax(1.7rem, auto) 2.75rem;
+    gap: .12rem;
+  }
+
+  #installments .ia-info-value {
+    font-size: .78rem;
+  }
+}
+
+/* ---------- Theme-3 scoped overrides for the shared installment UI ----------
+   The theme-3 page reuses the theme-2 DOM/logic; every control added for
+   platform, interest mode, paid periods and overdue state resolves to --t3-* here.
+   The base rules above consume --t2-* which theme-3/foundation/theme-tokens.css
+   maps onto --t3-*; these scoped rules pin the same controls to --t3-* directly. */
+
+[data-ledger-theme="theme-3"] #installments .ia-choice::before {
+  background: var(--t3-well);
+  border-color: var(--t3-line);
+}
+
+[data-ledger-theme="theme-3"] #installments .ia-choice[aria-pressed="true"]::before {
+  background: var(--t3-cta);
+  box-shadow: var(--t3-cta-shadow-sm);
+}
+
+[data-ledger-theme="theme-3"] #installments .ia-choice[aria-pressed="true"]:active::before {
+  background: var(--t3-cta-press);
+}
+
+[data-ledger-theme="theme-3"] #installments .ia-stepper button {
+  background: var(--t3-well);
+  color: var(--t3-ink);
+}
+
+[data-ledger-theme="theme-3"] #installments .ia-stepper button:active {
+  background: var(--t3-well-hover);
+}
+
+[data-ledger-theme="theme-3"] #installments .ia-stepper button:disabled {
+  color: var(--t3-faint);
+}
+
+[data-ledger-theme="theme-3"] #installments .ia-tag.is-lavender {
+  background: var(--t3-nacre-bg);
+  color: var(--t3-nacre-ink);
+}
+
+[data-ledger-theme="theme-3"] #installments .ia-tag.is-danger {
+  background: var(--t3-danger-soft);
+  color: var(--t3-danger-ink);
+}
+
+[data-ledger-theme="theme-3"] #installments .ia-period.is-overdue .ia-period-dot {
+  border-color: var(--t3-danger);
+  background: var(--t3-danger-soft);
+}
+
+[data-ledger-theme="theme-3"] #installments .ia-period.is-overdue .ia-period-copy strong,
+[data-ledger-theme="theme-3"] #installments .ia-period.is-overdue .ia-period-amt,
+[data-ledger-theme="theme-3"] #installments .ia-period.is-overdue .ia-period-sub small {
+  color: var(--t3-danger-ink);
 }

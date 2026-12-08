@@ -992,6 +992,29 @@
     const initialPeriods = existing?.periods || 12;
     const initialFee = existing?.feePerPeriodCents ? (existing.feePerPeriodCents / 100).toFixed(2) : '';
     const initialAmortized = existing ? !!existing.budgetAmortized : true;
+    const initialMode = existing?.interestMode === 'NONE' && existing?.feePerPeriodCents > 0 ? 'PERIOD_FEE' : (existing?.interestMode || 'NONE');
+    const initialRate = existing?.annualRateBps ? (existing.annualRateBps / 100).toFixed(2) : '';
+    const initialPaid = existing?.paidPeriods != null ? existing.paidPeriods : 0;
+    const linkedAcc = existing?.accountUid ? state.accountsByUid.get(String(existing.accountUid)) || null : null;
+    const inferPlatform = () => {
+      const kind = linkedAcc?.kind || '';
+      if (kind === 'dbt_huabei') return 'HUABEI';
+      if (kind === 'dbt_baitiao') return 'BAI_TIAO';
+      if (kind === 'credit') return 'CREDIT_CARD';
+      const text = `${record.merchant || ''} ${record.category || ''}`;
+      if (text.includes('花呗')) return 'HUABEI';
+      if (text.includes('白条')) return 'BAI_TIAO';
+      return 'CREDIT_CARD';
+    };
+    const initialPlatform = inferPlatform();
+    const platformNames = { CREDIT_CARD: '信用卡', HUABEI: '花呗', BAI_TIAO: '京东白条' };
+    const cycleLabel = cycle =>
+      !cycle ? '' : `账单日 ${cycle.statementDay} 日 · ${cycle.dueMode === 'DAYS_AFTER' ? `账单日后 ${cycle.dueDay} 天` : `还款日 ${cycle.dueDay} 日`}`;
+    const annualFeeLabel = profile => {
+      if (!profile || profile.annualFeeMode === 'NONE') return '未设置年费规则';
+      if (profile.annualFeeMode === 'SWIPE_COUNT') return `刷 ${Number(profile.annualFeeTarget || 0)} 次免年费 · 已刷 ${Number(profile.annualFeeProgress || 0)} 次`;
+      return profile.annualFeeNote ? `积分/日期免年费 · ${profile.annualFeeNote}` : '积分/日期免年费';
+    };
 
     window.showSheet(
       '分期摊销设置',
@@ -1002,14 +1025,33 @@
             .map(n => `<button type="button" class="installment-preset-btn" data-inst-periods="${n}" aria-pressed="${n === initialPeriods}">${n} 期</button>`)
             .join('')}
         </div>
+        <div class="installment-presets installment-platform-row" role="radiogroup" aria-label="分期平台">
+          ${['CREDIT_CARD', 'HUABEI', 'BAI_TIAO'].map(key => `<button type="button" class="installment-preset-btn" data-inst-platform="${key}" aria-pressed="${String(key === initialPlatform)}">${platformNames[key]}</button>`).join('')}
+        </div>
         <div class="installment-field-grid">
           <label>分期期数（2–60）
             <input type="number" id="inst-periods" min="2" max="60" value="${initialPeriods}" required/>
           </label>
-          <label>每期手续费（元）
-            <input type="text" id="inst-fee" inputmode="decimal" maxlength="12" placeholder="0.00" value="${esc(initialFee)}"/>
+          <label>已还期数（0–期数）
+            <input type="number" id="inst-paid" min="0" max="60" step="1" value="${initialPaid}"/>
           </label>
         </div>
+        <div class="installment-field-grid">
+          <label>利息模式
+            <select id="inst-interest-mode">
+              <option value="NONE">无息</option>
+              <option value="PERIOD_FEE">每期手续费</option>
+              <option value="ANNUAL_RATE">年化利率</option>
+            </select>
+          </label>
+          <label id="inst-fee-label">每期手续费（元）
+            <input type="text" id="inst-fee" inputmode="decimal" maxlength="12" placeholder="0.00" value="${esc(initialFee)}"/>
+          </label>
+          <label id="inst-rate-label" hidden>年化利率（%）
+            <input type="text" id="inst-rate" inputmode="decimal" maxlength="6" placeholder="12.00" value="${esc(initialRate)}"/>
+          </label>
+        </div>
+        <div id="inst-linked-info" class="installment-preview"></div>
         <label class="installment-check-row">
           <input type="checkbox" id="inst-budget-amortized"${initialAmortized ? ' checked' : ''}/>
           <span>按月摊销计入月度预算</span>
@@ -1026,20 +1068,54 @@
     const form = getEl('installment-plan-form');
     const periodsEl = getEl('inst-periods');
     const feeEl = getEl('inst-fee');
+    const rateEl = getEl('inst-rate');
+    const modeEl = getEl('inst-interest-mode');
+    const paidEl = getEl('inst-paid');
     const previewEl = getEl('inst-preview');
+    const linkedInfoEl = getEl('inst-linked-info');
+    modeEl.value = initialMode;
+
+    const currentPlatform = () => form.querySelector('[data-inst-platform][aria-pressed="true"]')?.dataset.instPlatform || 'CREDIT_CARD';
+    const renderLinkedInfo = () => {
+      if (!linkedInfoEl) return;
+      const platform = currentPlatform();
+      const rows = [`<div><span>平台</span><strong>${platformNames[platform]}</strong></div>`];
+      rows.push(`<div><span>首期</span><strong>${existing?.startMonth ? `${existing.startMonth.slice(0, 4)}年${Number(existing.startMonth.slice(5))}月` : '按原消费月份'}</strong></div>`);
+      if (linkedAcc?.creditCycle) rows.push(`<div><span>账单 / 还款</span><strong>${cycleLabel(linkedAcc.creditCycle)}</strong></div>`);
+      if (platform === 'CREDIT_CARD' && linkedAcc?.creditProfile) {
+        const profile = linkedAcc.creditProfile;
+        rows.push(`<div><span>额度</span><strong>${Number(profile.creditLimitCents || 0) > 0 ? `¥${formatMoney(profile.creditLimitCents)}` : '未设置'}</strong></div>`);
+        rows.push(`<div><span>年费</span><strong>${annualFeeLabel(profile)}</strong></div>`);
+      }
+      linkedInfoEl.innerHTML = rows.join('');
+    };
 
     const updatePreview = () => {
       const n = Math.max(2, Math.min(60, parseInt(periodsEl.value || '12', 10) || 12));
       form.querySelectorAll('[data-inst-periods]').forEach(btn => {
         btn.setAttribute('aria-pressed', String(Number(btn.dataset.instPeriods) === n));
       });
+      const mode = modeEl.value;
+      const feeLabel = getEl('inst-fee-label');
+      const rateLabel = getEl('inst-rate-label');
+      if (feeLabel) { feeLabel.hidden = false; feeLabel.style.display = mode === 'PERIOD_FEE' ? '' : 'none'; }
+      if (rateLabel) { rateLabel.hidden = false; rateLabel.style.display = mode === 'ANNUAL_RATE' ? '' : 'none'; }
+      const paid = Math.max(0, Math.min(n, parseInt(paidEl.value || '0', 10) || 0));
+      if (String(paid) !== paidEl.value && document.activeElement !== paidEl) paidEl.value = String(paid);
+      paidEl.max = String(n);
       const feeText = String(feeEl.value || '').trim();
-      const feeValid = !feeText || /^\d+(?:\.\d{1,2})?$/.test(feeText);
-      const feeCents = feeValid && feeText ? Math.round(Number(feeText) * 100) : 0;
+      const feeValid = mode !== 'PERIOD_FEE' || !feeText || /^\d+(?:\.\d{1,2})?$/.test(feeText);
+      const feeCents = mode === 'PERIOD_FEE' && feeValid && feeText ? Math.round(Number(feeText) * 100) : 0;
       const { first: firstPay, later: laterPay } = installmentPayments(totalCents, n, feeCents);
+      const rateText = String(rateEl.value || '').trim();
+      const rateValid = mode !== 'ANNUAL_RATE' || !rateText || /^\d+(?:\.\d{1,2})?$/.test(rateText);
+      const bps = mode === 'ANNUAL_RATE' && rateValid && rateText ? Math.round(Number(rateText) * 100) : 0;
+      const firstInterest = bps > 0 ? Math.round(totalCents * bps / 120000) : 0;
       previewEl.innerHTML =
-        `<div><span>首期应计（含余数）</span><strong>¥${formatMoney(firstPay)}</strong></div>` +
-        `<div><span>第 2–${n} 期每月</span><strong>¥${formatMoney(laterPay)}</strong></div>`;
+        `<div><span>首期应计（含余数）</span><strong>¥${formatMoney(firstPay + firstInterest)}</strong></div>` +
+        `<div><span>第 2–${n} 期每月</span><strong>¥${formatMoney(laterPay)}</strong></div>` +
+        (mode === 'ANNUAL_RATE' ? `<div><span>年化利率</span><strong>${(bps / 100).toFixed(2)}% · 按剩余本金逐期计</strong></div>` : '');
+      renderLinkedInfo();
     };
 
     form.querySelectorAll('[data-inst-periods]').forEach(btn => {
@@ -1048,8 +1124,17 @@
         updatePreview();
       };
     });
+    form.querySelectorAll('[data-inst-platform]').forEach(btn => {
+      btn.onclick = () => {
+        form.querySelectorAll('[data-inst-platform]').forEach(x => x.setAttribute('aria-pressed', String(x === btn)));
+        renderLinkedInfo();
+      };
+    });
     periodsEl.oninput = updatePreview;
     feeEl.oninput = updatePreview;
+    rateEl.oninput = updatePreview;
+    modeEl.onchange = updatePreview;
+    paidEl.oninput = updatePreview;
     updatePreview();
 
     getEl('inst-clear-btn')?.addEventListener('click', () => {
@@ -1077,10 +1162,39 @@
         periodsEl.focus();
         return;
       }
+      const mode = modeEl.value;
       const feeText = String(feeEl.value || '').trim();
-      if (feeText && !/^\d+(?:\.\d{1,2})?$/.test(feeText)) {
+      if (mode === 'PERIOD_FEE' && feeText && !/^\d+(?:\.\d{1,2})?$/.test(feeText)) {
         if (typeof window.notify === 'function') window.notify('每期手续费格式无效');
         feeEl.focus();
+        return;
+      }
+      const feeCents = mode === 'PERIOD_FEE' && feeText ? Math.round(Number(feeText) * 100) : 0;
+      if (feeCents > 10000000) {
+        if (typeof window.notify === 'function') window.notify('每期手续费不能超过 ¥100,000.00');
+        feeEl.focus();
+        return;
+      }
+      const rateText = String(rateEl.value || '').trim();
+      let bps = 0;
+      if (mode === 'ANNUAL_RATE') {
+        if (!/^\d+(?:\.\d{1,2})?$/.test(rateText)) {
+          if (typeof window.notify === 'function') window.notify('年化利率须为非负百分比，最多两位小数');
+          rateEl.focus();
+          return;
+        }
+        const pct = Number(rateText);
+        if (!(pct >= 0 && pct <= 100)) {
+          if (typeof window.notify === 'function') window.notify('年化利率须在 0 至 100% 之间');
+          rateEl.focus();
+          return;
+        }
+        bps = Math.round(pct * 100);
+      }
+      const paid = parseInt(paidEl.value || '0', 10);
+      if (!Number.isInteger(paid) || paid < 0 || paid > n) {
+        if (typeof window.notify === 'function') window.notify('已还期数须在 0 至分期期数之间');
+        paidEl.focus();
         return;
       }
       const bridge = nativeBridge();
@@ -1093,8 +1207,11 @@
           JSON.stringify({
             recordUid: record.uid,
             periods: n,
-            feePerPeriod: feeText || '0',
+            feePerPeriodCents: feeCents,
             budgetAmortized: !!getEl('inst-budget-amortized')?.checked,
+            interestMode: mode,
+            annualRateBps: bps,
+            paidPeriods: paid,
           }),
         ),
       );

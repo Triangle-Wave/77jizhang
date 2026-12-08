@@ -25,10 +25,69 @@ window.ThemeTwoInstallments = (() => {
   const sticker = name => `<img class="category-image" src="${assetsRoot()}category-icons/${name}.png" alt="" draggable="false">`;
   const icon = r => `<span class="ia-icon">${ThemeTwoCategoryIcons.billArt(r, r.category, 'EXPENSE')}</span>`;
   const label = r => escapeText(r.merchant || r.category || '消费支出');
-  const ended = p => p.currentPeriod == null && p.completedPeriods === p.periods;
+  const paidOf = p => (p && p.paidPeriods != null ? Number(p.paidPeriods) : Number(p?.completedPeriods || 0));
+  const ended = p => !!p && (!!p.settled || (p.currentPeriod == null && paidOf(p) >= p.periods));
   const periodAmount = (p, index) => (index === 1 ? p.firstPaymentCents : p.laterPaymentCents);
   const isEligible = r => r.state === 'POSTED' && r.direction === 'EXPENSE' && r.amountCents > 0 && !r.refund;
   const glyph = name => themeTwoProfileGlyph(assetsRoot(), name);
+
+  // Platform mirrors the linked account kind; it never writes back to the plan.
+  const PLATFORMS = [
+    { key: 'CREDIT_CARD', label: '信用卡', tag: 'is-sky' },
+    { key: 'HUABEI', label: '花呗', tag: 'is-peach' },
+    { key: 'BAI_TIAO', label: '京东白条', tag: 'is-lavender' },
+  ];
+  const INTEREST_MODES = [
+    { key: 'NONE', label: '无息' },
+    { key: 'PERIOD_FEE', label: '手续费' },
+    { key: 'ANNUAL_RATE', label: '年化' },
+  ];
+  const platformMeta = key => PLATFORMS.find(x => x.key === key) || PLATFORMS[0];
+  const findAccount = uid => {
+    if (!uid || typeof accounts === 'undefined' || !Array.isArray(accounts)) return null;
+    return accounts.find(a => a.uid === uid) || null;
+  };
+  const platformOf = r => {
+    const kind = findAccount(r?.installment?.accountUid)?.kind || '';
+    if (kind === 'dbt_huabei') return 'HUABEI';
+    if (kind === 'dbt_baitiao') return 'BAI_TIAO';
+    if (kind === 'credit') return 'CREDIT_CARD';
+    const text = `${r?.merchant || ''} ${r?.category || ''}`;
+    if (text.includes('花呗')) return 'HUABEI';
+    if (text.includes('白条')) return 'BAI_TIAO';
+    return 'CREDIT_CARD';
+  };
+  const cycleText = cycle => {
+    if (!cycle) return '';
+    const due = cycle.dueMode === 'DAYS_AFTER' ? `账单日后 ${cycle.dueDay} 天` : `还款日 ${cycle.dueDay} 日`;
+    return `账单日 ${cycle.statementDay} 日 · ${due}`;
+  };
+  const dueShort = cycle => {
+    if (!cycle) return '';
+    return cycle.dueMode === 'DAYS_AFTER' ? `账单日后 ${cycle.dueDay} 天` : `每月 ${cycle.dueDay} 日`;
+  };
+  const annualFeeText = profile => {
+    if (!profile || profile.annualFeeMode === 'NONE') return '未设置年费规则';
+    if (profile.annualFeeMode === 'SWIPE_COUNT') return `刷 ${Number(profile.annualFeeTarget || 0)} 次免年费 · 已刷 ${Number(profile.annualFeeProgress || 0)} 次`;
+    return profile.annualFeeNote ? `积分/日期免年费 · ${profile.annualFeeNote}` : '积分/日期免年费';
+  };
+  const overdueTag = p => {
+    const state = p?.overdueState;
+    if (!state || state === 'NONE' || state === 'SETTLED' || state === 'PAID_OFF') return '';
+    if (state === 'DUE_SOON') return '<span class="ia-tag is-butter">即将到期</span>';
+    const missed = Number(p.missedPeriods || 0);
+    const days = Number(p.overdueDays || 0);
+    const text = missed > 0 ? `逾期 ${missed} 期` : days > 0 ? `逾期 ${days} 天` : '逾期';
+    return `<span class="ia-tag is-danger">${text}</span>`;
+  };
+  const parseRateBps = text => {
+    const raw = String(text || '').trim();
+    if (!raw) return 0;
+    if (!/^\d+(?:\.\d{1,2})?$/.test(raw)) throw Error('年化利率须为非负百分比，最多两位小数');
+    const pct = Number(raw);
+    if (!(pct >= 0 && pct <= 100)) throw Error('年化利率须在 0 至 100% 之间');
+    return Math.round(pct * 100);
+  };
   const syncAppViews = () => {
     refresh();
     window.PersonalFinanceSuite?.syncAll?.();
@@ -217,7 +276,7 @@ window.ThemeTwoInstallments = (() => {
   function planRow(r) {
     const p = r.installment;
     const isEnded = ended(p);
-    const isCurrent = p.currentPeriod != null;
+    const isCurrent = !isEnded && p.currentPeriod != null;
     const tagCls = isEnded ? 'is-mint' : isCurrent ? 'is-peach' : 'is-sky';
     const tagText = isEnded ? `已结清 · ${p.periods}期` : isCurrent ? `第${p.currentPeriod}/${p.periods}期` : `待开始 · ${p.periods}期`;
     const endMonth = monthAt(p.startMonth, p.periods - 1);
@@ -225,13 +284,16 @@ window.ThemeTwoInstallments = (() => {
     const sideTone = isEnded ? 'is-muted' : isCurrent ? 'is-accent' : '';
     const sideSub = isEnded ? '每期应摊 ›' : isCurrent ? '本期应摊 ›' : '首期应摊 ›';
     const cardLabel = r.accountName || p.accountName || '';
+    const platform = platformMeta(platformOf(r));
+    const cycle = findAccount(p.accountUid)?.creditCycle;
+    const dueMeta = cycle ? ` · 应还 ${dueShort(cycle)}` : '';
 
     return `<button type="button" class="ia-plan-row${isEnded ? ' is-ended' : ''}" data-ia="detail" data-id="${r.id}" data-uid="${escapeText(r.uid)}">
       ${icon(r)}
       <span class="ia-plan-copy">
-        <span class="ia-plan-title"><strong>${label(r)}</strong><span class="ia-tag ${tagCls}">${tagText}</span></span>
-        ${progressTrack(p.periods, p.completedPeriods, isEnded, 12)}
-        <span class="ia-row-meta">${escapeText(cardLabel || r.bookName)} · 原消费 ${compactYuan(p.totalCents)} · <span class="ia-nowrap">${p.startMonth.replace('-', '.')}–${endMonth.replace('-', '.')}</span></span>
+        <span class="ia-plan-title"><strong>${label(r)}</strong><span class="ia-tag ${tagCls}">${tagText}</span><span class="ia-tag ${platform.tag}">${platform.label}</span>${overdueTag(p)}</span>
+        ${progressTrack(p.periods, paidOf(p), isEnded, 12)}
+        <span class="ia-row-meta">${escapeText(cardLabel || r.bookName)} · 原消费 ${compactYuan(p.totalCents)}${dueMeta} · <span class="ia-nowrap">${p.startMonth.replace('-', '.')}–${endMonth.replace('-', '.')}</span></span>
       </span>
       <span class="ia-plan-side">
         <strong class="ia-side-amount ${sideTone}">${sideAmount}</strong>
@@ -343,34 +405,62 @@ window.ThemeTwoInstallments = (() => {
   function detail(r) {
     const p = r.installment;
     if (!p) throw Error('这笔分期已取消');
+    const isSettled = !!p.settled;
     showAction('adjust', '调整', 'text', '调整分期设置');
 
     const isEnded = ended(p);
+    const paid = paidOf(p);
+    const remainPeriods = Math.max(0, p.periods - paid);
     const d = new Date(r.occurredAt);
     const flagTone = r.excludeFromBudget ? 'is-butter' : p.budgetAmortized ? 'is-mint' : 'is-neutral';
     const flagText = r.excludeFromBudget ? '原消费不计预算' : p.budgetAmortized ? '按月计入预算' : '不摊入月预算';
+    const platform = platformMeta(platformOf(r));
+    const acc = findAccount(p.accountUid);
+    const cycle = acc?.creditCycle;
+    const profile = acc?.creditProfile;
+    const interestMode = p.interestMode || 'NONE';
 
-    const heroLabel = isEnded
-      ? '每期应摊（已结清）'
-      : p.currentPeriod != null
-        ? `本期应摊（第 ${p.currentPeriod}/${p.periods} 期）`
-        : `首期应摊（${monthName(p.startMonth)}起）`;
-    const heroVal = isEnded
+    const heroLabel = isSettled
+      ? '提前结清（剩余本金归零）'
+      : isEnded
+        ? '每期应摊（已完成）'
+        : p.currentPeriod != null
+          ? `本期应摊（第 ${p.currentPeriod}/${p.periods} 期）`
+          : `首期应摊（${monthName(p.startMonth)}起）`;
+    const heroVal = isSettled ? 0 : isEnded
       ? p.laterPaymentCents
       : p.currentPeriod != null
         ? periodAmount(p, p.currentPeriod)
         : p.firstPaymentCents;
     const endMonth = monthAt(p.startMonth, p.periods - 1);
-    const totalFeeCents = p.feePerPeriodCents * p.periods;
+    const totalFeeCents = Number(p.feePerPeriodCents || 0) * p.periods;
+    const interestValue = interestMode === 'ANNUAL_RATE'
+      ? `年化 ${(Number(p.annualRateBps || 0) / 100).toFixed(2)}%`
+      : interestMode === 'PERIOD_FEE'
+        ? compactYuan(totalFeeCents)
+        : '免息';
+    const interestSub = interestMode === 'ANNUAL_RATE'
+      ? '按剩余本金逐期计'
+      : interestMode === 'PERIOD_FEE'
+        ? '每期手续费合计'
+        : '无利息';
+    const overdueCount = !isSettled && p.overdueState === 'OVERDUE'
+      ? Math.max(1, Number(p.missedPeriods || 0) || (Number(p.overdueDays || 0) > 0 ? 1 : 0))
+      : 0;
 
     const rows = Array.from({ length: p.periods }, (_, i) => {
       const idx = i + 1;
-      const isCur = p.currentPeriod === idx;
-      const isDone = isEnded || (p.currentPeriod != null && idx < p.currentPeriod);
-      const stateCls = isCur ? 'is-current' : isDone ? 'is-done' : 'is-upcoming';
-      const statusHtml = isCur
-        ? '<span class="ia-tag is-peach">本期</span>'
-        : `<small>${isDone ? '已摊' : '待摊'}</small>`;
+      const isOverdue = !isSettled && idx > paid && idx <= paid + overdueCount;
+      const isCur = !isSettled && p.currentPeriod === idx;
+      const isDone = isSettled || idx <= paid;
+      const stateCls = isOverdue ? 'is-overdue' : isDone ? 'is-done' : isCur ? 'is-current' : 'is-upcoming';
+      const statusHtml = isOverdue
+        ? '<span class="ia-tag is-danger">逾期</span>'
+        : isDone
+          ? '<small>已还</small>'
+          : isCur
+            ? '<span class="ia-tag is-peach">本期</span>'
+            : '<small>待还</small>';
 
       return `<li class="ia-period ${stateCls}">
         <span class="ia-period-dot" aria-hidden="true"></span>
@@ -388,7 +478,9 @@ window.ThemeTwoInstallments = (() => {
         <div class="ia-detail-title">
           <div class="ia-detail-name-row">
             <h2>${label(r)}</h2>
-            <span class="ia-tag ${flagTone}">${flagText}</span>
+            <span class="ia-tag ${platform.tag}">${platform.label}</span>
+            ${overdueTag(p)}
+            ${isSettled ? '<span class="ia-tag is-mint">已结清</span>' : `<span class="ia-tag ${flagTone}">${flagText}</span>`}
           </div>
           <span class="ia-detail-meta">${escapeText(r.bookName)}${p.accountName ? ' · ' + escapeText(p.accountName) : ''} · ${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日消费</span>
         </div>
@@ -400,13 +492,22 @@ window.ThemeTwoInstallments = (() => {
           <strong class="ia-detail-big${isEnded ? ' is-mint' : ''}">${yuan(heroVal)}</strong>
         </div>
         <div class="ia-detail-progress-meta">
-          <span>已摊 ${p.completedPeriods}/${p.periods} 期</span>
+          <span>已还 ${paid} / 共 ${p.periods} 期 · 剩余 ${remainPeriods} 期</span>
           <small>${p.startMonth.replace('-', '.')}–${endMonth.replace('-', '.')}</small>
         </div>
       </div>
 
       <div class="ia-detail-bar">
-        ${progressTrack(p.periods, p.completedPeriods, isEnded, 18, 'is-tall')}
+        ${progressTrack(p.periods, paid, isEnded, 18, 'is-tall')}
+      </div>
+
+      <div class="ia-line-field ia-paid-row ia-detail-paid">
+        <span class="ia-field-key" id="ia-detail-paid-label">已还期数</span>
+        <div class="ia-stepper" role="group" aria-labelledby="ia-detail-paid-label">
+          <button type="button" data-ia="paid-minus" aria-label="减少一期"${isSettled || paid <= 0 ? ' disabled' : ''}>−</button>
+          <output id="ia-paid-value" aria-live="polite">${paid}</output>
+          <button type="button" data-ia="paid-plus" aria-label="增加一期"${isSettled || paid >= p.periods ? ' disabled' : ''}>＋</button>
+        </div>
       </div>
 
       <dl class="ia-detail-metrics">
@@ -416,15 +517,22 @@ window.ThemeTwoInstallments = (() => {
           <small>共 ${p.periods} 期</small>
         </div>
         <div>
-          <dt>每期手续费</dt>
-          <dd>${yuan(p.feePerPeriodCents)}</dd>
-          <small>${p.feePerPeriodCents > 0 ? '总费 ' + compactYuan(totalFeeCents) : '免手续费'}</small>
+          <dt>利息合计</dt>
+          <dd>${interestValue}</dd>
+          <small>${interestSub}</small>
         </div>
         <div>
-          <dt>剩余待摊</dt>
-          <dd>${compactYuan(p.remainingPrincipalCents)}</dd>
-          <small>${isEnded ? '本金已结清' : '剩余 ' + (p.periods - p.completedPeriods) + ' 期'}</small>
+          <dt>剩余待还</dt>
+          <dd>${compactYuan(Number(p.remainingPrincipalCents || 0))}</dd>
+          <small>${isEnded ? '本金已结清' : '剩余 ' + remainPeriods + ' 期'}</small>
         </div>
+      </dl>
+
+      <dl class="ia-detail-facts">
+        <div><dt>首期</dt><dd>${monthName(p.startMonth)}</dd></div>
+        ${cycle ? `<div><dt>账单 / 还款</dt><dd>${cycleText(cycle)}</dd></div>` : ''}
+        ${platform.key === 'CREDIT_CARD' && profile ? `<div><dt>额度</dt><dd>${Number(profile.creditLimitCents || 0) > 0 ? compactYuan(profile.creditLimitCents) : '未设置'}</dd></div>
+        <div><dt>年费</dt><dd>${annualFeeText(profile)}</dd></div>` : ''}
       </dl>
     </section>
     <section class="ia-deck-sheet ia-schedule-sheet" aria-label="逐月摊销计划">
@@ -433,19 +541,33 @@ window.ThemeTwoInstallments = (() => {
         <span>共 ${p.periods} 期</span>
       </div>
       <ol class="ia-timeline">${rows}</ol>
-    </section>`;
+    </section>
+    ${!isSettled && !isEnded ? `<div class="ia-submit-wrap ia-settle-wrap"><button type="button" class="ia-pill-cta" data-ia="settle">提前结清</button></div>` : ''}`;
+  }
+
+  function interestModeOf(form) {
+    return form.querySelector('[data-ia="interest"][aria-pressed="true"]')?.dataset.mode || 'NONE';
   }
 
   function amounts(form, total) {
     const v = form.elements;
     const rawPeriods = String(v.periods.value || '').trim();
     const n = rawPeriods ? Number(rawPeriods) : NaN;
-    const s = v.fee.value.trim();
     if (!Number.isInteger(n) || n < 2 || n > 60) throw Error('分期期数须为 2 至 60 期');
-    if (s && !/^\d+(?:\.\d{1,2})?$/.test(s)) throw Error('每期手续费须为非负金额，最多两位小数');
-    const fee = s ? Math.round(Number(s) * 100) : 0;
-    if (fee > 10000000) throw Error('每期手续费不能超过 ¥100,000.00');
-    return { n, fee, ...LedgerEnhancements.installmentPayments(total, n, fee) };
+    const mode = interestModeOf(form);
+    let fee = 0;
+    let bps = 0;
+    if (mode === 'PERIOD_FEE') {
+      const s = String(v.fee?.value || '').trim();
+      if (s && !/^\d+(?:\.\d{1,2})?$/.test(s)) throw Error('每期手续费须为非负金额，最多两位小数');
+      fee = s ? Math.round(Number(s) * 100) : 0;
+      if (fee > 10000000) throw Error('每期手续费不能超过 ¥100,000.00');
+    }
+    if (mode === 'ANNUAL_RATE') bps = parseRateBps(v.rate?.value);
+    const base = LedgerEnhancements.installmentPayments(total, n, fee);
+    // Preview only: first-period interest on the full outstanding principal; native core owns the schedule.
+    const firstInterest = bps > 0 ? Math.round(total * bps / 120000) : 0;
+    return { n, fee, mode, bps, firstInterest, first: base.first + firstInterest, later: base.later };
   }
 
   function editor(f, r) {
@@ -454,16 +576,23 @@ window.ThemeTwoInstallments = (() => {
     if (!!p !== f.adjust) throw Error(p ? '这笔消费已有分期计划' : '这笔分期已取消');
     showAction('save', '保存', 'text', '保存分期');
 
-    const creditCards = (typeof accounts !== 'undefined' && Array.isArray(accounts) ? accounts : [])
+    const liabilityAccounts = (typeof accounts !== 'undefined' && Array.isArray(accounts) ? accounts : [])
       .filter(a => a.type === 'LIABILITY');
     const data = f.input || {
       periods: String(p?.periods ?? 12),
       fee: p?.feePerPeriodCents ? (p.feePerPeriodCents / 100).toFixed(2) : '',
       budget: p ? p.budgetAmortized : true,
       accountUid: p?.accountUid || '__none__',
+      platform: platformOf(r),
+      interestMode: p?.interestMode === 'NONE' && p?.feePerPeriodCents > 0 ? 'PERIOD_FEE' : (p?.interestMode || 'NONE'),
+      annualRate: p?.annualRateBps ? (p.annualRateBps / 100).toFixed(2) : '',
+      paid: String(p ? paidOf(p) : 0),
     };
     const d = new Date(r.occurredAt);
     const dateStr = `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`;
+    const startMonth = p?.startMonth || `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    const accountFor = uid => findAccount(uid === '__none__' ? '' : uid);
+    const initialAcc = accountFor(data.accountUid);
 
     $('inst-body').innerHTML = `<form id="ia-form" class="ia-editor-form" novalidate>
       <div class="ia-stage">
@@ -492,7 +621,21 @@ window.ThemeTwoInstallments = (() => {
           </div>
         </div>
 
-        <label class="ia-line-field" for="ia-fee-input">
+        <div class="ia-line-field ia-stack-field">
+          <span class="ia-field-key" id="ia-platform-label">分期平台</span>
+          <div class="ia-choice-row" role="radiogroup" aria-labelledby="ia-platform-label">
+            ${PLATFORMS.map(x => `<button type="button" class="ia-choice" data-ia="platform" data-platform="${x.key}" aria-pressed="${String(data.platform === x.key)}">${x.label}</button>`).join('')}
+          </div>
+        </div>
+
+        <div class="ia-line-field ia-stack-field">
+          <span class="ia-field-key" id="ia-interest-label">利息模式</span>
+          <div class="ia-choice-row" role="radiogroup" aria-labelledby="ia-interest-label">
+            ${INTEREST_MODES.map(x => `<button type="button" class="ia-choice" data-ia="interest" data-mode="${x.key}" aria-pressed="${String(data.interestMode === x.key)}">${x.label}</button>`).join('')}
+          </div>
+        </div>
+
+        <label class="ia-line-field" for="ia-fee-input" data-interest-field="PERIOD_FEE">
           <span class="ia-field-key">每期手续费</span>
           <span class="ia-inline-yen">
             <i>¥</i>
@@ -500,14 +643,47 @@ window.ThemeTwoInstallments = (() => {
           </span>
         </label>
 
-        ${creditCards.length ? `
+        <label class="ia-line-field" for="ia-rate-input" data-interest-field="ANNUAL_RATE" hidden>
+          <span class="ia-field-key">年化利率</span>
+          <span class="ia-inline-unit">
+            <input id="ia-rate-input" name="rate" type="text" inputmode="decimal" maxlength="6" placeholder="12.00" autocomplete="off">
+            <i>%</i>
+          </span>
+        </label>
+
+        <div class="ia-line-field ia-paid-row">
+          <span class="ia-field-key" id="ia-paid-label">已还期数</span>
+          <div class="ia-stepper" role="group" aria-labelledby="ia-paid-label">
+            <button type="button" data-ia="paid-minus" aria-label="减少一期">−</button>
+            <output id="ia-paid-value" aria-live="polite">${data.paid}</output>
+            <button type="button" data-ia="paid-plus" aria-label="增加一期">＋</button>
+          </div>
+        </div>
+
+        ${liabilityAccounts.length ? `
           <label class="ia-line-field ia-select-row">
-            <span class="ia-field-key">关联信用卡</span>
+            <span class="ia-field-key">关联账户</span>
             <select id="ia-card-select" name="accountUid">
               <option value="__none__">暂不关联</option>
-              ${creditCards.map(c => `<option value="${escapeText(c.uid)}" data-kind="${escapeText(c.kind)}">${escapeText(c.name)}</option>`).join('')}
+              ${liabilityAccounts.map(c => `<option value="${escapeText(c.uid)}" data-kind="${escapeText(c.kind)}">${escapeText(c.name)}</option>`).join('')}
             </select>
           </label>` : ''}
+
+        <div class="ia-line-field ia-readonly-field">
+          <span class="ia-field-key">首期</span>
+          <span class="ia-info-value">${monthName(startMonth)} · 按原消费月份</span>
+        </div>
+
+        <div class="ia-line-field ia-readonly-field">
+          <span class="ia-field-key">账单 / 还款日</span>
+          <span class="ia-info-value" id="ia-cycle-value">${initialAcc?.creditCycle ? cycleText(initialAcc.creditCycle) : '随关联账户设置'}</span>
+        </div>
+
+        <section class="ia-line-field ia-stack-field ia-card-only" id="ia-card-only" aria-label="信用卡专属资料"${data.platform === 'CREDIT_CARD' ? '' : ' hidden'}>
+          <span class="ia-field-key">信用卡资料</span>
+          <div class="ia-card-facts" id="ia-card-facts"></div>
+          <small class="ia-empty-note">年费与额度在账户资料中维护，此处只读展示</small>
+        </section>
 
         <label class="ia-line-field ia-switch-row" for="ia-budget-input">
           <span class="ia-switch-copy">
@@ -534,20 +710,39 @@ window.ThemeTwoInstallments = (() => {
     v.fee.value = data.fee;
     v.budget.checked = data.budget;
     if (v.accountUid) v.accountUid.value = data.accountUid || '__none__';
+    if (v.rate) v.rate.value = data.annualRate || '';
     window.ThemeTwoFieldPicker?.scan?.(form);
 
+    const syncLinkedFacts = () => {
+      const platform = form.querySelector('[data-ia="platform"][aria-pressed="true"]')?.dataset.platform || 'CREDIT_CARD';
+      const acc = accountFor(v.accountUid ? v.accountUid.value : '__none__');
+      const cycleEl = $('ia-cycle-value');
+      if (cycleEl) cycleEl.textContent = acc?.creditCycle ? cycleText(acc.creditCycle) : '随关联账户设置';
+      const cardOnly = $('ia-card-only');
+      if (cardOnly) cardOnly.hidden = platform !== 'CREDIT_CARD';
+      const facts = $('ia-card-facts');
+      if (facts) {
+        const profile = acc?.creditProfile;
+        facts.innerHTML = platform !== 'CREDIT_CARD'
+          ? ''
+          : profile
+            ? `<div><span>额度</span><strong>${Number(profile.creditLimitCents || 0) > 0 ? compactYuan(profile.creditLimitCents) : '未设置'}</strong></div>
+               <div><span>年费</span><strong>${annualFeeText(profile)}</strong></div>`
+            : '<p class="ia-empty-note">关联信用卡账户后显示额度与年费规则</p>';
+      }
+    };
+
     const preview = () => {
-      f.input = {
-        periods: v.periods.value,
-        fee: v.fee.value,
-        budget: v.budget.checked,
-        accountUid: v.accountUid ? v.accountUid.value : '__none__',
-      };
+      const n = Math.max(2, Math.min(60, parseInt(v.periods.value || '12', 10) || 12));
+      const mode = interestModeOf(form);
+      form.querySelectorAll('[data-interest-field]').forEach(el => { el.hidden = el.dataset.interestField !== mode; });
       const perLen = (String(v.periods.value || '').trim() || '12').length;
       v.periods.style.inlineSize = `${Math.max(2.2, Math.min(4.2, perLen + 0.5))}ch`;
-      const feeText = String(v.fee.value || '').trim();
-      const feeLen = (feeText || v.fee.placeholder || '0.00').length;
-      v.fee.style.inlineSize = `${Math.max(3.6, Math.min(9.5, feeLen + 0.4))}ch`;
+      if (v.fee) {
+        const feeText = String(v.fee.value || '').trim();
+        const feeLen = (feeText || v.fee.placeholder || '0.00').length;
+        v.fee.style.inlineSize = `${Math.max(3.6, Math.min(9.5, feeLen + 0.4))}ch`;
+      }
       form.querySelectorAll('[data-n]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.n === String(v.periods.value).trim())));
       if (budgetHint) {
         budgetHint.textContent = r.excludeFromBudget
@@ -556,12 +751,35 @@ window.ThemeTwoInstallments = (() => {
             ? '以每期应摊额替代原消费全额计入当月预算'
             : '仅记录分期进度，原消费仍按全额计入消费月';
       }
+      const paidOut = $('ia-paid-value');
+      let paid = Number(paidOut?.textContent || 0);
+      if (!Number.isInteger(paid) || paid < 0) paid = 0;
+      if (paid > n) {
+        paid = n;
+        if (paidOut) paidOut.textContent = String(paid);
+      }
+      const minus = form.querySelector('[data-ia="paid-minus"]');
+      const plus = form.querySelector('[data-ia="paid-plus"]');
+      if (minus) minus.disabled = paid <= 0;
+      if (plus) plus.disabled = paid >= n;
+      syncLinkedFacts();
+      f.input = {
+        periods: v.periods.value,
+        fee: v.fee ? v.fee.value : '',
+        budget: v.budget.checked,
+        accountUid: v.accountUid ? v.accountUid.value : '__none__',
+        platform: form.querySelector('[data-ia="platform"][aria-pressed="true"]')?.dataset.platform || 'CREDIT_CARD',
+        interestMode: mode,
+        annualRate: v.rate ? v.rate.value : '',
+        paid: String(paid),
+      };
       try {
         const a = amounts(form, r.amountCents);
         previewEl.classList.remove('is-error');
-        previewEl.textContent = a.n === 2
-          ? `首期应摊 ${yuan(a.first)} · 第2期 ${yuan(a.later)}`
-          : `首期应摊 ${yuan(a.first)} · 第2~${a.n}期每月 ${yuan(a.later)}`;
+        const tail = a.n === 2 ? `第2期 ${yuan(a.later)}` : `第2~${a.n}期每月 ${yuan(a.later)}`;
+        previewEl.textContent = a.mode === 'ANNUAL_RATE'
+          ? `首期约 ${yuan(a.first)}（含首期利息 ${yuan(a.firstInterest)}） · 年化 ${(a.bps / 100).toFixed(2)}% 按剩余本金递减`
+          : `首期应摊 ${yuan(a.first)} · ${tail}`;
       } catch (e) {
         previewEl.classList.add('is-error');
         previewEl.textContent = e.message;
@@ -580,6 +798,8 @@ window.ThemeTwoInstallments = (() => {
       throw Error('原消费或分期已变更，请返回后重新打开');
     }
     const a = amounts(form, r.amountCents);
+    const paid = Number($('ia-paid-value')?.textContent || 0);
+    if (!Number.isInteger(paid) || paid < 0 || paid > a.n) throw Error('已还期数须在 0 至分期期数之间');
     const selectedAccUid = form.elements.accountUid
       ? (form.elements.accountUid.value === '__none__' ? '' : form.elements.accountUid.value)
       : undefined;
@@ -588,6 +808,9 @@ window.ThemeTwoInstallments = (() => {
       periods: a.n,
       feePerPeriodCents: a.fee,
       budgetAmortized: form.elements.budget.checked,
+      interestMode: a.mode,
+      annualRateBps: a.bps,
+      paidPeriods: paid,
     };
     if (selectedAccUid !== undefined) payload.accountUid = selectedAccUid;
     result(native.saveInstallmentPlan(JSON.stringify(payload)));
@@ -596,6 +819,42 @@ window.ThemeTwoInstallments = (() => {
     syncAppViews();
     render(true);
     notify('已保存分期计划');
+  }
+
+  function settle(f) {
+    const r = recordFor(f);
+    const p = r.installment;
+    if (!p) throw Error('这笔分期已取消');
+    result(native.settleInstallmentPlan(JSON.stringify({ recordUid: r.uid })));
+    syncAppViews();
+    render(true);
+    notify(p.settled ? '已更新结清信息' : '已提前结清');
+  }
+
+  function confirmSettleSheet(f) {
+    const r = currentRecord;
+    const p = r?.installment;
+    if (!p) return;
+    const name = r ? (r.merchant || r.category || '该笔消费') : '该笔消费';
+    if (typeof window.showSheet !== 'function') {
+      run(() => settle(f));
+      return;
+    }
+    const remain = Math.max(0, p.periods - paidOf(p));
+    window.showSheet(
+      '提前结清',
+      `<p class="sheet-copy">「<strong>${escapeText(name)}</strong>」还剩 ${remain} 期，剩余本金 <strong>${yuan(Number(p.remainingPrincipalCents || 0))}</strong>。结清后本计划停止后续摊销，已还期数与账单保留。</p>
+      <div class="sheet-actions">
+        <button type="button" id="ia-settle-keep">稍后再说</button>
+        <button type="button" class="primary" id="ia-settle-confirm">确认结清</button>
+      </div>`,
+      'installment-settle-confirm',
+    );
+    $('ia-settle-keep').onclick = () => window.closeSheet?.();
+    $('ia-settle-confirm').onclick = () => {
+      window.closeSheet?.(false);
+      run(() => settle(f));
+    };
   }
 
   function remove(f) {
@@ -756,6 +1015,57 @@ window.ThemeTwoInstallments = (() => {
         return;
       }
       if (key === 'cancel') return confirmCancelSheet(f);
+      if (key === 'settle') return confirmSettleSheet(f);
+      if (key === 'platform') {
+        const form = $('ia-form');
+        if (!form) return;
+        f.input = { ...(f.input || {}), platform: b.dataset.platform };
+        editor(f, currentRecord);
+        $('inst-body').querySelector(`[data-ia="platform"][data-platform="${b.dataset.platform}"]`)?.focus({ preventScroll: true });
+        remember();
+        return;
+      }
+      if (key === 'interest') {
+        const form = $('ia-form');
+        if (!form) return;
+        form.querySelectorAll('[data-ia="interest"]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+        form.oninput();
+        remember();
+        return;
+      }
+      if (key === 'paid-minus' || key === 'paid-plus') {
+        const form = $('ia-form');
+        const out = $('ia-paid-value');
+        if (!out) return;
+        const p = currentRecord?.installment;
+        const max = p ? p.periods : Math.max(2, Math.min(60, parseInt(form?.elements?.periods?.value || '12', 10) || 12));
+        const before = Number(out.textContent || 0);
+        const next = Math.max(0, Math.min(max, before + (key === 'paid-plus' ? 1 : -1)));
+        if (next === before) return;
+        out.textContent = String(next);
+        if (!p) {
+          form?.oninput?.();
+          remember();
+          return;
+        }
+        try {
+          const res = result(native.updateInstallmentProgress(JSON.stringify({ recordUid: currentRecord.uid, paidPeriods: next })));
+          if (res.installment) currentRecord.installment = res.installment;
+          notify('已更新已还期数');
+          if (frame().view === 'detail') {
+            frame().control = `[data-ia="${key}"]`;
+            render(true);
+          } else {
+            form?.oninput?.();
+            remember();
+          }
+        } catch (err) {
+          out.textContent = String(before);
+          form?.oninput?.();
+          notify(err.message);
+        }
+        return;
+      }
     });
   }
 
