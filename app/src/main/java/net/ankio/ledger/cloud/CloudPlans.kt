@@ -32,6 +32,7 @@ internal object CloudPlans {
     const val MERCHANT_RULE = "merchant_rule"
     const val MONTHLY_BUDGET = "monthly_budget"
     const val INSTALLMENT_PLAN = "installment_plan"
+    const val INSTALLMENT_LINK = "installment_link"
     const val CREDIT_CARD_CYCLE = "credit_card_cycle"
     const val USER_MILESTONE = "user_milestone"
     const val SUBCATEGORY = "subcategory"
@@ -292,7 +293,8 @@ internal object CloudPlans {
         if (hasInstallmentTable) {
             db.rawQuery(
                 """SELECT record_uid,COALESCE(book_uid,''),total_cents,periods,fee_per_period_cents,
-                          start_month,budget_amortized,updated_at
+                          start_month,budget_amortized,updated_at,
+                          paid_periods,interest_mode,annual_rate_bps,settled,settlement_fee_cents,settled_at
                    FROM installment_plans ORDER BY record_uid ASC""",
                 null,
             ).use { c ->
@@ -310,6 +312,12 @@ internal object CloudPlans {
                     if (totalCents !in 1L..Money.MAX_CENTS || periods !in 2..60 || fee !in 0L..10_000_000L || !monthPattern.matches(startMonth)) {
                         continue
                     }
+                    val paidPeriods = c.getInt(8).coerceIn(-1, periods)
+                    val interestMode = c.getString(9).takeIf { it in InstallmentPlan.ANNUAL_MODES } ?: InstallmentPlan.NONE
+                    val annualRateBps = c.getInt(10).coerceIn(0, 10_000)
+                    val settled = c.getInt(11) == 1 && !c.isNull(13) && c.getLong(13) > 0L
+                    val settlementFee = c.getLong(12).coerceIn(0L, Money.MAX_CENTS)
+                    val settledAt = if (settled) c.getLong(13) else 0L
                     val item = CloudItem(
                         INSTALLMENT_PLAN,
                         recUid,
@@ -321,6 +329,38 @@ internal object CloudPlans {
                             .put("feePerPeriodCents", fee)
                             .put("startMonth", startMonth)
                             .put("budgetAmortized", amortized)
+                            .put("updatedAt", updatedAt)
+                            .put("paidPeriods", paidPeriods)
+                            .put("interestMode", interestMode)
+                            .put("annualRateBps", annualRateBps)
+                            .put("settled", settled)
+                            .put("settlementFeeCents", settlementFee)
+                            .put("settledAt", if (settledAt > 0L) settledAt else JSONObject.NULL),
+                    )
+                    items[item.id] = item
+                }
+            }
+        }
+        val hasLinkTable = db.rawQuery(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='installment_card_links'",
+            null,
+        ).use { it.moveToFirst() }
+        if (hasLinkTable) {
+            db.rawQuery(
+                "SELECT record_uid,account_uid,updated_at FROM installment_card_links ORDER BY record_uid ASC",
+                null,
+            ).use { c ->
+                while (c.moveToNext()) {
+                    val recUid = c.getString(0).trim().lowercase(Locale.ROOT)
+                    val accUid = c.getString(1).trim().lowercase(Locale.ROOT)
+                    if (!lowerUuidPattern.matches(recUid) || !lowerUuidPattern.matches(accUid)) continue
+                    val updatedAt = c.getLong(2).coerceIn(0L, 4102444800000L)
+                    val item = CloudItem(
+                        INSTALLMENT_LINK,
+                        recUid,
+                        JSONObject()
+                            .put("recordUid", recUid)
+                            .put("accountUid", accUid)
                             .put("updatedAt", updatedAt),
                     )
                     items[item.id] = item
@@ -563,8 +603,12 @@ internal object CloudPlans {
             "recordUid", "bookUid", "totalCents", "periods",
             "feePerPeriodCents", "startMonth", "budgetAmortized", "updatedAt",
         )
+        val optional = setOf(
+            "paidPeriods", "interestMode", "annualRateBps", "settled", "settlementFeeCents", "settledAt",
+        )
         val keys = data.keys().asSequence().toSet()
-        require(keys.containsAll(req) && req.containsAll(keys)) { "分期计划字段无效" }
+        // Old backups carry only the original eight fields; the extended ones fall back to defaults.
+        require(keys.containsAll(req) && (req + optional).containsAll(keys)) { "分期计划字段无效" }
         val recordUid = (data.get("recordUid") as? String) ?: error("分期关联账单无效")
         require(recordUid == key) { "分期关联账单标识不一致" }
         val rawBookUid = (data.get("bookUid") as? String) ?: error("分期账本字段无效")
@@ -574,24 +618,60 @@ internal object CloudPlans {
             require(v is Int || v is Long) { "分期数值字段无效：$field" }
             return (v as Number).toLong()
         }
+        fun optLong(field: String, def: Long): Long {
+            val v = data.opt(field)
+            if (v == null || v == JSONObject.NULL) return def
+            require(v is Int || v is Long) { "分期数值字段无效：$field" }
+            return (v as Number).toLong()
+        }
         val totalCents = reqLong("totalCents")
         val periodsLong = reqLong("periods")
         require(periodsLong in 2L..60L) { "分期期数须为 2 至 60 期" }
+        val periods = periodsLong.toInt()
         val feeCents = reqLong("feePerPeriodCents")
         val startMonth = (data.get("startMonth") as? String) ?: error("分期起始月份无效")
         val budgetAmortized = (data.get("budgetAmortized") as? Boolean) ?: error("分期预算摊销设置无效")
         val updatedAt = reqLong("updatedAt")
         require(updatedAt in 0L..4102444800000L) { "分期更新时间超出范围" }
+        val paidPeriods = optLong("paidPeriods", -1L).toInt().coerceIn(-1, periods)
+        val interestMode = (data.opt("interestMode") as? String)
+            ?.takeIf { it in InstallmentPlan.ANNUAL_MODES } ?: InstallmentPlan.NONE
+        val annualRateBps = optLong("annualRateBps", 0L).toInt().coerceIn(0, 10_000)
+        val settlementFeeCents = optLong("settlementFeeCents", 0L).coerceIn(0L, Money.MAX_CENTS)
+        val rawSettledAt = optLong("settledAt", 0L)
+        val settled = data.opt("settled") == true && rawSettledAt > 0L
         return InstallmentPlan(
             recordUid = recordUid,
             bookUid = rawBookUid.ifEmpty { null },
             totalCents = totalCents,
-            periods = periodsLong.toInt(),
+            periods = periods,
             feePerPeriodCents = feeCents,
             startMonth = startMonth,
             budgetAmortized = budgetAmortized,
             updatedAt = updatedAt,
+            paidPeriods = paidPeriods,
+            interestMode = interestMode,
+            annualRateBps = annualRateBps,
+            settled = settled,
+            settlementFeeCents = settlementFeeCents,
+            settledAt = if (settled) rawSettledAt else 0L,
         )
+    }
+
+    internal fun decodeInstallmentLink(key: String, data: JSONObject): Pair<String, String> {
+        require(lowerUuidPattern.matches(key)) { "分期关联标识无效" }
+        val req = setOf("recordUid", "accountUid", "updatedAt")
+        val keys = data.keys().asSequence().toSet()
+        require(keys == req) { "分期关联字段无效" }
+        val recordUid = (data.get("recordUid") as? String) ?: error("分期关联账单无效")
+        require(recordUid == key) { "分期关联账单标识不一致" }
+        val accountUid = (data.get("accountUid") as? String) ?: error("分期关联账户无效")
+        require(lowerUuidPattern.matches(accountUid)) { "分期关联账户标识无效" }
+        val updatedRaw = data.get("updatedAt")
+        require(updatedRaw is Int || updatedRaw is Long) { "分期关联更新时间无效" }
+        val updatedAt = (updatedRaw as Number).toLong()
+        require(updatedAt in 0L..4102444800000L) { "分期关联更新时间超出范围" }
+        return recordUid to accountUid
     }
 
     internal fun decodeCreditCardCycle(key: String, data: JSONObject): CreditCardCycle {
@@ -885,6 +965,7 @@ internal object CloudPlans {
             LedgerInstallments.ensureTables(db)
             if (item.data == null) {
                 db.delete("installment_plans", "record_uid=?", arrayOf(item.key))
+                db.delete("installment_card_links", "record_uid=?", arrayOf(item.key))
                 return
             }
             val plan = decodeInstallmentPlan(item.key, item.data)
@@ -900,6 +981,32 @@ internal object CloudPlans {
                     put("start_month", plan.startMonth)
                     put("budget_amortized", if (plan.budgetAmortized) 1 else 0)
                     put("updated_at", plan.updatedAt)
+                    put("paid_periods", plan.paidPeriods)
+                    put("interest_mode", plan.interestMode)
+                    put("annual_rate_bps", plan.annualRateBps)
+                    put("settled", if (plan.settled) 1 else 0)
+                    put("settlement_fee_cents", plan.settlementFeeCents)
+                    if (plan.settledAt > 0L) put("settled_at", plan.settledAt) else putNull("settled_at")
+                },
+                SQLiteDatabase.CONFLICT_REPLACE,
+            )
+            return
+        }
+        if (item.kind == INSTALLMENT_LINK) {
+            LedgerInstallments.ensureTables(db)
+            val data = item.data
+            if (data == null) {
+                db.delete("installment_card_links", "record_uid=?", arrayOf(item.key))
+                return
+            }
+            val (recordUid, accountUid) = decodeInstallmentLink(item.key, data)
+            db.insertWithOnConflict(
+                "installment_card_links",
+                null,
+                ContentValues().apply {
+                    put("record_uid", recordUid)
+                    put("account_uid", accountUid)
+                    put("updated_at", data.getLong("updatedAt"))
                 },
                 SQLiteDatabase.CONFLICT_REPLACE,
             )

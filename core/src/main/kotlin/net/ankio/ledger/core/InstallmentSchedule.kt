@@ -1,5 +1,7 @@
 package net.ankio.ledger.core
 
+import java.math.BigDecimal
+import java.math.RoundingMode
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.temporal.ChronoUnit
@@ -17,6 +19,12 @@ data class InstallmentPlan(
     val startMonth: String,
     val budgetAmortized: Boolean = true,
     val updatedAt: Long = 0L,
+    val paidPeriods: Int = -1,
+    val interestMode: String = NONE,
+    val annualRateBps: Int = 0,
+    val settled: Boolean = false,
+    val settlementFeeCents: Long = 0L,
+    val settledAt: Long = 0L,
 ) {
     init {
         require(recordUid.isNotBlank()) { "账单标识无效" }
@@ -24,6 +32,12 @@ data class InstallmentPlan(
         require(periods in 2..60) { "分期期数须为 2 至 60 期" }
         require(feePerPeriodCents in 0..10_000_000L) { "每期手续费金额无效" }
         require(MONTH_REGEX.matches(startMonth)) { "起始月份格式须为 yyyy-MM" }
+        require(paidPeriods in -1..60) { "已还期数无效" }
+        require(paidPeriods < 0 || paidPeriods <= periods) { "已还期数不能超过分期期数" }
+        require(interestMode in ANNUAL_MODES) { "利息模式无效" }
+        require(annualRateBps in 0..10_000) { "年化利率无效" }
+        require(settlementFeeCents in 0L..Money.MAX_CENTS) { "结清手续费无效" }
+        require(if (settled) settledAt > 0L else settledAt == 0L) { "结清时间无效" }
     }
 
     val basePrincipalCents: Long
@@ -37,7 +51,26 @@ data class InstallmentPlan(
         return if (periodIndex == 1) basePrincipalCents + firstRemainderCents else basePrincipalCents
     }
 
-    fun paymentForPeriod(periodIndex: Int): Long = principalForPeriod(periodIndex) + feePerPeriodCents
+    fun paymentForPeriod(periodIndex: Int): Long =
+        principalForPeriod(periodIndex) + feePerPeriodCents + interestForPeriod(periodIndex)
+
+    /**
+     * Year-rate interest for one period, computed on the principal still outstanding at that period's month
+     * and rounded half-up to cents. Fee and no-interest modes return 0; legacy per-period fees stay in
+     * [paymentForPeriod] regardless of [interestMode].
+     */
+    fun interestForPeriod(periodIndex: Int): Long {
+        require(periodIndex in 1..periods) { "期数索引越界：$periodIndex" }
+        if (interestMode != ANNUAL_RATE || annualRateBps <= 0 || settled) return 0L
+        // Interest for a period accrues on the principal outstanding at its start, i.e. after the
+        // preceding periods; manual progress moves the remaining balance, not this per-period amount.
+        val principal = (totalCents - principalPaidFor(periodIndex - 1)).coerceAtLeast(0L)
+        if (principal <= 0L) return 0L
+        return BigDecimal.valueOf(principal)
+            .multiply(BigDecimal.valueOf(annualRateBps.toLong()))
+            .divide(BigDecimal.valueOf(10_000L * 12L), 0, RoundingMode.HALF_UP)
+            .toLong()
+    }
 
     fun periodIndexIn(targetMonth: String): Int? {
         val diff = monthDifference(startMonth, targetMonth)
@@ -49,12 +82,22 @@ data class InstallmentPlan(
         return if (diff < 0) 0 else (diff + 1).coerceAtMost(periods)
     }
 
+    /** Manual progress when recorded, otherwise the schedule-derived count capped at [periods]. */
+    fun effectivePaidPeriods(asOfMonth: String): Int =
+        if (paidPeriods >= 0) paidPeriods.coerceAtMost(periods) else completedPeriods(asOfMonth)
+
     fun remainingPrincipalCents(asOfMonth: String): Long {
-        val done = completedPeriods(asOfMonth)
-        if (done <= 0) return totalCents
-        val paidPrincipal = basePrincipalCents * done + firstRemainderCents
-        return (totalCents - paidPrincipal).coerceAtLeast(0L)
+        if (settled) return 0L
+        return (totalCents - principalPaidFor(effectivePaidPeriods(asOfMonth))).coerceAtLeast(0L)
     }
+
+    private fun principalPaidFor(periodsPaid: Int): Long =
+        if (periodsPaid <= 0) 0L
+        else (basePrincipalCents * periodsPaid + firstRemainderCents).coerceAtMost(totalCents)
+
+    /** Amount to pay when settling early: outstanding principal plus the settlement fee. */
+    fun settlementAmountCents(asOfMonth: String): Long =
+        (remainingPrincipalCents(asOfMonth) + settlementFeeCents).coerceAtMost(Money.MAX_CENTS)
 
     fun budgetDeltaForMonth(
         targetMonth: String,
@@ -68,6 +111,10 @@ data class InstallmentPlan(
     }
 
     companion object {
+        const val NONE = "NONE"
+        const val PERIOD_FEE = "PERIOD_FEE"
+        const val ANNUAL_RATE = "ANNUAL_RATE"
+        val ANNUAL_MODES = setOf(NONE, PERIOD_FEE, ANNUAL_RATE)
         private val MONTH_REGEX = Regex("(?:20[0-9]{2}|2100)-(?:0[1-9]|1[0-2])")
 
         fun isValidMonth(month: String): Boolean = MONTH_REGEX.matches(month)

@@ -124,4 +124,87 @@ class InstallmentScheduleTest {
         assertEquals("2027-06", onDec7.annualFeeCycleKey)
         assertFalse(onDec7.isAnnualFeeMet())
     }
+
+    @Test fun yearRateInterestAccruesOnOutstandingPrincipalAndRoundsToCents() {
+        val plan = InstallmentPlan(
+            recordUid = "11111111-1111-4111-8111-111111111111",
+            totalCents = 1_200_000L, // ¥12,000 over 12 months -> ¥1,000 principal/period
+            periods = 12,
+            startMonth = "2026-01",
+            interestMode = InstallmentPlan.ANNUAL_RATE,
+            annualRateBps = 1200, // 12% annual
+        )
+        // Remaining principal at period 1 is the full amount: 1,200,000 * 12% / 12 = 12,000
+        assertEquals(12_000L, plan.interestForPeriod(1))
+        assertEquals(112_000L, plan.paymentForPeriod(1))
+        // Period 2 sees one period repaid: 1,100,000 * 12% / 12 = 11,000
+        assertEquals(11_000L, plan.interestForPeriod(2))
+        // Final period sees only its own principal outstanding.
+        assertEquals(1_000L, plan.interestForPeriod(12))
+
+        val rounded = InstallmentPlan(
+            recordUid = "22222222-2222-4222-8222-222222222222",
+            totalCents = 100_000L,
+            periods = 3, // base 33,333 + remainder 1
+            startMonth = "2026-05",
+            interestMode = InstallmentPlan.ANNUAL_RATE,
+            annualRateBps = 1000,
+        )
+        // Period 2 outstanding = 100,000 - 33,334 = 66,666; 66,666 * 10% / 12 = 555.55 -> 556
+        assertEquals(556L, rounded.interestForPeriod(2))
+
+        // Fee and no-interest modes never accrue interest; legacy fees stay in the payment.
+        assertEquals(0L, plan.copy(interestMode = InstallmentPlan.NONE).interestForPeriod(1))
+        assertEquals(0L, plan.copy(interestMode = InstallmentPlan.PERIOD_FEE).interestForPeriod(1))
+        assertEquals(0L, plan.copy(annualRateBps = 0).interestForPeriod(1))
+        assertEquals(100L, plan.copy(interestMode = InstallmentPlan.NONE, feePerPeriodCents = 100L).paymentForPeriod(1) - plan.copy(interestMode = InstallmentPlan.NONE).principalForPeriod(1))
+    }
+
+    @Test fun manualProgressOverridesScheduleAndSettlementZeroesRemaining() {
+        val plan = InstallmentPlan(
+            recordUid = "11111111-1111-4111-8111-111111111111",
+            totalCents = 1_200_000L,
+            periods = 12,
+            startMonth = "2026-01",
+            paidPeriods = 5,
+            settlementFeeCents = 3_000L,
+        )
+        // Manual progress wins over the month-derived count.
+        assertEquals(5, plan.effectivePaidPeriods("2026-01"))
+        assertEquals(5, plan.effectivePaidPeriods("2026-09"))
+        val remaining = 1_200_000L - 100_000L * 5
+        assertEquals(remaining, plan.remainingPrincipalCents("2026-09"))
+        assertEquals(remaining + 3_000L, plan.settlementAmountCents("2026-09"))
+
+        // -1 keeps the existing schedule derivation.
+        val derived = plan.copy(paidPeriods = -1)
+        assertEquals(3, derived.effectivePaidPeriods("2026-03"))
+        assertEquals(1_200_000L - 300_000L, derived.remainingPrincipalCents("2026-03"))
+
+        // Settlement zeroes principal and leaves only the fee payable.
+        val settled = plan.copy(settled = true, settledAt = 1L)
+        assertEquals(0L, settled.remainingPrincipalCents("2026-09"))
+        assertEquals(3_000L, settled.settlementAmountCents("2026-09"))
+        assertEquals(0L, settled.interestForPeriod(1))
+    }
+
+    @Test fun extendedFieldsAreValidated() {
+        fun plan(): InstallmentPlan = InstallmentPlan(
+            recordUid = "11111111-1111-4111-8111-111111111111",
+            totalCents = 1_200_000L,
+            periods = 12,
+            startMonth = "2026-01",
+        )
+        fun rejected(block: () -> Unit) {
+            val failed = try { block(); false } catch (_: IllegalArgumentException) { true }
+            assertTrue("应当拒绝非法参数", failed)
+        }
+        rejected { plan().copy(paidPeriods = 13) }
+        rejected { plan().copy(paidPeriods = -2) }
+        rejected { plan().copy(interestMode = "MONTHLY") }
+        rejected { plan().copy(annualRateBps = 10_001) }
+        rejected { plan().copy(settled = true) } // settled without a timestamp
+        rejected { plan().copy(settledAt = 5L) } // timestamp without settlement
+        rejected { plan().copy(settlementFeeCents = -1L) }
+    }
 }

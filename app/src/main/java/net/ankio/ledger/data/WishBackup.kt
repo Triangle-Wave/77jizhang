@@ -16,13 +16,14 @@ internal object WishBackup {
     const val MERCHANT_RULES="merchant_rules.json"
     const val MONTHLY_BUDGETS="monthly_budgets.json"
     const val INSTALLMENT_PLANS="installment_plans.json"
+    const val INSTALLMENT_LINKS="installment_card_links.json"
     const val CREDIT_CARD_CYCLES="credit_card_cycles.json"
     const val USER_MILESTONES="user_milestones.json"
     const val SUBCATEGORIES="subcategories.json"
     val requiredNames=setOf(WISHES,RECORDS,PAYMENTS)
     val names=setOf(
         WISHES,RECORDS,PAYMENTS,ACCOUNT_SNAPSHOTS,LEDGER_BOOKS,
-        MERCHANT_RULES,MONTHLY_BUDGETS,INSTALLMENT_PLANS,CREDIT_CARD_CYCLES,
+        MERCHANT_RULES,MONTHLY_BUDGETS,INSTALLMENT_PLANS,INSTALLMENT_LINKS,CREDIT_CARD_CYCLES,
         USER_MILESTONES,SUBCATEGORIES,
     )
 
@@ -43,6 +44,7 @@ internal object WishBackup {
             MERCHANT_RULES to array(CloudPlans.MERCHANT_RULE).toString(),
             MONTHLY_BUDGETS to array(CloudPlans.MONTHLY_BUDGET).toString(),
             INSTALLMENT_PLANS to array(CloudPlans.INSTALLMENT_PLAN).toString(),
+            INSTALLMENT_LINKS to array(CloudPlans.INSTALLMENT_LINK).toString(),
             CREDIT_CARD_CYCLES to array(CloudPlans.CREDIT_CARD_CYCLE).toString(),
             USER_MILESTONES to array(CloudPlans.USER_MILESTONE).toString(),
             SUBCATEGORIES to array(CloudPlans.SUBCATEGORY).toString())
@@ -56,6 +58,7 @@ internal object WishBackup {
         val merchantRules=documents[MERCHANT_RULES]?.let(::JSONArray) ?: JSONArray()
         val monthlyBudgets=documents[MONTHLY_BUDGETS]?.let(::JSONArray) ?: JSONArray()
         val installmentPlans=documents[INSTALLMENT_PLANS]?.let(::JSONArray) ?: JSONArray()
+        val installmentLinks=documents[INSTALLMENT_LINKS]?.let(::JSONArray) ?: JSONArray()
         val creditCycles=documents[CREDIT_CARD_CYCLES]?.let(::JSONArray) ?: JSONArray()
         val userMilestones=documents[USER_MILESTONES]?.let(::JSONArray) ?: JSONArray()
         val subcategories=documents[SUBCATEGORIES]?.let(::JSONArray) ?: JSONArray()
@@ -69,6 +72,7 @@ internal object WishBackup {
                 CloudPlans.MERCHANT_RULE to merchantRules,
                 CloudPlans.MONTHLY_BUDGET to monthlyBudgets,
                 CloudPlans.INSTALLMENT_PLAN to installmentPlans,
+                CloudPlans.INSTALLMENT_LINK to installmentLinks,
                 CloudPlans.CREDIT_CARD_CYCLE to creditCycles,
                 CloudPlans.USER_MILESTONE to userMilestones,
                 CloudPlans.SUBCATEGORY to subcategories)) {
@@ -85,6 +89,7 @@ internal object WishBackup {
                         CloudPlans.MERCHANT_RULE -> CloudPlans.decodeMerchantRule(key, data)
                         CloudPlans.MONTHLY_BUDGET -> CloudPlans.decodeMonthlyBudget(key, data)
                         CloudPlans.INSTALLMENT_PLAN -> { uid(key); CloudPlans.decodeInstallmentPlan(key, data) }
+                        CloudPlans.INSTALLMENT_LINK -> { uid(key); CloudPlans.decodeInstallmentLink(key, data) }
                         CloudPlans.CREDIT_CARD_CYCLE -> { uid(key); CloudPlans.decodeCreditCardCycle(key, data) }
                         CloudPlans.USER_MILESTONE -> CloudPlans.decodeUserMilestone(key, data)
                         CloudPlans.SUBCATEGORY -> CloudPlans.decodeSubcategory(key, data)

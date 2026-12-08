@@ -27,6 +27,7 @@ import net.ankio.ledger.core.CreditCardProfile
 import net.ankio.ledger.core.CreditCardSchedule
 import net.ankio.ledger.core.DenoiseFilterMode
 import net.ankio.ledger.core.Direction
+import net.ankio.ledger.core.InstallmentOverdue
 import net.ankio.ledger.core.InstallmentPlan
 import net.ankio.ledger.core.Money
 import net.ankio.ledger.core.ParsedBill
@@ -546,9 +547,21 @@ class LedgerWebBridge(private val activity: MainActivity) {
         asOfMonth: String,
         accountUid: String? = null,
         accountName: String = "",
-    ): Any =
-        if (plan == null) JSONObject.NULL
-        else JSONObject()
+        cyclesByAccount: Map<String, CreditCardCycle>? = null,
+    ): Any {
+        if (plan == null) return JSONObject.NULL
+        // A provided map (even empty) means the caller already resolved cycles for this batch.
+        val cycles = cyclesByAccount
+        val linkedCycle = if (cycles != null) {
+            accountUid?.let { cycles[it] }
+        } else {
+            accountUid?.takeIf { it.isNotBlank() }?.let { uid ->
+                runCatching { LedgerInstallments.creditCyclesByAccount(app.store)[uid] }.getOrNull()
+            }
+        }
+        val paidPeriods = plan.effectivePaidPeriods(asOfMonth)
+        val overdue = InstallmentOverdue.derive(plan, linkedCycle, paidPeriods, LocalDate.now())
+        return JSONObject()
             .put("recordUid", plan.recordUid)
             .put("totalCents", plan.totalCents)
             .put("periods", plan.periods)
@@ -561,9 +574,20 @@ class LedgerWebBridge(private val activity: MainActivity) {
             .put("laterPaymentCents", plan.paymentForPeriod(2))
             .put("currentPeriod", plan.periodIndexIn(asOfMonth) ?: JSONObject.NULL)
             .put("completedPeriods", plan.completedPeriods(asOfMonth))
+            .put("paidPeriods", paidPeriods)
+            .put("interestMode", plan.interestMode)
+            .put("annualRateBps", plan.annualRateBps)
+            .put("settled", plan.settled)
+            .put("settlementFeeCents", plan.settlementFeeCents)
+            .put("settledAt", if (plan.settledAt > 0L) plan.settledAt else JSONObject.NULL)
+            .put("overdueState", overdue.state.name)
+            .put("overdueDays", overdue.overdueDays)
+            .put("nextDueDate", overdue.dueDate?.toString() ?: JSONObject.NULL)
+            .put("missedPeriods", overdue.missedPeriods)
             .put("remainingPrincipalCents", plan.remainingPrincipalCents(asOfMonth))
             .put("accountUid", accountUid?.takeIf { it.isNotBlank() } ?: JSONObject.NULL)
             .put("accountName", accountName)
+    }
 
     private fun creditCycleJson(cycle: CreditCardCycle?, today: LocalDate): Any =
         if (cycle == null) JSONObject.NULL
@@ -612,6 +636,8 @@ class LedgerWebBridge(private val activity: MainActivity) {
         val installments = LedgerInstallments.installmentsForRecords(app.store, uids)
         val linksByRecord = if (installments.isEmpty()) emptyMap() else LedgerInstallments.installmentLinksByRecord(app.store)
         val accountsByUid = if (linksByRecord.isEmpty()) emptyMap() else app.store.accounts().associateBy { it.uid }
+        val cyclesByAccount: Map<String, CreditCardCycle> = if (linksByRecord.isEmpty()) emptyMap() else
+            runCatching { LedgerInstallments.creditCyclesByAccount(app.store) }.getOrElse { emptyMap() }
         val currentMonth = YearMonth.now().toString()
         for (index in 0 until rows.length()) {
             val row = rows.getJSONObject(index)
@@ -621,7 +647,7 @@ class LedgerWebBridge(private val activity: MainActivity) {
             }
             row.put("tags", tagsJson(row.optString("note")))
             val linkedAcc = linksByRecord[uid]?.let { accountsByUid[it] }
-            row.put("installment", installmentJson(installments[uid], currentMonth, linkedAcc?.uid, linkedAcc?.name.orEmpty()))
+            row.put("installment", installmentJson(installments[uid], currentMonth, linkedAcc?.uid, linkedAcc?.name.orEmpty(), cyclesByAccount))
         }
         return rows
     }
@@ -4491,6 +4517,22 @@ class LedgerWebBridge(private val activity: MainActivity) {
         } else {
             null
         }
+        val paidPeriods = if (input.has("paidPeriods") && !input.isNull("paidPeriods")) {
+            integer(input, "paidPeriods", -1L, 60L).toInt()
+        } else {
+            -1
+        }
+        val interestMode = if (input.has("interestMode") && !input.isNull("interestMode")) {
+            string(input, "interestMode", 16).trim().takeIf { it in InstallmentPlan.ANNUAL_MODES }
+                ?: throw InvalidInput("利息模式无效")
+        } else {
+            InstallmentPlan.NONE
+        }
+        val annualRateBps = if (input.has("annualRateBps") && !input.isNull("annualRateBps")) {
+            integer(input, "annualRateBps", 0L, 10_000L).toInt()
+        } else {
+            0
+        }
         val saved = LedgerInstallments.saveInstallment(
             store = app.store,
             recordUid = recordUid,
@@ -4498,6 +4540,9 @@ class LedgerWebBridge(private val activity: MainActivity) {
             feePerPeriodCents = feeCents,
             budgetAmortized = budgetAmortized,
             accountUid = accountUid,
+            paidPeriods = paidPeriods,
+            interestMode = interestMode,
+            annualRateBps = annualRateBps,
         )
         val linkedUid = LedgerInstallments.installmentLinksByRecord(app.store)[recordUid]
         val linkedAcc = linkedUid?.let { uid -> app.store.accounts().firstOrNull { it.uid == uid } }
@@ -4514,6 +4559,58 @@ class LedgerWebBridge(private val activity: MainActivity) {
         failure("分期参数格式错误").toString()
     } catch (_: Exception) {
         failure("分期设置保存失败，请重试").toString()
+    }
+
+    @JavascriptInterface
+    fun updateInstallmentProgress(json: String): String = try {
+        checkInput(json.length <= 512, "进度参数过大")
+        val input = JSONObject(json)
+        val recordUid = string(input, "recordUid", 64).trim()
+        val paidPeriods = integer(input, "paidPeriods", -1L, 60L).toInt()
+        val saved = LedgerInstallments.updateInstallmentProgress(app.store, recordUid, paidPeriods)
+        val linkedUid = LedgerInstallments.installmentLinksByRecord(app.store)[recordUid]
+        val linkedAcc = linkedUid?.let { uid -> app.store.accounts().firstOrNull { it.uid == uid } }
+        app.changed()
+        JSONObject()
+            .put("ok", true)
+            .put("installment", installmentJson(saved, YearMonth.now().toString(), linkedAcc?.uid, linkedAcc?.name.orEmpty()))
+            .toString()
+    } catch (error: InvalidInput) {
+        failure(error.message ?: "分期进度参数无效").toString()
+    } catch (error: IllegalArgumentException) {
+        failure(error.message ?: "分期进度更新失败").toString()
+    } catch (_: JSONException) {
+        failure("分期进度参数格式错误").toString()
+    } catch (_: Exception) {
+        failure("分期进度更新失败，请重试").toString()
+    }
+
+    @JavascriptInterface
+    fun settleInstallmentPlan(json: String): String = try {
+        checkInput(json.length <= 512, "结清参数过大")
+        val input = JSONObject(json)
+        val recordUid = string(input, "recordUid", 64).trim()
+        val feeCents = if (input.has("settlementFeeCents") && !input.isNull("settlementFeeCents")) {
+            integer(input, "settlementFeeCents", 0L, Money.MAX_CENTS)
+        } else {
+            0L
+        }
+        val saved = LedgerInstallments.settleInstallment(app.store, recordUid, feeCents)
+        val linkedUid = LedgerInstallments.installmentLinksByRecord(app.store)[recordUid]
+        val linkedAcc = linkedUid?.let { uid -> app.store.accounts().firstOrNull { it.uid == uid } }
+        app.changed()
+        JSONObject()
+            .put("ok", true)
+            .put("installment", installmentJson(saved, YearMonth.now().toString(), linkedAcc?.uid, linkedAcc?.name.orEmpty()))
+            .toString()
+    } catch (error: InvalidInput) {
+        failure(error.message ?: "结清参数无效").toString()
+    } catch (error: IllegalArgumentException) {
+        failure(error.message ?: "分期结清失败").toString()
+    } catch (_: JSONException) {
+        failure("结清参数格式错误").toString()
+    } catch (_: Exception) {
+        failure("分期结清失败，请重试").toString()
     }
 
     @JavascriptInterface

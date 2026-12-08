@@ -74,7 +74,14 @@ internal object LedgerInstallments {
                 fee_per_period_cents INTEGER NOT NULL DEFAULT 0 CHECK(fee_per_period_cents >= 0),
                 start_month TEXT NOT NULL,
                 budget_amortized INTEGER NOT NULL DEFAULT 1 CHECK(budget_amortized IN (0,1)),
-                updated_at INTEGER NOT NULL
+                updated_at INTEGER NOT NULL,
+                paid_periods INTEGER NOT NULL DEFAULT -1 CHECK(paid_periods BETWEEN -1 AND 60),
+                interest_mode TEXT NOT NULL DEFAULT 'NONE'
+                    CHECK(interest_mode IN ('NONE','PERIOD_FEE','ANNUAL_RATE')),
+                annual_rate_bps INTEGER NOT NULL DEFAULT 0 CHECK(annual_rate_bps BETWEEN 0 AND 10000),
+                settled INTEGER NOT NULL DEFAULT 0 CHECK(settled IN (0,1)),
+                settlement_fee_cents INTEGER NOT NULL DEFAULT 0 CHECK(settlement_fee_cents >= 0),
+                settled_at INTEGER
             )""",
         )
         db.execSQL(
@@ -113,6 +120,27 @@ internal object LedgerInstallments {
         if ("annual_fee_cycle_key" !in profileCols) {
             db.execSQL("ALTER TABLE credit_card_profiles ADD COLUMN annual_fee_cycle_key TEXT NOT NULL DEFAULT ''")
         }
+        val planCols = db.rawQuery("PRAGMA table_info(installment_plans)", null).use { cursor ->
+            buildSet { while (cursor.moveToNext()) add(cursor.getString(1)) }
+        }
+        if ("paid_periods" !in planCols) {
+            db.execSQL("ALTER TABLE installment_plans ADD COLUMN paid_periods INTEGER NOT NULL DEFAULT -1 CHECK(paid_periods BETWEEN -1 AND 60)")
+        }
+        if ("interest_mode" !in planCols) {
+            db.execSQL("ALTER TABLE installment_plans ADD COLUMN interest_mode TEXT NOT NULL DEFAULT 'NONE' CHECK(interest_mode IN ('NONE','PERIOD_FEE','ANNUAL_RATE'))")
+        }
+        if ("annual_rate_bps" !in planCols) {
+            db.execSQL("ALTER TABLE installment_plans ADD COLUMN annual_rate_bps INTEGER NOT NULL DEFAULT 0 CHECK(annual_rate_bps BETWEEN 0 AND 10000)")
+        }
+        if ("settled" !in planCols) {
+            db.execSQL("ALTER TABLE installment_plans ADD COLUMN settled INTEGER NOT NULL DEFAULT 0 CHECK(settled IN (0,1))")
+        }
+        if ("settlement_fee_cents" !in planCols) {
+            db.execSQL("ALTER TABLE installment_plans ADD COLUMN settlement_fee_cents INTEGER NOT NULL DEFAULT 0 CHECK(settlement_fee_cents >= 0)")
+        }
+        if ("settled_at" !in planCols) {
+            db.execSQL("ALTER TABLE installment_plans ADD COLUMN settled_at INTEGER")
+        }
         db.execSQL(
             """CREATE TABLE IF NOT EXISTS installment_card_links(
                 record_uid TEXT PRIMARY KEY NOT NULL,
@@ -130,6 +158,9 @@ internal object LedgerInstallments {
         feePerPeriodCents: Long,
         budgetAmortized: Boolean,
         accountUid: String? = null,
+        paidPeriods: Int = -1,
+        interestMode: String = InstallmentPlan.NONE,
+        annualRateBps: Int = 0,
         nowMs: Long = System.currentTimeMillis(),
         zone: ZoneId = ZoneId.systemDefault(),
     ): InstallmentPlan {
@@ -153,6 +184,28 @@ internal object LedgerInstallments {
             require(amount > 0L) { "分期账单金额须大于 0" }
             targetBookUid = record.bookUid
             startMonth = YearMonth.from(Instant.ofEpochMilli(record.bill.occurredAt).atZone(zone)).toString()
+            // Saving plan settings must not silently drop recorded progress or an early settlement.
+            var existingPaidPeriods = -1
+            var settled = false
+            var settledAt = 0L
+            var settlementFeeCents = 0L
+            db.rawQuery(
+                "SELECT paid_periods, settled, settled_at, settlement_fee_cents FROM installment_plans WHERE record_uid = ?",
+                arrayOf(cleanUid),
+            ).use { cursor ->
+                if (cursor.moveToFirst()) {
+                    existingPaidPeriods = if (cursor.isNull(0)) -1 else cursor.getInt(0)
+                    settled = cursor.getInt(1) == 1 && !cursor.isNull(2) && cursor.getLong(2) > 0L
+                    settledAt = if (settled) cursor.getLong(2) else 0L
+                    settlementFeeCents = cursor.getLong(3).coerceIn(0L, Money.MAX_CENTS)
+                }
+            }
+            // -1 keeps the stored manual progress; clearing it goes through updateInstallmentProgress.
+            val finalPaidPeriods = if (paidPeriods < 0 && existingPaidPeriods >= 0) {
+                existingPaidPeriods.coerceAtMost(periods)
+            } else {
+                paidPeriods
+            }
             val plan = InstallmentPlan(
                 recordUid = cleanUid,
                 bookUid = record.bookUid,
@@ -162,6 +215,12 @@ internal object LedgerInstallments {
                 startMonth = startMonth,
                 budgetAmortized = budgetAmortized,
                 updatedAt = nowMs,
+                paidPeriods = finalPaidPeriods,
+                interestMode = interestMode,
+                annualRateBps = annualRateBps,
+                settled = settled,
+                settlementFeeCents = settlementFeeCents,
+                settledAt = settledAt,
             )
             val values = ContentValues().apply {
                 put("record_uid", plan.recordUid)
@@ -172,6 +231,12 @@ internal object LedgerInstallments {
                 put("start_month", plan.startMonth)
                 put("budget_amortized", if (plan.budgetAmortized) 1 else 0)
                 put("updated_at", plan.updatedAt)
+                put("paid_periods", plan.paidPeriods)
+                put("interest_mode", plan.interestMode)
+                put("annual_rate_bps", plan.annualRateBps)
+                put("settled", if (plan.settled) 1 else 0)
+                put("settlement_fee_cents", plan.settlementFeeCents)
+                if (plan.settledAt > 0L) put("settled_at", plan.settledAt) else putNull("settled_at")
             }
             db.insertWithOnConflict("installment_plans", null, values, SQLiteDatabase.CONFLICT_REPLACE)
             if (cleanAccUid != null) {
@@ -194,6 +259,76 @@ internal object LedgerInstallments {
         }
         reconcileBudgetAfterInstallmentChange(store, targetBookUid, startMonth)
         return savedPlan
+    }
+
+    /** Point update of manual progress; never rewrites interest or settlement columns. */
+    fun updateInstallmentProgress(
+        store: LedgerStore,
+        recordUid: String,
+        paidPeriods: Int,
+        nowMs: Long = System.currentTimeMillis(),
+    ): InstallmentPlan? {
+        val cleanUid = recordUid.trim()
+        require(cleanUid.isNotEmpty()) { "账单标识无效" }
+        require(paidPeriods in -1..60) { "已还期数无效" }
+        var bookUid: String? = null
+        var startMonth = ""
+        val updated = synchronized(store) {
+            val db = store.writableDatabase
+            ensureTables(db)
+            val existing = getInstallment(store, cleanUid) ?: throw IllegalArgumentException("分期计划不存在")
+            require(paidPeriods < 0 || paidPeriods <= existing.periods) { "已还期数不能超过分期期数" }
+            bookUid = existing.bookUid
+            startMonth = existing.startMonth
+            db.update(
+                "installment_plans",
+                ContentValues().apply {
+                    put("paid_periods", paidPeriods)
+                    put("updated_at", nowMs)
+                },
+                "record_uid = ?",
+                arrayOf(cleanUid),
+            )
+            getInstallment(store, cleanUid)
+        }
+        // Progress changes year-rate interest and therefore the amortized budget.
+        reconcileBudgetAfterInstallmentChange(store, bookUid, startMonth)
+        return updated
+    }
+
+    /** Early settlement. Repeated calls are idempotent: the first settlement time is kept, only the fee changes. */
+    fun settleInstallment(
+        store: LedgerStore,
+        recordUid: String,
+        settlementFeeCents: Long = 0L,
+        nowMs: Long = System.currentTimeMillis(),
+    ): InstallmentPlan? {
+        val cleanUid = recordUid.trim()
+        require(cleanUid.isNotEmpty()) { "账单标识无效" }
+        require(settlementFeeCents in 0L..Money.MAX_CENTS) { "结清手续费无效" }
+        var bookUid: String? = null
+        var startMonth = ""
+        val updated = synchronized(store) {
+            val db = store.writableDatabase
+            ensureTables(db)
+            val existing = getInstallment(store, cleanUid) ?: throw IllegalArgumentException("分期计划不存在")
+            bookUid = existing.bookUid
+            startMonth = existing.startMonth
+            db.update(
+                "installment_plans",
+                ContentValues().apply {
+                    put("settled", 1)
+                    put("settled_at", if (existing.settled && existing.settledAt > 0L) existing.settledAt else nowMs)
+                    put("settlement_fee_cents", settlementFeeCents)
+                    put("updated_at", nowMs)
+                },
+                "record_uid = ?",
+                arrayOf(cleanUid),
+            )
+            getInstallment(store, cleanUid)
+        }
+        reconcileBudgetAfterInstallmentChange(store, bookUid, startMonth)
+        return updated
     }
 
     fun deleteInstallment(store: LedgerStore, recordUid: String) {
@@ -248,11 +383,42 @@ internal object LedgerInstallments {
     fun getInstallment(store: LedgerStore, recordUid: String): InstallmentPlan? =
         installmentsForRecords(store, listOf(recordUid))[recordUid]
 
-    private fun Cursor.readPlan() = InstallmentPlan(
-        recordUid = getString(0), bookUid = getString(1), totalCents = getLong(2),
-        periods = getInt(3), feePerPeriodCents = getLong(4), startMonth = getString(5),
-        budgetAmortized = getInt(6) == 1, updatedAt = getLong(7),
-    )
+    private fun Cursor.readPlan(): InstallmentPlan {
+        fun strCol(name: String, def: String = ""): String {
+            val idx = getColumnIndex(name)
+            return if (idx >= 0 && !isNull(idx)) getString(idx).orEmpty() else def
+        }
+        fun intCol(name: String, def: Int = 0): Int {
+            val idx = getColumnIndex(name)
+            return if (idx >= 0 && !isNull(idx)) getInt(idx) else def
+        }
+        fun longCol(name: String, def: Long = 0L): Long {
+            val idx = getColumnIndex(name)
+            return if (idx >= 0 && !isNull(idx)) getLong(idx) else def
+        }
+        val periods = intCol("periods")
+        val rawSettled = intCol("settled")
+        val rawSettledAt = longCol("settled_at")
+        // A settled flag without a timestamp is corrupt data: treat it as not settled instead of failing the whole list.
+        val settled = rawSettled == 1 && rawSettledAt > 0L
+        return InstallmentPlan(
+            recordUid = strCol("record_uid"),
+            bookUid = strCol("book_uid").takeIf { it.isNotEmpty() },
+            totalCents = longCol("total_cents"),
+            periods = periods,
+            feePerPeriodCents = longCol("fee_per_period_cents"),
+            startMonth = strCol("start_month"),
+            budgetAmortized = intCol("budget_amortized", 1) == 1,
+            updatedAt = longCol("updated_at"),
+            paidPeriods = intCol("paid_periods", -1).coerceIn(-1, periods),
+            interestMode = strCol("interest_mode", InstallmentPlan.NONE)
+                .takeIf { it in InstallmentPlan.ANNUAL_MODES } ?: InstallmentPlan.NONE,
+            annualRateBps = intCol("annual_rate_bps").coerceIn(0, 10_000),
+            settled = settled,
+            settlementFeeCents = longCol("settlement_fee_cents").coerceIn(0L, Money.MAX_CENTS),
+            settledAt = if (settled) rawSettledAt else 0L,
+        )
+    }
 
     fun entries(store: LedgerStore): List<InstallmentEntry> {
         val db = store.readableDatabase
@@ -262,7 +428,8 @@ internal object LedgerInstallments {
         return db.rawQuery(
             """SELECT i.record_uid, i.book_uid, i.total_cents, i.periods, i.fee_per_period_cents,
                       i.start_month, i.budget_amortized, i.updated_at, r.id, r.merchant, r.category,
-                      COALESCE(b.name, ?), r.exclude_from_budget
+                      COALESCE(b.name, ?), r.exclude_from_budget,
+                      i.paid_periods, i.interest_mode, i.annual_rate_bps, i.settled, i.settlement_fee_cents, i.settled_at
                FROM installment_plans i JOIN records r ON r.uid = i.record_uid
                LEFT JOIN ledger_books b ON b.uid = r.book_uid AND b.deleted_at IS NULL
                WHERE r.state = 'POSTED' AND r.direction = 'EXPENSE' AND r.amount > 0
@@ -338,7 +505,8 @@ internal object LedgerInstallments {
         for (chunk in distinctUids.chunked(400)) {
             val placeholders = chunk.joinToString(",") { "?" }
             db.rawQuery(
-                """SELECT record_uid, book_uid, total_cents, periods, fee_per_period_cents, start_month, budget_amortized, updated_at
+                """SELECT record_uid, book_uid, total_cents, periods, fee_per_period_cents, start_month, budget_amortized, updated_at,
+                          paid_periods, interest_mode, annual_rate_bps, settled, settlement_fee_cents, settled_at
                    FROM installment_plans WHERE record_uid IN ($placeholders)""",
                 chunk.toTypedArray(),
             ).use { cursor ->
@@ -365,7 +533,8 @@ internal object LedgerInstallments {
         var budgetDeltaCents = 0L
         db.rawQuery(
             """SELECT i.record_uid, i.book_uid, i.total_cents, i.periods, i.fee_per_period_cents,
-                      i.start_month, i.budget_amortized, i.updated_at, r.amount, r.occurred_at
+                      i.start_month, i.budget_amortized, i.updated_at, r.amount, r.occurred_at,
+                      i.paid_periods, i.interest_mode, i.annual_rate_bps, i.settled, i.settlement_fee_cents, i.settled_at
                FROM installment_plans i
                JOIN records r ON r.uid = i.record_uid
                WHERE r.state = 'POSTED' AND r.direction = 'EXPENSE' AND r.amount > 0

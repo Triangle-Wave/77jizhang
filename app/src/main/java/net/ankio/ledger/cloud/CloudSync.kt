@@ -101,6 +101,7 @@ class CloudSync(private val app: LedgerApp) {
                     val periods = item.data?.optInt("periods") ?: current?.optInt("periods") ?: 0
                     if (periods > 0) "分期摊销计划 · ${periods}期" else "分期摊销计划"
                 }
+                CloudPlans.INSTALLMENT_LINK -> "分期关联账户"
                 CloudPlans.CREDIT_CARD_CYCLE -> "信用卡还款提醒"
                 CloudPlans.USER_MILESTONE -> "里程碑勋章"
                 CloudPlans.SUBCATEGORY -> {

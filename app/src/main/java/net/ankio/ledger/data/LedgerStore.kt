@@ -2735,6 +2735,7 @@ class LedgerStore(context: Context, private val name: String = "ledger.db", priv
         if (!deletedUid.isNullOrBlank()) {
             LedgerInstallments.ensureTables(db)
             db.delete("installment_plans", "record_uid = ?", arrayOf(deletedUid))
+            db.delete("installment_card_links", "record_uid = ?", arrayOf(deletedUid))
             PersonalFinanceStore.onRecordDeleted(db, deletedUid)
         }
         db.delete("reimbursement_settlement_items", "record_id = ?", arrayOf(id.toString()))
