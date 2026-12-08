@@ -201,7 +201,10 @@ class RefundPersistenceTest {
         db.execSQL("DROP TABLE records");db.execSQL("ALTER TABLE legacy_records RENAME TO records")
         db.execSQL("DROP TABLE capture_history")
         db.version=6;store.close();store=LedgerStore(context,database,images)
-        assertEquals(8,store.readableDatabase.version);assertEquals(original,store.get(original.id))
+        assertEquals(8,store.readableDatabase.version)
+        assertTrue(store.readableDatabase.rawQuery("PRAGMA table_info(records)",null).use { c->buildList { while(c.moveToNext())add(c.getString(1)) } }.contains("book_uid"))
+        assertEquals(original,store.get(original.id))
+        assertNull(store.get(original.id)!!.bookUid)
         assertEquals(1,store.captureHistory(original.id).size);assertArrayEquals(first,store.historyScreenshot(original.id,1))
         assertEquals(1,images.stats().getInt("count"))
     }

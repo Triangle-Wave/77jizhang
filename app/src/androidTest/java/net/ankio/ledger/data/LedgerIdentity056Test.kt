@@ -79,7 +79,9 @@ class LedgerIdentity056Test {
         db.execSQL("DROP TABLE record_identities");db.execSQL("DROP TABLE record_deletions");db.version=7;store.close()
         LedgerStore(context,name).use { upgraded->
             assertEquals(8,upgraded.readableDatabase.version)
+            assertTrue(upgraded.readableDatabase.rawQuery("PRAGMA table_info(records)",null).use { c->buildSet { while(c.moveToNext())add(c.getString(1)) } }.contains("book_uid"))
             assertEquals(original.uid,upgraded.get(original.id)!!.uid)
+            assertNull(upgraded.get(original.id)!!.bookUid)
             assertEquals(2,upgraded.get(original.id)!!.identities.size)
             assertEquals(original.id,upgraded.matchingIdentity(capture("订单编号 TBORDER0001"),bill("TBORDER0001"))!!.id)
         }

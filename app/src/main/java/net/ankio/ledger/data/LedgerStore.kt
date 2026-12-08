@@ -6516,7 +6516,7 @@ class LedgerStore(context: Context, private val name: String = "ledger.db", priv
                 optionalText("refund_provider")?.let { RefundInfo(it,number("refund_original"),number("refund_amount"),text("refund_mode"),optionalText("refund_id")) }),
             RecordState.valueOf(text("state")), text("reason"), optionalNumber("duplicate_id"), text("note"),
             TransactionIdentities.decode(text("transaction_identities")), optionalText("source_type"),
-            optionalText("source_ref_id"), optionalText("idempotency_key"), optionalText("book_uid"),
+            optionalText("source_ref_id"), optionalText("idempotency_key"), optColText("book_uid"),
             reimburseStatus = normalizeReimburseStatus(direction, optColText("reimburse_status")),
             excludeFromBudget = (optColNumber("exclude_from_budget") ?: 0L) == 1L,
             reimbursedAt = optColNumber("reimbursed_at"),
