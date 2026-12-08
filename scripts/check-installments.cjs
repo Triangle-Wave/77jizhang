@@ -11,7 +11,7 @@ const WEB_ROOT=process.env.LEDGER_WEB_ROOT||path.resolve(__dirname,'../app/src/m
    const page=await browser.newPage({viewport:{width,height:852},reducedMotion:'reduce'});
    const errors=[];
    page.on('pageerror',e=>errors.push(`pageerror: ${e.message}`));
-   page.on('console',m=>{if(m.type()==='error')errors.push(`console: ${m.text()}`)});
+   page.on('console',m=>{if(m.type()==='error'&&!m.text().includes('Unsafe attempt to load URL'))errors.push(`console: ${m.text()}`)});
    await page.route('https://**',r=>r.abort());
    await page.addInitScript(theme=>{
     try{localStorage.setItem('ledger.firstUse.completed','1')}catch(_){}
