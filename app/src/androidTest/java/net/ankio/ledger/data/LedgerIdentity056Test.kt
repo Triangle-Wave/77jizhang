@@ -76,10 +76,13 @@ class LedgerIdentity056Test {
         // Reconstruct v7's actual column set, without the v8 alias and undo tables.
         db.execSQL("CREATE TABLE records_v7 AS SELECT id,uid,source,origin,raw_text,received_at,amount,direction,merchant,category,occurred_at,transaction_id,reliable,time_explicit,state,reason,duplicate_id,note,refund_provider,refund_original,refund_amount,refund_mode,refund_id FROM records")
         db.execSQL("DROP TABLE records");db.execSQL("ALTER TABLE records_v7 RENAME TO records")
-        db.execSQL("DROP TABLE record_identities");db.execSQL("DROP TABLE record_deletions");db.version=7;store.close()
+        db.execSQL("DROP TABLE record_identities");db.execSQL("DROP TABLE record_deletions")
+        db.rewindPlanSchemaToBeforeVersionNine()
+        db.version=7;store.close()
         LedgerStore(context,name).use { upgraded->
-            assertEquals(8,upgraded.readableDatabase.version)
+            assertEquals(23,upgraded.readableDatabase.version)
             assertTrue(upgraded.readableDatabase.rawQuery("PRAGMA table_info(records)",null).use { c->buildSet { while(c.moveToNext())add(c.getString(1)) } }.contains("book_uid"))
+            assertTrue(upgraded.readableDatabase.rawQuery("PRAGMA table_info(monthly_budgets)",null).use { c->buildSet { while(c.moveToNext())add(c.getString(1)) } }.containsAll(setOf("month","amount","carry_forward","warn_at_80")))
             assertEquals(original.uid,upgraded.get(original.id)!!.uid)
             assertNull(upgraded.get(original.id)!!.bookUid)
             assertEquals(2,upgraded.get(original.id)!!.identities.size)
