@@ -3,7 +3,7 @@ package net.ankio.ledger.capture
 import android.view.accessibility.AccessibilityWindowInfo
 
 /** Only window ownership is inspected; no view text is needed to select a capture target. */
-internal data class CaptureWindow(val id:Int,val type:Int,val active:Boolean,val focused:Boolean,val layer:Int,val packageName:String?,val pictureInPicture:Boolean=false)
+data class CaptureWindow(val id:Int,val type:Int,val active:Boolean,val focused:Boolean,val layer:Int,val packageName:String?,val pictureInPicture:Boolean=false)
 
 internal fun selectCaptureWindow(windows:List<CaptureWindow>):CaptureWindow? {
     val candidates=windows.filter { !it.pictureInPicture && it.type in setOf(AccessibilityWindowInfo.TYPE_APPLICATION,AccessibilityWindowInfo.TYPE_SYSTEM) }

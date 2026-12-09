@@ -1,6 +1,6 @@
 package net.ankio.ledger.capture
 
-internal data class CaptureRoot(val windowId:Int,val packageName:String?)
+data class CaptureRoot(val windowId:Int,val packageName:String?)
 
 /** Root lookup order shared by the device service and cold-window regression tests. */
 internal suspend fun lookupCaptureOwner(windows:List<CaptureWindow>,knownWindows:Map<Int,String>,readRoot:suspend (Int?)->CaptureRoot?):String? {

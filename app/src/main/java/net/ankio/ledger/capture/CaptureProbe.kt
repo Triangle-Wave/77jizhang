@@ -7,7 +7,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.resume
 
 /** Binder root queries can block. Keep them off the UI thread, without an unbounded queue. */
-internal data class CaptureProbeResult<T>(val value:T?,val outcome:String)
+data class CaptureProbeResult<T>(val value:T?,val outcome:String)
 
 internal class CaptureProbe : AutoCloseable {
     private val occupied=AtomicBoolean(false)
