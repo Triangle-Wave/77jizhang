@@ -53,7 +53,8 @@ class CaptureHealth(private val context:Context) {
             CaptureBackend.ACCESSIBILITY -> CaptureReadiness(enabled,
                 context.ledger.channels.permitted(ChannelSettings.Channel.OCR),
                 ScreenCaptureService.current != null, CaptureRuntime.running)
-            null -> CaptureReadiness(enabled, false, false, false)
+            // resolve 只返回 PRIVILEGE / ACCESSIBILITY / null；AUTO 分支用于穷尽枚举。
+            CaptureBackend.AUTO, null -> CaptureReadiness(enabled, false, false, false)
         }
     }
     fun message(blocker:CaptureBlocker=state().blocker)=when(blocker) {
@@ -98,7 +99,7 @@ class CaptureHealth(private val context:Context) {
             .put("backend", when (CaptureBackends.resolve(context.ledger)) {
                 CaptureBackend.PRIVILEGE -> "privilege"
                 CaptureBackend.ACCESSIBILITY -> "accessibility"
-                null -> "none"
+                CaptureBackend.AUTO, null -> "none"
             })
             .put("backendPreference", context.ledger.channels.captureBackend().name.lowercase())
             .put("privilege", ShizukuBridge.snapshot(context))

@@ -3875,7 +3875,7 @@ class LedgerWebBridge(private val activity: MainActivity) {
             .put("backend", when (CaptureBackends.resolve(app)) {
                 CaptureBackend.PRIVILEGE -> "privilege"
                 CaptureBackend.ACCESSIBILITY -> "accessibility"
-                null -> "none"
+                CaptureBackend.AUTO, null -> "none"
             }).toString()
     }.getOrElse { failure("读取特权诊断失败").toString() }
 

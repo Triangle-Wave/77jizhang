@@ -27,6 +27,7 @@ internal object CaptureBackends {
     fun activeEngine(app: LedgerApp): CaptureEngine? = when (resolve(app)) {
         CaptureBackend.PRIVILEGE -> net.ankio.ledger.privilege.PrivilegeRuntime.engine(app)
         CaptureBackend.ACCESSIBILITY -> ScreenCaptureService.current
-        null -> null
+        // resolve 只返回 PRIVILEGE / ACCESSIBILITY / null；AUTO 分支用于穷尽枚举。
+        CaptureBackend.AUTO, null -> null
     }
 }
