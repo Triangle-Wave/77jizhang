@@ -39,8 +39,8 @@ open class ScreenCaptureService : AccessibilityService(), CaptureEngine, Capture
     private val activities = java.util.concurrent.ConcurrentHashMap<Int, String>()
     private val packages = java.util.concurrent.ConcurrentHashMap<Int, String>()
     @Volatile private var probeDetails = org.json.JSONObject()
-    private val paymentMonitor by lazy { PaymentPageMonitor(this) { session.captureAutomatic(it) } }
-    private val session by lazy { CaptureSession(this, paymentMonitor, knownWindows) { cacheMode } }
+    private val paymentMonitor: PaymentPageMonitor by lazy { PaymentPageMonitor(this) { session.captureAutomatic(it) } }
+    private val session: CaptureSession by lazy { CaptureSession(this, paymentMonitor, knownWindows) { cacheMode } }
     @Volatile private var cacheMode = "platform_default"
     @Volatile private var runtimeRestoreAt = -1L
     @Volatile private var runtimeRestoreNotBefore = 0L
