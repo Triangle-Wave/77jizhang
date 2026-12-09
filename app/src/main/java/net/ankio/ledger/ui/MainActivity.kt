@@ -2880,6 +2880,13 @@ class MainActivity : Activity() {
         val channel = ChannelSettings.Channel.entries.firstOrNull { it.key == key && it == ChannelSettings.Channel.OCR } ?: return
         if (!enabled) { revokeChannel(key); return }
         permissionSetup.start(channel)
+        if (runCatching {
+            val pref = ledger.channels.captureBackend()
+            (pref == net.ankio.ledger.core.CaptureBackend.AUTO || pref == net.ankio.ledger.core.CaptureBackend.PRIVILEGE) &&
+                !net.ankio.ledger.privilege.ShizukuBridge.permitted(this)
+        }.getOrDefault(false)) {
+            runCatching { permissionSetup.action("privilege:request") }
+        }
     }
     private fun requestChannelPermission(channel: ChannelSettings.Channel) {
         pendingChannel = channel
@@ -2903,8 +2910,11 @@ class MainActivity : Activity() {
         }
         ledger.channels.set(channel, true)
         if (channel.capture) {
-            try { CaptureRuntime.refreshHealth() }
-            catch (_: Exception) { ledger.channels.set(channel, false); message("无法启动识别服务，请重新打开应用后开启") }
+            try {
+                if (ledger.channels.captureBackend() == net.ankio.ledger.core.CaptureBackend.PRIVILEGE)
+                    CaptureRuntime.refreshActive(ledger)
+                else CaptureRuntime.refreshHealth()
+            } catch (_: Exception) { ledger.channels.set(channel, false); message("无法启动识别服务，请重新打开应用后开启") }
         }
         ledger.changed()
     }
@@ -2935,6 +2945,11 @@ class MainActivity : Activity() {
                 ledger.captureQueue.cancelAll()
             }
             pauseChannel(channel)
+            if (runCatching {
+                net.ankio.ledger.capture.CaptureBackends.resolve(ledger) == net.ankio.ledger.core.CaptureBackend.PRIVILEGE
+            }.getOrDefault(false)) {
+                runCatching { net.ankio.ledger.privilege.PrivilegeRuntime.stop() }
+            }
             if(!permitted) { message("已关闭$name"); return@confirmRecognition }
             if(direct) {
                 ScreenCaptureService.current?.revoke()

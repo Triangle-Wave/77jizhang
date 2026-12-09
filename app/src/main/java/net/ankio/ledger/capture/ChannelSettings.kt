@@ -4,6 +4,8 @@ import android.accessibilityservice.AccessibilityServiceInfo
 import android.content.ComponentName
 import android.content.Context
 import android.view.accessibility.AccessibilityManager
+import net.ankio.ledger.core.CaptureBackend
+import net.ankio.ledger.privilege.ShizukuBridge
 
 class ChannelSettings(private val context: Context) {
     private val preferences = context.getSharedPreferences("channels", Context.MODE_PRIVATE)
@@ -101,6 +103,18 @@ class ChannelSettings(private val context: Context) {
         setAutoPackage("com.tencent.mm",enabled)
         setAutomaticEnabled(enabled)
     }
+    /** 采集后端偏好；非法或缺失值回落到 AUTO。 */
+    fun captureBackend(): CaptureBackend = CaptureBackend.entries.firstOrNull {
+        it.name.equals(preferences.getString("capture_backend", null), true)
+    } ?: CaptureBackend.AUTO
+
+    @Synchronized fun setCaptureBackend(backend: CaptureBackend) {
+        preferences.edit().putString("capture_backend", backend.name).apply()
+    }
+
+    /** 特权后端是否可用：Shizuku 已授权。与无障碍授权彼此独立。 */
+    fun privilegePermitted(): Boolean = ShizukuBridge.permitted(context)
+
     fun enabled(channel: Channel): Boolean = channel == Channel.OCR && preferences.getBoolean(channel.key, false)
     @Synchronized fun set(channel: Channel, enabled: Boolean, clearPaused: Boolean = true) {
         if(channel!=Channel.OCR) { preferences.edit().remove(channel.key).apply();return }

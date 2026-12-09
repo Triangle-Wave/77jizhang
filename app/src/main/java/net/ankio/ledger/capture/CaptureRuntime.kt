@@ -3,8 +3,10 @@ package net.ankio.ledger.capture
 import android.app.KeyguardManager
 import android.hardware.*
 import android.os.*
+import net.ankio.ledger.core.CaptureBackend
 import net.ankio.ledger.core.ShakeDetector
 import net.ankio.ledger.ledger
+import net.ankio.ledger.privilege.PrivilegeRuntime
 
 /** Sensor listening shares the system-bound accessibility connection; no second service. */
 class CaptureRuntime private constructor(private val service:ScreenCaptureService):SensorEventListener,AutoCloseable {
@@ -84,5 +86,36 @@ class CaptureRuntime private constructor(private val service:ScreenCaptureServic
         internal fun detach(service:ScreenCaptureService) { instance?.takeIf { it.service===service }?.close() }
         fun refreshHealth() { instance?.let { runtime->runtime.mainHandler.post { runtime.refreshReadiness() } } }
         fun stopSafely() { instance?.let { runtime->runtime.mainHandler.post { if(instance===runtime)runtime.stop() } } }
+
+        /** 按当前偏好启动生效后端。返回实际启动的后端，无可用上下文时返回 null。 */
+        @JvmStatic fun refreshActive(): CaptureBackend? = runCatching {
+            val app = instance?.service?.ledger ?: ScreenCaptureService.current?.ledger ?: return@runCatching null
+            refreshActive(app)
+        }.getOrNull()
+
+        /** 按当前偏好启动生效后端。返回实际启动的后端，刷新失败返回 null。 */
+        @JvmStatic fun refreshActive(app: net.ankio.ledger.LedgerApp): CaptureBackend? = runCatching {
+            when (CaptureBackends.resolve(app)) {
+                CaptureBackend.PRIVILEGE -> if (PrivilegeRuntime.start(app)) CaptureBackend.PRIVILEGE else null
+                CaptureBackend.ACCESSIBILITY -> {
+                    refreshHealth()
+                    CaptureBackend.ACCESSIBILITY
+                }
+                null -> {
+                    stopSafely()
+                    PrivilegeRuntime.stop()
+                    null
+                }
+            }
+        }.getOrNull()
+
+        /** 生效后端是否在运行；running 保持无障碍运行时语义不变。 */
+        @JvmStatic fun anyRunning(app: net.ankio.ledger.LedgerApp): Boolean = runCatching {
+            when (CaptureBackends.resolve(app)) {
+                CaptureBackend.PRIVILEGE -> PrivilegeRuntime.running
+                CaptureBackend.ACCESSIBILITY -> running
+                null -> false
+            }
+        }.getOrDefault(running)
     }
 }

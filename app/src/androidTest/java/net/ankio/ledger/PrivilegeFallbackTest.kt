@@ -2,7 +2,9 @@ package net.ankio.ledger
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import net.ankio.ledger.core.CaptureBackend
 import net.ankio.ledger.core.PrivilegeState
+import net.ankio.ledger.ledger
 import net.ankio.ledger.privilege.ShizukuBridge
 import org.junit.Assert.*
 import org.junit.Test
@@ -17,6 +19,33 @@ class PrivilegeFallbackTest {
     }
 
     @Test fun permissionRequestNeverThrows() { ShizukuBridge.requestPermission() }
+
+    @Test fun captureHealthSnapshotExposesBackendAndPrivilegeFields() {
+        val app = context.ledger
+        val snapshot = app.captureHealth.snapshot()
+        val backend = snapshot.getString("backend")
+        assertTrue("backend must be a known value: $backend",
+            backend in setOf("accessibility", "none", "privilege"))
+        assertTrue("privilege state must be present",
+            snapshot.getJSONObject("privilege").getString("state") in PrivilegeState.entries.map { it.name })
+        if (!ShizukuBridge.isInstalled(context))
+            assertEquals(PrivilegeState.NOT_INSTALLED.name,
+                snapshot.getJSONObject("privilege").getString("state"))
+    }
+
+    @Test fun setCaptureBackendPreferencePersists() {
+        val app = context.ledger
+        val original = app.channels.captureBackend()
+        try {
+            app.channels.setCaptureBackend(CaptureBackend.ACCESSIBILITY)
+            assertEquals(CaptureBackend.ACCESSIBILITY, app.channels.captureBackend())
+            app.channels.setCaptureBackend(CaptureBackend.PRIVILEGE)
+            assertEquals(CaptureBackend.PRIVILEGE, app.channels.captureBackend())
+        } finally {
+            app.channels.setCaptureBackend(original)
+            assertEquals(original, app.channels.captureBackend())
+        }
+    }
 
     @Test fun automationConnectNeverThrowsWithoutShizuku() {
         // 反射访问 internal 类，androidTest 与 app 主源集不构成 Kotlin friend 模块。

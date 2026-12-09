@@ -67,15 +67,17 @@ internal class CaptureSession(private val host: CaptureHost, private val monitor
         val channel = ChannelSettings.Channel.OCR
         if (!trigger.freshAt(SystemClock.elapsedRealtime())) return
         val enabled = if (automatic) host.ledgerApp.channels.autoAllowed(page!!.packageName) else host.ledgerApp.channels.enabled(channel)
-        if (!CaptureRuntime.running || !enabled) return
-        if (!automatic && !host.ledgerApp.channels.permitted(channel)) { host.ledgerApp.captureHealth.blocked(); return }
+        if (!host.runtimeRunning() || !enabled) return
+        if (!automatic && !host.ledgerApp.channels.permitted(channel) &&
+            !CaptureBackends.privilegeReady(host.ledgerApp)) { host.ledgerApp.captureHealth.blocked(); return }
         if (!host.ledgerApp.captureQueue.hasCapacity()) { if (!automatic) host.feedback("待识别账单较多，请稍候再摇一摇"); return }
         if (!busy.compareAndSet(false, true)) { if (!automatic) host.feedback("正在获取上一张账单，请稍候"); return }
         activeAutomatic = automatic; activePackage = page?.packageName
         val generation = if (automatic) host.ledgerApp.channels.automaticGeneration(page!!.packageName) else host.ledgerApp.channels.generation(channel)
         val recognitionGeneration = host.ledgerApp.recognitionSession.generation
         val id = ++requestId
-        fun allowed() = requestId == id && CaptureRuntime.running && host.ledgerApp.channels.permitted(channel) &&
+        fun allowed() = requestId == id && host.runtimeRunning() &&
+            (host.ledgerApp.channels.permitted(channel) || CaptureBackends.privilegeReady(host.ledgerApp)) &&
             host.ledgerApp.recognitionSession.generation == recognitionGeneration &&
             if (automatic) host.ledgerApp.channels.autoAllowed(page!!.packageName) && host.ledgerApp.channels.automaticGeneration(page.packageName) == generation
             else host.ledgerApp.channels.enabled(channel) && host.ledgerApp.channels.generation(channel) == generation

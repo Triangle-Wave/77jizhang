@@ -39,7 +39,7 @@ internal class PaymentPageMonitor(private val host: CaptureHost, private val cap
     @Volatile private var selectedEvents = 0L
     @Volatile private var windowEvents = 0L
     @Volatile private var lastEventPackage = ""
-    fun ready() = app.channels.automaticEnabled() && CaptureRuntime.running &&
+    fun ready() = app.channels.automaticEnabled() && host.runtimeRunning() &&
         host.deviceInteractive() && !host.ledgerApp.getSystemService(KeyguardManager::class.java).isKeyguardLocked
 
     fun event(event: AccessibilityEvent) {

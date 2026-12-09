@@ -8,6 +8,7 @@ import android.content.pm.PackageManager
 import android.os.IBinder
 import kotlinx.coroutines.suspendCancellableCoroutine
 import net.ankio.ledger.core.PrivilegeState
+import org.json.JSONObject
 import rikka.shizuku.Shizuku
 import kotlin.coroutines.resume
 
@@ -25,6 +26,30 @@ object ShizukuBridge {
         val permitted = runCatching { Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED }
             .getOrDefault(false)
         return if (permitted) PrivilegeState.READY else PrivilegeState.NO_PERMISSION
+    }
+
+    /** 特权后端授权门面；ChannelSettings 只依赖本方法，避免 privilege 与 capture 包循环依赖。 */
+    fun permitted(context: Context): Boolean = state(context) == PrivilegeState.READY
+
+    /** 特权后端诊断快照；只输出状态与版本等元数据，不含任何账单内容。 */
+    fun snapshot(context: Context): JSONObject {
+        val state = state(context)
+        val message = when (state) {
+            PrivilegeState.NOT_INSTALLED -> "未安装 Shizuku，安装后可用特权识别"
+            PrivilegeState.NOT_RUNNING -> "Shizuku 未运行，请在无线调试中启动"
+            PrivilegeState.UNSUPPORTED -> "Shizuku 版本过低，请升级后再使用特权识别"
+            PrivilegeState.NO_PERMISSION -> "需要在 Shizuku 中授权 77记账"
+            PrivilegeState.READY -> "特权识别已就绪"
+            PrivilegeState.CONNECTING -> "特权识别正在连接"
+            PrivilegeState.FAILED -> "特权识别连接失败，已回退无障碍"
+        }
+        return runCatching {
+            JSONObject().put("state", state.name).put("installed", isInstalled(context))
+                .put("running", runCatching { Shizuku.pingBinder() }.getOrDefault(false))
+                .put("supported", state != PrivilegeState.UNSUPPORTED)
+                .put("permitted", state == PrivilegeState.READY)
+                .put("uid", uid()).put("version", version()).put("message", message)
+        }.getOrElse { JSONObject().put("state", PrivilegeState.FAILED.name).put("message", message) }
     }
 
     fun isInstalled(context: Context): Boolean = runCatching {

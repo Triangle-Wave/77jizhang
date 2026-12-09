@@ -19,8 +19,10 @@ import android.view.HapticFeedbackConstants
 import android.webkit.JavascriptInterface
 import androidx.core.content.FileProvider
 import net.ankio.ledger.BuildConfig
+import net.ankio.ledger.capture.CaptureBackends
 import net.ankio.ledger.capture.ChannelSettings
 import net.ankio.ledger.core.BillTags
+import net.ankio.ledger.core.CaptureBackend
 import net.ankio.ledger.core.Capture
 import net.ankio.ledger.core.CreditCardCycle
 import net.ankio.ledger.core.CreditCardProfile
@@ -823,6 +825,7 @@ class LedgerWebBridge(private val activity: MainActivity) {
                 put(JSONObject().put("kind",it.kind).put("label",it.label).put("icon",it.icon))
             } })
             .put("captureHealth",app.captureHealth.snapshot())
+            .put("captureBackend", app.channels.captureBackend().name.lowercase())
             .put("automationRunning", net.ankio.ledger.capture.CaptureRuntime.running && net.ankio.ledger.capture.ScreenCaptureService.current != null)
             .put("wechatAutoConsented",app.channels.wechatAutoConsented())
             .put("automatic",JSONObject().put("enabled",app.channels.automaticEnabled())
@@ -3833,11 +3836,51 @@ class LedgerWebBridge(private val activity: MainActivity) {
 
     /** Technical metadata only; no bill text, images or model credentials. */
     @JavascriptInterface
-    fun captureDiagnostics():String=net.ankio.ledger.data.RecognitionDiagnostics.permissions(app).toString()
+    fun captureDiagnostics():String=runCatching {
+        net.ankio.ledger.data.RecognitionDiagnostics.permissions(app)
+            .put("captureHealth", app.captureHealth.snapshot()).toString()
+    }.getOrElse { failure("读取采集诊断失败").toString() }
 
+    /** 切换采集后端偏好；仅持久化偏好，实际切换由 CaptureRuntime.refreshActive 完成。 */
+    @JavascriptInterface
+    fun setCaptureBackend(backend: String) = runCatching {
+        val parsed = CaptureBackend.entries.firstOrNull { it.name.equals(backend, true) }
+            ?: return@runCatching failure("不支持的采集后端").toString()
+        app.channels.setCaptureBackend(parsed)
+        onMain {
+            net.ankio.ledger.capture.CaptureRuntime.refreshActive(app)
+            app.changed()
+        }
+        JSONObject().put("ok", true).put("backend", parsed.name.lowercase()).toString()
+    }.getOrElse { failure("设置采集后端失败").toString() }
+
+    /** 请求 Shizuku 授权；权限对话由 Shizuku 应用展示，本方法只发起请求。 */
+    @JavascriptInterface
+    fun requestPrivilegeAuth() = onMain {
+        runCatching { net.ankio.ledger.privilege.ShizukuBridge.requestPermission() }
+    }
+
+    /** 打开 Shizuku 管理器，供用户启动服务或授权。 */
+    @JavascriptInterface
+    fun openShizukuManager() = onMain {
+        runCatching { net.ankio.ledger.privilege.ShizukuBridge.openManager(activity) }
+    }
+
+    /** 特权后端诊断快照；只含状态元数据，不含账单内容。 */
+    @JavascriptInterface
+    fun privilegeDiagnostics(): String = runCatching {
+        JSONObject().put("ok", true)
+            .put("privilege", net.ankio.ledger.privilege.ShizukuBridge.snapshot(app))
+            .put("backendPreference", app.channels.captureBackend().name.lowercase())
+            .put("backend", when (CaptureBackends.resolve(app)) {
+                CaptureBackend.PRIVILEGE -> "privilege"
+                CaptureBackend.ACCESSIBILITY -> "accessibility"
+                null -> "none"
+            }).toString()
+    }.getOrElse { failure("读取特权诊断失败").toString() }
 
     @JavascriptInterface
-    fun setupAction(action:String) { if(action in setOf("open","check","close","restricted","back","skip","view:battery","view:autostart","view:task_lock","reset:autostart","reset:task_lock","open:accessibility","open:battery_oem","open:battery","open:task_lock","open:autostart"))onMain { activity.permissionSetup.action(action) } }
+    fun setupAction(action:String) { if(action in setOf("open","check","close","restricted","back","skip","view:battery","view:autostart","view:task_lock","reset:autostart","reset:task_lock","open:accessibility","open:battery_oem","open:battery","open:task_lock","open:autostart","open:privilege","privilege:request","privilege:manager"))onMain { activity.permissionSetup.action(action) } }
 
     @JavascriptInterface
     fun revokeChannel(key: String) = onMain { activity.revokeChannel(key) }

@@ -7,9 +7,12 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.widget.Toast
+import net.ankio.ledger.core.CaptureBackend
 import net.ankio.ledger.core.CaptureBlocker
 import net.ankio.ledger.core.CaptureReadiness
 import net.ankio.ledger.ledger
+import net.ankio.ledger.privilege.PrivilegeRuntime
+import net.ankio.ledger.privilege.ShizukuBridge
 import net.ankio.ledger.ui.MainActivity
 import org.json.JSONObject
 
@@ -43,8 +46,16 @@ class CaptureHealth(private val context:Context) {
             .putString("lastSuccessfulOrigin",origin.take(150)).apply()
         return true
     }
-    fun state()=CaptureReadiness(context.ledger.channels.captureEnabled(),
-        context.ledger.channels.permitted(ChannelSettings.Channel.OCR),ScreenCaptureService.current!=null,CaptureRuntime.running)
+    fun state(): CaptureReadiness {
+        val enabled = context.ledger.channels.captureEnabled()
+        return when (CaptureBackends.resolve(context.ledger)) {
+            CaptureBackend.PRIVILEGE -> CaptureReadiness(enabled, true, PrivilegeRuntime.running, PrivilegeRuntime.running)
+            CaptureBackend.ACCESSIBILITY -> CaptureReadiness(enabled,
+                context.ledger.channels.permitted(ChannelSettings.Channel.OCR),
+                ScreenCaptureService.current != null, CaptureRuntime.running)
+            null -> CaptureReadiness(enabled, false, false, false)
+        }
+    }
     fun message(blocker:CaptureBlocker=state().blocker)=when(blocker) {
         CaptureBlocker.PERMISSION -> DevicePermissionGuidance.current.permissionMessage
         CaptureBlocker.CONNECTION -> "页面识别服务未连接，请检查系统服务"
@@ -84,6 +95,13 @@ class CaptureHealth(private val context:Context) {
             .put("lastBlockedAt",prefs.getLong("lastBlockedAt",0)).put("lastBlockedReason",prefs.getString("lastBlockedReason",""))
             .put("lastSuccessfulAt",prefs.getLong("lastSuccessfulAt",0)).put("lastSuccessfulRecordId",prefs.getLong("lastSuccessfulRecordId",0))
             .put("lastSuccessfulOrigin",prefs.getString("lastSuccessfulOrigin",""))
+            .put("backend", when (CaptureBackends.resolve(context.ledger)) {
+                CaptureBackend.PRIVILEGE -> "privilege"
+                CaptureBackend.ACCESSIBILITY -> "accessibility"
+                null -> "none"
+            })
+            .put("backendPreference", context.ledger.channels.captureBackend().name.lowercase())
+            .put("privilege", ShizukuBridge.snapshot(context))
     }
     @Synchronized fun blocked(showToast:Boolean=true,blocker:CaptureBlocker=state().blocker,userTriggered:Boolean=false):Boolean {
         if(blocker in setOf(CaptureBlocker.NONE,CaptureBlocker.DISABLED))return false

@@ -30,4 +30,7 @@ interface CaptureHost {
 
     /** 设备是否前台可交互 */
     fun deviceInteractive(): Boolean
+
+    /** 生效后端是否在运行；无障碍后端复用 CaptureRuntime.running 语义。 */
+    fun runtimeRunning(): Boolean = CaptureRuntime.running
 }

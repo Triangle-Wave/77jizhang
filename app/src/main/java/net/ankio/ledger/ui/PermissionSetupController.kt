@@ -5,7 +5,10 @@ import android.content.ComponentName
 import android.net.Uri
 import android.provider.Settings
 import net.ankio.ledger.capture.ChannelSettings
+import net.ankio.ledger.core.CaptureBackend
+import net.ankio.ledger.core.PrivilegeState
 import net.ankio.ledger.ledger
+import net.ankio.ledger.privilege.ShizukuBridge
 import org.json.JSONObject
 import org.json.JSONArray
 
@@ -69,7 +72,16 @@ internal class PermissionSetupController(private val activity:MainActivity,
         }
     }
     private fun batteryExempt()=activity.getSystemService(android.os.PowerManager::class.java).isIgnoringBatteryOptimizations(activity.packageName)
+    private fun privilegePending(): Boolean {
+        val pref = app.channels.captureBackend()
+        if (pref != CaptureBackend.AUTO && pref != CaptureBackend.PRIVILEGE) return false
+        return runCatching {
+            val state = ShizukuBridge.state(app)
+            state != PrivilegeState.NOT_INSTALLED && state != PrivilegeState.READY
+        }.getOrDefault(false)
+    }
     private fun currentStep():String? = when {
+        privilegePending() -> "privilege"
         !app.channels.permitted(ChannelSettings.Channel.OCR) -> "accessibility"
         net.ankio.ledger.capture.ScreenCaptureService.current==null -> "connection"
         else -> backgroundKeys.firstOrNull { !addressed(it) }
@@ -84,7 +96,7 @@ internal class PermissionSetupController(private val activity:MainActivity,
             .put("systemBatteryExempt",if(key=="battery")batteryExempt() else JSONObject.NULL)) }
         val next=currentStep()
         if(kind=="done" && next!=null)kind="shake"
-        val stage=when { kind=="core"->"restricted";next in setOf("accessibility","connection")->"accessibility";focusStep!=null || next!=null->"background";kind=="done"->"done";else->"review" }
+        val stage=when { kind=="core"->"restricted";next=="privilege"->"privilege";next in setOf("accessibility","connection")->"accessibility";focusStep!=null || next!=null->"background";kind=="done"->"done";else->"review" }
         val target=pendingPackage?.let { pkg->net.ankio.ledger.core.PaymentApps.entries.firstOrNull { it.packageName==pkg }?.label }
         activity.showSetup(JSONObject().put("kind",kind).put("stage",stage).put("channel",channel!!.key).put("coreOpened",coreOpened)
             .put("guide",net.ankio.ledger.capture.DevicePermissionGuidance.payload(guidance))
@@ -92,7 +104,9 @@ internal class PermissionSetupController(private val activity:MainActivity,
             .put("message",message.ifBlank { if(next=="connection")"已授权，服务连接中，请稍候" else "" }).put("enableAfter",enableAfter).put("automatic",automatic)
             .put("target",if(automatic)target?.plus("自动记账")?:"支付自动识别" else "摇一摇识别")
             .put("permitted",app.channels.permitted(ChannelSettings.Channel.OCR))
-            .put("batteryExempt",batteryExempt()))
+            .put("batteryExempt",batteryExempt())
+            .put("backendPreference",app.channels.captureBackend().name.lowercase())
+            .put("privilege",runCatching { ShizukuBridge.snapshot(app) }.getOrElse { org.json.JSONObject() }))
     }
     private fun complete() {
         if(!app.channels.permitted(ChannelSettings.Channel.OCR)) { kind="shake";render();return }
@@ -118,6 +132,8 @@ internal class PermissionSetupController(private val activity:MainActivity,
         message=""
         when {
             action=="close" -> { cancel();return }
+            action=="privilege:request" -> { runCatching { ShizukuBridge.requestPermission() };render();return }
+            action=="privilege:manager" -> { runCatching { ShizukuBridge.openManager(activity) };render();return }
             action=="restricted" -> { kind="core";render();return }
             action=="back" -> { kind="shake";focusStep=null;render();return }
             action.startsWith("view:") -> { focusStep=action.substringAfter(':').takeIf { it in backgroundKeys };kind="shake";render();return }
@@ -129,6 +145,7 @@ internal class PermissionSetupController(private val activity:MainActivity,
             action.startsWith("open:") -> {
                 when(val key=action.substringAfter(':')) {
                     "accessibility","connection"->activity.setupRequestPermission(ChannelSettings.Channel.OCR)
+                    "privilege"->{ runCatching { ShizukuBridge.requestPermission() } }
                     "battery_oem"->openAppInfo()
                     in backgroundKeys->{ focusStep=key;kind="shake";openBackground(key) }
                     else->return
@@ -153,6 +170,7 @@ internal class PermissionSetupController(private val activity:MainActivity,
                 "core"->{kind="shake";render();return}
                 "shake"->when(val next=selectedStep()) {
                     null->{complete();return}
+                    "privilege"->message="请在 Shizuku 中授权 77记账，或打开 Shizuku 管理器启动服务"
                     "accessibility"->message=guidance.permissionMessage
                     "connection"->message="页面识别未连接，请重新开启"
                     else->{
