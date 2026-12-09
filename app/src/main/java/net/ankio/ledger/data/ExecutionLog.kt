@@ -21,7 +21,10 @@ class ExecutionLog(context:Context,name:String="execution-log.db",private val no
         writableDatabase.beginTransaction()
         try {
             writableDatabase.delete("events",null,null)
-            writableDatabase.insertWithOnConflict("session",null,ContentValues().apply { put("id",1);put("started",now());put("until_ms",now()+DURATION) },SQLiteDatabase.CONFLICT_REPLACE)
+            // 单次取时：两次调用 now() 跨毫秒会让 until_ms - started 超过 DURATION，
+            // active() 的时长守卫随即永久为 false，本会话事件全部被丢弃。
+            val started=now()
+            writableDatabase.insertWithOnConflict("session",null,ContentValues().apply { put("id",1);put("started",started);put("until_ms",started+DURATION) },SQLiteDatabase.CONFLICT_REPLACE)
             writableDatabase.setTransactionSuccessful()
         } finally { writableDatabase.endTransaction() }
         event("system","debug","started")

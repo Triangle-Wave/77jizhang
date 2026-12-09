@@ -31,7 +31,9 @@ class ExecutionLogTest {
         val client=net.ankio.ledger.ocr.OcrClient(app,
             net.ankio.ledger.ocr.RecognitionBackend { _,_,_,_,_,_ -> throw failure })
         try {
+            app.executionLog.clear()
             app.executionLog.start()
+            assertTrue("Debug session must be active after start", app.executionLog.active())
             val actual=runCatching {
                 net.ankio.ledger.capture.CaptureProcessor(app,client)
                     .processPrepared(byteArrayOf(1),Source.IMAGE,"synthetic failure",id) { true }
@@ -54,6 +56,20 @@ class ExecutionLogTest {
         assertEquals(count,log.snapshot().getJSONArray("events").length())
         advance(86_400_001);assertEquals(0,log.snapshot().getJSONArray("events").length())
         log.start();log.clear();assertFalse(log.active());assertEquals(0,log.snapshot().getJSONArray("events").length())
+    }
+    /** start() 必须用同一次取时推导 started 与 until_ms，否则跨毫秒会让会话立即失效。 */
+    @Test fun sessionSurvivesClockAdvancingBetweenStartAndExpiry() {
+        var clock=1_800_000_000_000L
+        val name="execution-race-${UUID.randomUUID()}.db"
+        // 每次取时递增 1ms：若 start() 用两次 now() 推导区间，区间长度会变成 DURATION+1 而被 active() 拒绝。
+        val log=ExecutionLog(app,name) { clock.also { clock+=1 } }
+        try {
+            log.start()
+            assertTrue("Session must stay active even when clock advances between reads",log.active())
+            log.event("model","local","failed")
+            assertTrue("Events must be recorded in an active session",
+                log.snapshot().getJSONArray("events").toString().contains("failed"))
+        } finally { log.close();app.deleteDatabase(name) }
     }
     @Test fun logIsBoundedAndSurvivesReopening()=logTest { log,_ ->
         log.start();repeat(ExecutionLog.MAX_EVENTS+20) { log.event("payment_auto","received","synthetic-$it") }
