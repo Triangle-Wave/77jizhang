@@ -6,6 +6,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.os.Build
 import android.os.ParcelFileDescriptor
+import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -14,6 +15,12 @@ import net.ankio.ledger.core.*
 import net.ankio.ledger.ledger
 import org.json.JSONObject
 import java.util.concurrent.ConcurrentHashMap
+
+/** API 33 起 recycle() 废弃（对象池移除）；保留旧版兼容，失败不影响采集。 */
+@Suppress("DEPRECATION")
+private fun AccessibilityWindowInfo.recycleCompat() { runCatching { recycle() } }
+@Suppress("DEPRECATION")
+private fun AccessibilityNodeInfo.recycleCompat() { runCatching { recycle() } }
 
 /** 特权后端：只提供读取能力，判定与业务入队仍由 CaptureSession 负责。 */
 internal class PrivilegeEngine(
@@ -30,7 +37,7 @@ internal class PrivilegeEngine(
     override suspend fun windows(timeout: Long): CaptureProbeResult<List<CaptureWindow>> = windowProbe.readResult(timeout) {
         val available = automation()?.windows ?: return@readResult null
         try { available.map { CaptureWindow(it.id, it.type, it.isActive, it.isFocused, it.layer, null, it.isInPictureInPictureMode) } }
-        finally { available.forEach { it.recycle() } }
+        finally { available.forEach { it.recycleCompat() } }
     }
 
     override suspend fun rootOwner(windowId: Int?): CaptureProbeResult<CaptureRoot> = rootProbe.readResult(700) {
@@ -40,8 +47,8 @@ internal class PrivilegeEngine(
             val current = selected ?: selectCaptureWindow(available.map { CaptureWindow(it.id, it.type, it.isActive, it.isFocused, it.layer, null, it.isInPictureInPictureMode) })
                 ?.let { choice -> available.firstOrNull { it.id == choice.id } }
             val root = current?.let { if (Build.VERSION.SDK_INT >= 33) it.getRoot(0) else it.root }
-            root?.let { try { CaptureRoot(it.windowId, it.packageName?.toString()) } finally { it.recycle() } }
-        } finally { available.forEach { it.recycle() } }
+            root?.let { try { CaptureRoot(it.windowId, it.packageName?.toString()) } finally { it.recycleCompat() } }
+        } finally { available.forEach { it.recycleCompat() } }
     }
 
     override suspend fun readPage(
@@ -64,18 +71,18 @@ internal class PrivilegeEngine(
             if (automatic && !context.ledger.channels.autoAllowed(pkg)) return@readResult missing("application_not_selected")
             if (!automatic && !CapturePrivacy.manualPackageAllowed(pkg)) return@readResult missing("activity_not_eligible")
             available.firstOrNull { it.id == selected.id }?.let { if (Build.VERSION.SDK_INT >= 33) it.getRoot(0) else it.root }
-        } finally { available.forEach { it.recycle() } } ?: return@readResult missing("root_unavailable")
+        } finally { available.forEach { it.recycleCompat() } } ?: return@readResult missing("root_unavailable")
         val pkg = root.packageName?.toString().orEmpty()
         detail.put("rootPackage", pkg).put("rootWindow", root.windowId)
         if (root.windowId != detail.optInt("selectedWindow", -1) ||
             !CapturePrivacy.manualPackageAllowed(pkg) || expectedPackage != null && pkg != expectedPackage ||
             automatic && (!context.ledger.channels.autoAllowed(pkg) || pkg != detail.optString("cachedPackage"))) {
-            root.recycle(); return@readResult missing("root_package_mismatch")
+            root.recycleCompat(); return@readResult missing("root_package_mismatch")
         }
         val window = root.windowId
         val activity = activities[window].orEmpty()
         if (automatic && (PaymentVisits.isNavigation(pkg, activity) || !PaymentPageDetector.eligibleActivity(pkg, activity))) {
-            root.recycle(); details = JSONObject(detail.toString()).put("stage", "navigation_metadata")
+            root.recycleCompat(); details = JSONObject(detail.toString()).put("stage", "navigation_metadata")
             return@readResult PaymentPage(pkg, window, activity, emptyList())
         }
         val page = readPageTree(root, pkg, window, activity, detail)
@@ -96,7 +103,7 @@ internal class PrivilegeEngine(
                     available.firstOrNull { it.id == id }?.let { window ->
                         android.graphics.Rect().also { window.getBoundsInScreen(it) }
                     }
-                } finally { available.forEach { it.recycle() } }
+                } finally { available.forEach { it.recycleCompat() } }
             }
         }
         val rect = bounds?.takeIf { it.width() > 0 && it.height() > 0 } ?: return@withContext full

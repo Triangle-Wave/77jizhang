@@ -1,6 +1,7 @@
 package net.ankio.ledger.privilege
 
 import android.accessibilityservice.AccessibilityServiceInfo
+import android.annotation.SuppressLint
 import android.app.UiAutomation
 import android.content.Context
 import android.os.Binder
@@ -20,7 +21,9 @@ import java.lang.reflect.Proxy
 /**
  * 以 shell 身份注册测试用无障碍服务并构造 UiAutomation。
  * 隐藏接口只在运行时按类名解析，反射点彼此独立；任一失败都记录并返回 false。
+ * 事务码优先反射读取，被私有 API 限制拦截时用按 AOSP 各版本核实的常量兜底，因此反射失败不影响注册。
  */
+@SuppressLint("SoonBlockedPrivateApi")
 internal class PrivilegeAutomation(private val context: Context) : AutoCloseable {
     private val thread = HandlerThread("ledger-privilege-automation")
     private var owner: Binder? = null
@@ -43,14 +46,27 @@ internal class PrivilegeAutomation(private val context: Context) : AutoCloseable
         owner.getDeclaredField(name).apply { isAccessible = true }.getInt(null)
     }.getOrDefault(fallback)
 
+    /** 事务码 = 方法序号 + 1；已按 AOSP 各版本 IAccessibilityManager.aidl 核实。 */
+    private fun transactionCode(stub: Class<*>, field: String, fallback: Int): Int = runCatching {
+        stub.getDeclaredField(field).apply { isAccessible = true }.getInt(null)
+    }.getOrDefault(fallback)
+
+    private val registerCode: Int get() = transactionCode(
+        Class.forName("android.view.accessibility.IAccessibilityManager\$Stub"),
+        "TRANSACTION_registerUiTestAutomationService", if (Build.VERSION.SDK_INT >= 31) 11 else 10,
+    )
+
+    private val unregisterCode: Int get() = transactionCode(
+        Class.forName("android.view.accessibility.IAccessibilityManager\$Stub"),
+        "TRANSACTION_unregisterUiTestAutomationService", if (Build.VERSION.SDK_INT >= 31) 12 else 11,
+    )
+
     fun connect(): Boolean {
         if (linked) return true
         val connectionClass = runCatching { Class.forName("android.app.IUiAutomationConnection") }
             .getOrElse { fail("connection_class_missing", it); return false }
-        val registerCode = runCatching {
-            Class.forName("android.view.accessibility.IAccessibilityManager\$Stub")
-                .getDeclaredField("TRANSACTION_registerUiTestAutomationService").apply { isAccessible = true }.getInt(null)
-        }.getOrElse { fail("transaction_code_missing", it); return false }
+        val code = runCatching { registerCode }
+            .getOrElse { fail("transaction_code_missing", it); return false }
         val manager = runCatching {
             val binder = SystemServiceHelper.getSystemService(Context.ACCESSIBILITY_SERVICE)
                 ?: error("accessibility_service_binder_missing")
@@ -59,7 +75,7 @@ internal class PrivilegeAutomation(private val context: Context) : AutoCloseable
         val info = runCatching { serviceInfo() }.getOrElse { fail("service_info_failed", it); return false }
         val ownerBinder = Binder().also { owner = it }
         val proxy = Proxy.newProxyInstance(connectionClass.classLoader, arrayOf(connectionClass)) { _, method, args ->
-            invoke(manager, registerCode, ownerBinder, info, method, args)
+            invoke(manager, code, ownerBinder, info, method, args)
         }
         connection = proxy
         runCatching { thread.start() }
@@ -131,10 +147,8 @@ internal class PrivilegeAutomation(private val context: Context) : AutoCloseable
     private fun unregister(manager: IBinder) {
         val target = client ?: return
         client = null
-        val code = runCatching {
-            Class.forName("android.view.accessibility.IAccessibilityManager\$Stub")
-                .getDeclaredField("TRANSACTION_unregisterUiTestAutomationService").apply { isAccessible = true }.getInt(null)
-        }.getOrElse { fail("unregister_code_missing", it); return }
+        val code = runCatching { unregisterCode }
+            .getOrElse { fail("unregister_code_missing", it); return }
         val data = Parcel.obtain(); val reply = Parcel.obtain()
         try {
             data.writeInterfaceToken("android.view.accessibility.IAccessibilityManager")
