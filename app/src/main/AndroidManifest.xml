@@ -16,6 +16,7 @@
         <package android:name="com.sankuai.meituan" />
         <package android:name="com.xunmeng.pinduoduo" />
         <package android:name="com.ss.android.ugc.aweme" />
+        <package android:name="moe.shizuku.privileged.api" />
     </queries>
     <application android:name=".LedgerApp" android:label="77记账" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher"
         android:theme="@style/AppTheme" android:allowBackup="false" android:fullBackupContent="false"
@@ -86,6 +87,13 @@
             </intent-filter>
         </receiver>
         <provider
+            android:name="rikka.shizuku.ShizukuProvider"
+            android:authorities="${applicationId}.shizuku"
+            android:multiprocess="false"
+            android:enabled="true"
+            android:exported="true"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
+        <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.shareprovider"
             android:exported="false"
@@ -132,6 +140,9 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/quick_tap_app_widget_info" />
         </receiver>
+        <service
+            android:name=".privilege.PrivilegeUserService"
+            android:exported="false" />
         <service
             android:name=".ui.widget.QuickRecordTileService"
             android:exported="true"

@@ -36,3 +36,17 @@
 # Optional V6 JNI entry points are looked up by native symbol/class names.
 -keep class ai.onnxruntime.** { *; }
 -keepclasseswithmembernames,includedescriptorclasses class * { native <methods>; }
+
+# Shizuku 反射入口与系统隐藏接口；类名在运行时通过字符串解析。
+-keep class rikka.shizuku.** { *; }
+-keep class moe.shizuku.** { *; }
+-keep class android.app.IUiAutomationConnection { *; }
+-keep class android.view.accessibility.IAccessibilityManager { *; }
+-keep class android.view.accessibility.IAccessibilityManager$Stub { *; }
+-keep class android.accessibilityservice.IAccessibilityServiceClient { *; }
+-keep class android.accessibilityservice.IAccessibilityServiceClient$Stub { *; }
+-keep class android.accessibilityservice.AccessibilityServiceInfo { *; }
+-keep class android.app.UiAutomation { *; }
+-dontwarn android.app.IUiAutomationConnection
+-dontwarn android.view.accessibility.IAccessibilityManager
+-dontwarn android.accessibilityservice.IAccessibilityServiceClient
