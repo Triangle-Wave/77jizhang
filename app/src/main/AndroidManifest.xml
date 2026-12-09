@@ -141,9 +141,6 @@
                 android:resource="@xml/quick_tap_app_widget_info" />
         </receiver>
         <service
-            android:name=".privilege.PrivilegeUserService"
-            android:exported="false" />
-        <service
             android:name=".ui.widget.QuickRecordTileService"
             android:exported="true"
             android:icon="@drawable/ic_qs_quick_record"
