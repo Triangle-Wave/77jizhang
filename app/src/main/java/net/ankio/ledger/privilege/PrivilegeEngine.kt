@@ -92,8 +92,11 @@ internal class PrivilegeEngine(
         }.getOrNull() ?: throw CaptureScreenshotBlocked("特权截图解码失败，请使用账单截图导入")
         val bounds = windowId?.let { id ->
             automation()?.windows?.let { available ->
-                try { available.firstOrNull { it.id == id }?.boundsInScreen?.let { android.graphics.Rect(it) } }
-                finally { available.forEach { it.recycle() } }
+                try {
+                    available.firstOrNull { it.id == id }?.let { window ->
+                        android.graphics.Rect().also { window.getBoundsInScreen(it) }
+                    }
+                } finally { available.forEach { it.recycle() } }
             }
         }
         val rect = bounds?.takeIf { it.width() > 0 && it.height() > 0 } ?: return@withContext full
