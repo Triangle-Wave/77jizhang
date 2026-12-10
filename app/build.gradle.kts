@@ -157,8 +157,8 @@ android {
         applicationId = "app.jizhang77.ledger"
         minSdk = 30
         targetSdk = 36
-        versionCode = 101
-        versionName = "1.0.1"
+        versionCode = 102
+        versionName = "1.0.2"
         manifestPlaceholders["ledgerNetworkConfig"] = "@xml/network_security_config"
         buildConfigField("String", "LOCAL_OCR_ENGINE", "\"paddle-v6-tiny\"")
         buildConfigField("String", "LOCAL_OCR_LABEL", "\"PaddleOCR V6 Tiny\"")
