@@ -360,6 +360,36 @@
   border-radius: 50%;
   background: #d93829;
 }
+#settings .profile-capture-backend {
+  grid-template-columns: var(--profile-icon-col) minmax(0, 1fr) auto;
+  gap: .25rem .5rem;
+}
+#settings .profile-backend-pills {
+  grid-column: 2 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+  padding-bottom: .2rem;
+}
+#settings .profile-backend-pill {
+  min-block-size: 2.75rem;
+  min-inline-size: 4.5rem;
+  padding: .35rem .85rem;
+  border: 1px solid var(--hm-line, #dfe4e8);
+  border-radius: var(--hm-r-pill, 999px);
+  background: var(--hm-surface-2, #f2f5f7);
+  color: var(--hm-ink-2, #4a5a66);
+  font-size: .84rem;
+  font-weight: 600;
+}
+#settings .profile-backend-pill[aria-checked="true"] {
+  background: var(--hm-brand-soft, #e7f4ef);
+  border-color: var(--hm-brand, #1eaf83);
+  color: var(--hm-brand-deep, #146b52);
+}
+#settings #profile-capture-backend-status {
+  grid-column: 2 / -1;
+}
 .nav-item[data-tab="settings"] .nav-face.has-update-dot::after {
   content: '';
   position: absolute;

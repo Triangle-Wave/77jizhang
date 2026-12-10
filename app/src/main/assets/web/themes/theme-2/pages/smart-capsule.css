@@ -894,6 +894,81 @@
   gap: .625rem;
 }
 
+#recognition-settings .sc-backend-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: .5rem;
+}
+
+#recognition-settings .sc-backend-tile {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: 1.5rem;
+  row-gap: .2rem;
+  min-block-size: 2.75rem;
+  padding: .625rem 3.25rem .625rem .75rem;
+  border-radius: 1.125rem;
+  border: 1.5px solid transparent;
+  background: var(--t2-well);
+  color: var(--t2-ink);
+  text-align: start;
+}
+
+#recognition-settings .sc-backend-tile[aria-checked="true"] {
+  background: var(--t2-peach-tint);
+  border-color: var(--t2-accent-border);
+}
+
+#recognition-settings .sc-backend-tile > strong {
+  font-size: .84375rem;
+  font-weight: 700;
+}
+
+#recognition-settings .sc-backend-tile > small {
+  grid-column: 1 / -1;
+  font-size: .6875rem;
+  color: var(--t2-muted);
+  line-height: 1.4;
+}
+
+#recognition-settings .sc-backend-state {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: end;
+  font-size: .6875rem;
+  font-weight: 600;
+  color: var(--t2-ink-2);
+}
+
+#recognition-settings .sc-backend-tile[aria-checked="true"] .sc-backend-state {
+  color: var(--t2-accent);
+}
+
+#recognition-settings .sc-backend-tile .sc-mode-check {
+  inset-block-start: .625rem;
+  inset-inline-end: .625rem;
+}
+
+#recognition-settings .sc-backend-action {
+  display: block;
+  width: 100%;
+  min-block-size: 2.75rem;
+  margin-block-start: .625rem;
+  padding: 0 1rem;
+  border-radius: var(--t2-r-pill);
+  background: var(--t2-well);
+  color: var(--t2-accent);
+  font-size: .8125rem;
+  font-weight: 700;
+  border: 0;
+}
+
+#recognition-settings .sc-backend-action[hidden] {
+  display: none;
+}
+
 #recognition-settings .sc-mode-tile {
   position: relative;
   display: flex;

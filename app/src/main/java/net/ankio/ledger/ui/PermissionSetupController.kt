@@ -75,6 +75,7 @@ internal class PermissionSetupController(private val activity:MainActivity,
     private fun privilegePending(): Boolean {
         val pref = app.channels.captureBackend()
         if (pref != CaptureBackend.AUTO && pref != CaptureBackend.PRIVILEGE) return false
+        if (background.getBoolean("privilege_skipped", false)) return false
         return runCatching {
             val state = ShizukuBridge.state(app)
             state != PrivilegeState.NOT_INSTALLED && state != PrivilegeState.READY
@@ -89,6 +90,11 @@ internal class PermissionSetupController(private val activity:MainActivity,
     private fun selectedStep()=currentStep().let { if(it in setOf("accessibility","connection"))it else focusStep?:it }
     fun render() {
         if(!active)return
+        if (background.getBoolean("privilege_skipped", false) && (
+            app.channels.captureBackend() == CaptureBackend.PRIVILEGE ||
+            runCatching { ShizukuBridge.state(app) == PrivilegeState.READY }.getOrDefault(false))) {
+            background.edit().putBoolean("privilege_skipped", false).apply()
+        }
         syncBattery()
         val rows=JSONArray()
         backgroundKeys.forEach { key -> rows.put(JSONObject().put("key",key).put("done",background.getBoolean(key,false))
@@ -153,6 +159,7 @@ internal class PermissionSetupController(private val activity:MainActivity,
             }
             action=="skip" -> {
                 when(val next=selectedStep()) {
+                    "privilege"->{ background.edit().putBoolean("privilege_skipped",true).apply();focusStep=null }
                     in backgroundKeys->{val key=focusStep?:next!!;background.edit().putBoolean(key,false).putBoolean(key+"_skipped",true).apply();focusStep=null}
                     else->return
                 };render();return
@@ -160,6 +167,7 @@ internal class PermissionSetupController(private val activity:MainActivity,
             action=="open" -> when(kind) {
                 "core"->{coreOpened=openAppInfo()}
                 "shake"->when(val next=selectedStep()) {
+                    "privilege"->{ runCatching { ShizukuBridge.requestPermission() } }
                     "accessibility","connection"->activity.setupRequestPermission(ChannelSettings.Channel.OCR)
                     in backgroundKeys->{ focusStep=next;openBackground(next!!) }
                     else->Unit

@@ -800,7 +800,26 @@ function privacyFromEl(el){
  else if(native)native.privacy();
  else showSheet('截图与账本保存在本机',LedgerThemes.overlay("privacy-web"));
 }
-function drawSettings(){
+function syncClassicCaptureBackend(){
+ const root=document.getElementById('settings');
+ if(!root||LedgerThemes.isExtended())return;
+ const health=(captureHealth&&typeof captureHealth==='object')?captureHealth:{};
+ const pref=String(health.backendPreference||'auto').toLowerCase();
+ const pstate=String(health.privilege?.state||'');
+ const labels={auto:'当前走'+(health.backend==='privilege'?'特权识别':health.backend==='accessibility'?'无障碍':'_NA_'),privilege:pstate||'未知',accessibility:health.permitted?'服务已开启':'服务未开启'};
+ root.querySelectorAll('[data-capture-backend]').forEach(btn=>{
+  const v=String(btn.dataset.captureBackend||'auto').toLowerCase();
+  btn.setAttribute('aria-checked',String(v===pref));
+  if(!btn.onclick)btn.onclick=()=>{
+   if(!native||typeof native.setCaptureBackend!=='function')return;
+   let res;try{res=JSON.parse(native.setCaptureBackend(v.toUpperCase()))}catch{return}
+   if(!res||res.ok!==true)return;
+   root.querySelectorAll('[data-capture-backend]').forEach(b=>b.setAttribute('aria-checked',String(b===btn)));
+  };
+ });
+ const status=document.getElementById('profile-capture-backend-status');
+ if(status)status.textContent=labels[pref]||labels.auto.replace('_NA_','不可用');
+}function drawSettings(){
  for(const toggle of document.querySelectorAll('[data-payment-app]')) {
   const app=automatic.applications.find(a=>a.packageName===toggle.dataset.paymentApp);
   const enabled=Boolean(automatic.enabled&&app?.selected);
@@ -831,7 +850,7 @@ function drawSettings(){
  $('profile-shake-description').textContent=description;
  status.setAttribute('aria-label','摇一摇记账状态'+(description?'，'+description:''));
  if(LedgerThemes.isExtended())window.ThemeTwoSmartCapsule?.syncSettings?.();
- drawAboutPage();
+ syncClassicCaptureBackend(); drawAboutPage();
 }
 function showTrendDetails(){
  if(LedgerThemes.isExtended())ThemeTwoTrend.reset();

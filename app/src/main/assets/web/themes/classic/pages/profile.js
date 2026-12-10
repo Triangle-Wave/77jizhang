@@ -68,7 +68,16 @@ const ClassicProfilePages = {
        <button type="button" class="switch" id="profile-pinduoduo" role="switch" aria-checked="false" aria-label="拼多多支付自动识别" aria-describedby="profile-pinduoduo-status" data-payment-app="com.xunmeng.pinduoduo" disabled></button>
       </div>
      </details>
-     <div class="profile-recognition-row profile-shake">
+     <div class="profile-recognition-row profile-capture-backend" aria-labelledby="profile-capture-backend-title">
+      <svg class="budget-icon profile-icon" aria-hidden="true"><use href="${assets}budget-icons.svg#profile-wechat"/></svg>
+      <span class="profile-name" id="profile-capture-backend-title">识别方式</span>
+      <div class="profile-backend-pills" role="radiogroup" aria-label="选择识别方式">
+       <button type="button" class="profile-backend-pill" data-capture-backend="AUTO" role="radio" aria-checked="true">自动</button>
+       <button type="button" class="profile-backend-pill" data-capture-backend="PRIVILEGE" role="radio" aria-checked="false">特权</button>
+       <button type="button" class="profile-backend-pill" data-capture-backend="ACCESSIBILITY" role="radio" aria-checked="false">无障碍</button>
+      </div>
+      <span class="profile-state" id="profile-capture-backend-status" hidden></span>
+     </div>     <div class="profile-recognition-row profile-shake">
       <svg class="budget-icon profile-icon" aria-hidden="true"><use href="${assets}budget-icons.svg#profile-shake"/></svg>
       <button type="button" class="profile-shake-copy" data-channel-info="ocr" aria-label="摇一摇记账状态">
        <span class="profile-name">摇一摇识别</span>

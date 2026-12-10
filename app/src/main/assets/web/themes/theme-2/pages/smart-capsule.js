@@ -54,6 +54,38 @@
     }
   }
 
+  let backendPreferenceOverride = '';
+
+  function captureSnapshot() {
+    const health = (typeof captureHealth === 'object' && captureHealth) ? captureHealth : {};
+    const privilege = (health.privilege && typeof health.privilege === 'object') ? health.privilege : {};
+    return {
+      health,
+      privilege,
+      backend: String(health.backend || 'none').toLowerCase(),
+      preference: String(backendPreferenceOverride || health.backendPreference || 'auto').toUpperCase(),
+    };
+  }
+
+  function privilegeStateText(state) {
+    switch (String(state || '')) {
+      case 'READY': return '已就绪';
+      case 'NOT_INSTALLED': return '未安装 Shizuku';
+      case 'NOT_RUNNING': return 'Shizuku 未运行';
+      case 'NO_PERMISSION': return '未授权';
+      case 'UNSUPPORTED': return '版本不支持';
+      case 'CONNECTING': return '连接中';
+      case 'FAILED': return '连接失败';
+      default: return '状态未知';
+    }
+  }
+
+  function podAction(action, fallbackMsg) {
+    const b = bridge();
+    if (b && typeof b.setupAction === 'function') b.setupAction(action);
+    else if (typeof notify === 'function') notify(fallbackMsg);
+  }
+
   function escapeHtml(value) {
     if (typeof escapeText === 'function') return escapeText(value);
     return String(value ?? '').replace(/[&<>"']/g, ch => ({
@@ -463,7 +495,8 @@
         : '支持支付完成页自动抓取与摇一摇截图即时入账';
     }
 
-    const health = typeof captureHealth === 'object' && captureHealth ? captureHealth : {};
+    const snap = captureSnapshot();
+    const health = snap.health;
     const statusBtn = $('sc-hero-status');
     const statusText = $('sc-hero-status-text');
     const list = typeof automatic === 'object' && Array.isArray(automatic?.applications) ? automatic.applications : [];
@@ -473,13 +506,23 @@
     const shakeOn = !!(typeof channels === 'object' && channels?.ocr?.enabled);
 
     if (statusBtn && statusText) {
-      const needsRepair = !!((health.enabled || shakeOn) && !health.ready);
-      const isActive = activeAppCount > 0 || shakeOn;
+      const needsRepair = !!((health.enabled || shakeOn) && !health.ready && snap.backend === 'accessibility');
+      const isActive = snap.backend !== 'none' && health.ready && (activeAppCount > 0 || shakeOn);
       statusBtn.classList.toggle('is-warn', needsRepair || !isActive);
       if (needsRepair) {
         statusText.textContent = health.serviceDisconnectedWhilePermitted ? '服务需唤醒 · 点此一键修复' : '权限待完善 · 点此检查';
-      } else if (isActive) {
-        statusText.textContent = '守护运行中 · 识别状态正常';
+      } else if (snap.backend === 'privilege' && isActive) {
+        statusText.textContent = '特权识别运行中 · 无需无障碍';
+      } else if (snap.backend === 'accessibility' && isActive) {
+        statusText.textContent = '无障碍识别运行中 · 守护正常';
+      } else if (snap.backend === 'none') {
+        const pState = String(snap.privilege?.state || '');
+        if (pState === 'NOT_INSTALLED' && !health.permitted) statusText.textContent = '安装 Shizuku 或在下方开启无障碍识别';
+        else if (pState === 'NOT_RUNNING') statusText.textContent = 'Shizuku 未运行 · 请在管理器中启动';
+        else if (pState === 'NO_PERMISSION') statusText.textContent = 'Shizuku 未授权 · 请授权 77记账';
+        else if (pState === 'READY') statusText.textContent = '特权就绪 · 请在下方选择识别方式';
+        else if (!health.permitted) statusText.textContent = '尚未授权 · 请在下方开启无障碍识别';
+        else statusText.textContent = '识别待连接 · 点此检查';
       } else {
         statusText.textContent = '未启用自动捕获 · 开启下方渠道即可';
       }
@@ -567,8 +610,11 @@
   }
 
   function syncHealthPods() {
-    const health = typeof captureHealth === 'object' && captureHealth ? captureHealth : {};
+    const snap = captureSnapshot();
+    const health = snap.health;
     const diag = readDiagnostics();
+    const privilegeReady = String(snap.privilege?.state || '') === 'READY';
+    const usePrivilege = snap.backend === 'privilege' || (snap.backend === 'none' && (snap.preference === 'PRIVILEGE' || (snap.preference === 'AUTO' && privilegeReady)));
     const accOk = !!(health.permitted || diag.accessibilityEnabled);
     const batOk = !!diag.batteryOptimizationIgnored;
     const lockCount = (diag.taskLockConfirmed ? 1 : 0) + (diag.autostartConfirmed ? 1 : 0);
@@ -576,10 +622,20 @@
 
     const accPod = $('sc-pod-accessibility');
     const accState = $('sc-pod-acc-state');
+    const accLabel = $('sc-pod-acc-label');
     if (accPod && accState) {
-      accPod.classList.toggle('is-warn', !accOk);
-      if (health.serviceDisconnectedWhilePermitted) accState.textContent = '服务待重连';
-      else accState.textContent = accOk ? '已连接' : '待开启';
+      if (usePrivilege) {
+        if (accLabel) accLabel.textContent = '特权识别';
+        accPod.classList.toggle('is-warn', !privilegeReady);
+        accState.textContent = privilegeStateText(snap.privilege?.state);
+        accPod.onclick = () => podAction('open:privilege', '请在 Shizuku 管理器中完成授权');
+      } else {
+        if (accLabel) accLabel.textContent = '无障碍监听';
+        accPod.classList.toggle('is-warn', !accOk);
+        if (health.serviceDisconnectedWhilePermitted) accState.textContent = '服务待重连';
+        else accState.textContent = accOk ? '已连接' : '待开启';
+        accPod.onclick = () => podAction('open:accessibility', '无障碍监听需在 Android 系统设置中授权');
+      }
     }
 
     const batPod = $('sc-pod-battery');
@@ -701,6 +757,41 @@
     }, 850));
   }
 
+  function backendStatusText(snap, value) {
+    if (value === 'AUTO') {
+      if (snap.backend === 'privilege') return '当前走特权识别';
+      if (snap.backend === 'accessibility') return '当前走无障碍';
+      return '当前不可用';
+    }
+    if (value === 'PRIVILEGE') return privilegeStateText(snap.privilege?.state);
+    return snap.health.permitted ? '系统服务已开启' : '系统服务未开启';
+  }
+
+  function syncBackendSelector() {
+    const snap = captureSnapshot();
+    document.querySelectorAll('#recognition-settings [data-capture-backend]').forEach(btn => {
+      const value = String(btn.getAttribute('data-capture-backend') || '').toUpperCase();
+      btn.setAttribute('aria-checked', String(value === snap.preference));
+      const status = btn.querySelector('.sc-backend-state');
+      if (status) status.textContent = backendStatusText(snap, value);
+    });
+    const actionSlot = $('sc-backend-action');
+    if (actionSlot) {
+      const privilegeSelected = snap.preference === 'PRIVILEGE';
+      const state = String(snap.privilege?.state || '');
+      const action = (privilegeSelected && state === 'NOT_INSTALLED') ? { text: '安装 Shizuku', bridge: 'openShizukuManager', fallback: '请在应用商店安装 Shizuku' }
+        : (privilegeSelected && state === 'NOT_RUNNING') ? { text: '打开 Shizuku 启动', bridge: 'openShizukuManager', fallback: '请打开 Shizuku 管理器启动服务' }
+        : (privilegeSelected && state === 'NO_PERMISSION') ? { text: '授权 77记账', bridge: 'requestPrivilegeAuth', fallback: '请在 Shizuku 中授权 77记账' }
+        : null;
+      actionSlot.hidden = !action;
+      if (action) {
+        actionSlot.textContent = action.text;
+        actionSlot.setAttribute('data-backend-action', action.bridge);
+        actionSlot.setAttribute('data-backend-fallback', action.fallback);
+      }
+    }
+  }
+
   function bindEventsOnce() {
     if (listenersBound) return;
     const root = $('recognition-settings');
@@ -723,6 +814,37 @@
         }
         previewExpanded = true;
         renderShowcase();
+      };
+    }
+
+    root.querySelectorAll('[data-capture-backend]').forEach(btn => {
+      btn.onclick = () => {
+        const next = String(btn.getAttribute('data-capture-backend') || 'AUTO').toUpperCase();
+        const b = bridge();
+        if (b && typeof b.setCaptureBackend === 'function') {
+          try {
+            const res = safeParse(b.setCaptureBackend(next));
+            if (!res || res.ok !== true) {
+              if (typeof notify === 'function') notify(res?.message || '切换识别方式失败，请重试');
+              return;
+            }
+          } catch {
+            if (typeof notify === 'function') notify('切换识别方式失败，请重试');
+            return;
+          }
+        }
+        backendPreferenceOverride = next;
+        syncBackendSelector();
+      };
+    });
+    const backendAction = $('sc-backend-action');
+    if (backendAction) {
+      backendAction.onclick = () => {
+        const method = backendAction.getAttribute('data-backend-action');
+        const fallback = backendAction.getAttribute('data-backend-fallback') || '请在 Shizuku 中完成设置';
+        const b = bridge();
+        if (method && b && typeof b[method] === 'function') b[method]();
+        else if (typeof notify === 'function') notify(fallback);
       };
     }
 
@@ -785,14 +907,6 @@
       };
     }
 
-    const podAction = (action, fallbackMsg) => {
-      const b = bridge();
-      if (b && typeof b.setupAction === 'function') b.setupAction(action);
-      else if (typeof notify === 'function') notify(fallbackMsg);
-    };
-    if ($('sc-pod-accessibility')) {
-      $('sc-pod-accessibility').onclick = () => podAction('open:accessibility', '无障碍监听需在 Android 系统设置中授权');
-    }
     if ($('sc-pod-battery')) {
       $('sc-pod-battery').onclick = () => podAction('open:battery', '请在 Android 系统电池设置中设为「无限制」');
     }
@@ -804,6 +918,7 @@
   function syncSettings() {
     bindEventsOnce();
     syncHeroAndStats();
+    syncBackendSelector();
     renderCustomizer();
     renderShowcase();
     syncChannelCards();
@@ -905,6 +1020,34 @@
             </div>
           </article>
 
+          <article class="sc-white-card" aria-labelledby="sc-backend-title">
+            <div class="sc-card-head">
+              <h2 class="sc-card-title" id="sc-backend-title">识别方式</h2>
+              <span class="sc-card-meta">按设备条件选择</span>
+            </div>
+            <div class="sc-backend-grid" role="radiogroup" aria-label="选择识别方式">
+              <button type="button" class="sc-backend-tile" data-capture-backend="AUTO" role="radio" aria-checked="true">
+                <span class="sc-mode-check" aria-hidden="true">✓</span>
+                <strong>自动（推荐）</strong>
+                <small>有 Shizuku 时用特权识别，否则回退系统无障碍</small>
+                <span class="sc-backend-state">当前不可用</span>
+              </button>
+              <button type="button" class="sc-backend-tile" data-capture-backend="PRIVILEGE" role="radio" aria-checked="false">
+                <span class="sc-mode-check" aria-hidden="true">✓</span>
+                <strong>Shizuku 特权</strong>
+                <small>不开启系统无障碍，需要安装 Shizuku 并授权</small>
+                <span class="sc-backend-state">状态未知</span>
+              </button>
+              <button type="button" class="sc-backend-tile" data-capture-backend="ACCESSIBILITY" role="radio" aria-checked="false">
+                <span class="sc-mode-check" aria-hidden="true">✓</span>
+                <strong>系统无障碍</strong>
+                <small>传统方式，需要在系统设置中开启页面识别服务</small>
+                <span class="sc-backend-state">系统服务未开启</span>
+              </button>
+            </div>
+            <button type="button" class="sc-backend-action" id="sc-backend-action" hidden></button>
+          </article>
+
           <article class="sc-white-card" aria-labelledby="sc-customizer-title">
             <div class="sc-card-head">
               <h2 class="sc-card-title" id="sc-customizer-title">胶囊形态与交互</h2>
@@ -1001,7 +1144,7 @@
             </div>
             <div class="sc-health-pods">
               <button type="button" class="sc-health-pod" id="sc-pod-accessibility">
-                <small>无障碍监听</small>
+                <small id="sc-pod-acc-label">无障碍监听</small>
                 <strong id="sc-pod-acc-state">待检查</strong>
               </button>
               <button type="button" class="sc-health-pod" id="sc-pod-battery">
