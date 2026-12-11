@@ -17,6 +17,8 @@
     <string name="widget_quick_tap_label">77记账 · 零启动桌面秒记排</string>
     <string name="widget_quick_tap_description">4×1 奶油胶囊排：桌面直接点按高频模板 0.1 秒免开屏入账，右侧直达语音速记</string>
     <string name="tile_quick_record_label">记一笔</string>
+    <string name="tile_capture_record_label">识屏记账</string>
+    <string name="tile_capture_record_subtitle">77记账</string>
     <string name="shortcut_manual_short">记一笔</string>
     <string name="shortcut_manual_long">快速手动记账</string>
     <string name="shortcut_import_short">导截图</string>

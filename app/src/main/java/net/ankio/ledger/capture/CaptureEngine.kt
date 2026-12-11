@@ -50,4 +50,10 @@ interface CaptureEngine {
 
     /** 全局动作；不支持返回 false */
     fun runGlobalAction(action: Int): Boolean
+
+    /**
+     * 收起状态栏快捷面板，让采集看到真实前台页面。
+     * 只折叠系统面板，不注入点击或按键；不支持时返回 false。
+     */
+    suspend fun collapseStatusBar(): Boolean = false
 }

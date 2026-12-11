@@ -216,6 +216,18 @@ open class ScreenCaptureService : AccessibilityService(), CaptureEngine, Capture
     override fun forgetActivity(windowId: Int) { activities.remove(windowId); packages.remove(windowId) }
     override fun runGlobalAction(action: Int): Boolean = runCatching { performGlobalAction(action) }.getOrDefault(false)
 
+    /**
+     * 收起快捷面板：API 31 起用系统为此提供的专用动作，不发送返回键，避免账单页被退回。
+     * API 30 没有该动作，返回 false 由调用方提示用户手动收起。
+     */
+    override suspend fun collapseStatusBar(): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false
+        return withContext(Dispatchers.Default) {
+            runCatching { performGlobalAction(AccessibilityService.GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE) }
+                .getOrDefault(false)
+        }
+    }
+
     // ---- CaptureHost 实现 ----
     override fun feedback(message: String, loading: Boolean, recordId: Long?) {
         ledger.channels.status(message); ledger.changed()

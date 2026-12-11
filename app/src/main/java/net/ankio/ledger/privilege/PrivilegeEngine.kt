@@ -124,4 +124,10 @@ internal class PrivilegeEngine(
     }
     override fun forgetActivity(windowId: Int) { activities.remove(windowId); packages.remove(windowId) }
     override fun runGlobalAction(action: Int): Boolean = false
+
+    /** 收起快捷面板：shell 身份执行 cmd statusbar collapse，只折叠面板，不注入点击或按键。 */
+    override suspend fun collapseStatusBar(): Boolean = withContext(Dispatchers.IO) {
+        val service = userService() ?: return@withContext false
+        runCatching { service.collapseStatusBar() }.getOrDefault(false)
+    }
 }

@@ -77,7 +77,9 @@ object ShizukuBridge {
             override fun onServiceDisconnected(name: ComponentName?) { if (continuation.isActive) continuation.resume(null) }
         }
         val args = Shizuku.UserServiceArgs(ComponentName(context, PrivilegeUserService::class.java))
-            .daemon(false).version(1).tag("ledger-privilege")
+            // version 必须随 AIDL 变化递增：Shizuku 据此决定是否重建 UserService 进程，
+            // 版本不变会连到旧进程，新增方法调用抛 NoSuchMethodError。
+            .daemon(false).version(2).tag("ledger-privilege")
         continuation.invokeOnCancellation { runCatching { Shizuku.unbindUserService(args, connection, false) } }
         runCatching { Shizuku.bindUserService(args, connection) }
             .onFailure { if (continuation.isActive) continuation.resume(null) }

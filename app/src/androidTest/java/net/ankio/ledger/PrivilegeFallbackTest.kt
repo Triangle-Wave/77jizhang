@@ -58,4 +58,20 @@ class PrivilegeFallbackTest {
         if (!ShizukuBridge.isInstalled(context)) assertFalse(connected)
         runCatching { type.getDeclaredMethod("close").apply { isAccessible = true }.invoke(instance) }
     }
+
+    /** 磁贴必须带 BIND_QUICK_SETTINGS_TILE 且声明 QS_TILE intent-filter，缺任一项系统都不会显示磁贴。 */
+    @Test fun captureTileIsDeclaredAsQuickSettingsTile() {
+        val component = android.content.ComponentName(context, "net.ankio.ledger.ui.widget.CaptureTileService")
+        val info = context.packageManager.getServiceInfo(component, android.content.pm.PackageManager.GET_META_DATA)
+        assertEquals("缺少 BIND_QUICK_SETTINGS_TILE 时系统不会绑定磁贴",
+            "android.permission.BIND_QUICK_SETTINGS_TILE", info.permission)
+        assertTrue("磁贴服务必须导出，否则系统无法绑定", info.exported)
+        val declared = context.packageManager.queryIntentServices(
+            android.content.Intent("android.service.quicksettings.action.QS_TILE")
+                .setPackage(context.packageName), 0)
+            .map { it.serviceInfo.name }
+        assertTrue("磁贴缺少 QS_TILE intent-filter，不会出现在磁贴选择列表: $declared",
+            declared.contains(component.className))
+        assertEquals("磁贴名称必须与声明同源", "识屏记账", context.getString(R.string.tile_capture_record_label))
+    }
 }

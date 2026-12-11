@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Material Symbols「payments」：钞票与钱币，24dp filled，与 ic_qs_quick_record / ic_ledger 的白色填充风格一致。 -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M19,14V6c0,-1.1 -0.9,-2 -2,-2H3C1.9,4 1,4.9 1,6v8c0,1.1 0.9,2 2,2h14c1.1,0 2,-0.9 2,-2zM17,14H3V6h14v8zM23,7v13c0,1.1 -0.9,2 -2,2H6v-2h15V7h2zM12,10c0.83,0 1.5,-0.67 1.5,-1.5S12.83,7 12,7s-1.5,0.67 -1.5,1.5S11.17,10 12,10z" />
+</vector>

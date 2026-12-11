@@ -57,6 +57,9 @@ internal class PrivilegeRuntime private constructor(private val context: Context
             })
         } }
         setRunning(true)
+        // 连接成功后显式触发 session：其 lazy 块引用 monitor，二者标记随之为 true，
+        // 使 captureOnShake() 与 isBusy() 在 start 后可用。
+        runCatching { session }
         return true
     }
 

@@ -3,7 +3,7 @@ package net.ankio.ledger.privilege
 import android.os.ParcelFileDescriptor
 import kotlin.system.exitProcess
 
-/** 只读 shell 服务：不注入输入、不读写应用数据文件。 */
+/** shell 服务：只读采集与收起系统面板，不注入点击、按键，不读写应用数据文件。 */
 class PrivilegeUserService : IPrivilegeUserService.Stub() {
     override fun destroy() { exitProcess(0) }
 
@@ -42,6 +42,13 @@ class PrivilegeUserService : IPrivilegeUserService.Stub() {
         }
         return readEnd
     }
+
+    override fun collapseStatusBar(): Boolean = runCatching {
+        val process = ProcessBuilder("cmd", "statusbar", "collapse")
+            .redirectErrorStream(true).start()
+        process.inputStream.bufferedReader().use { it.readText() }
+        process.waitFor() == 0
+    }.getOrDefault(false)
 
     private companion object {
         const val FOREGROUND_CMD = "timeout 3 dumpsys window | grep -E 'mCurrentFocus|mFocusedApp'"
