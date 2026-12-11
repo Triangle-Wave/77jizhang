@@ -2,6 +2,23 @@
 
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范与语义化版本（Semantic Versioning）。
 
+## [1.0.3] - 2026-12-12
+
+### 新增
+- **控制中心「识屏记账」磁贴**：快捷设置面板中新增按钮式磁贴，点一次识别一次当前账单页，与摇一摇共用同一采集流程。无需常驻后台服务，由用户自行决定识别时机。
+- 磁贴点击后自动收起快捷面板再采集：特权后端执行 `cmd statusbar collapse`，无障碍后端使用 `GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE`（Android 12 及以上）。收起面板只折叠系统面板本身，不向任何应用注入点击或按键。
+
+### 修复
+- 修复特权后端摇一摇完全无响应：`PrivilegeRuntime` 的采集主流程 `session` 为延迟初始化，启动流程只访问了页面监听器，`session` 从未创建，导致初始化标记恒为 false，`captureOnShake()` 静默跳过。
+- AIDL 新增方法时同步递增 `UserServiceArgs.version`，避免连到旧进程时抛 `NoSuchMethodError`。
+
+## [1.0.2] - 2026-12-10
+
+### 新增
+- **Shizuku 特权识屏**：不开无障碍也能识别支付页，通过 `IAccessibilityManager.registerUiTestAutomationService` 以 shell 身份注册 `UiAutomation`，读取窗口、节点树与截图。
+- **识别方式三档选择**：自动、Shizuku 特权、无障碍，自动档优先特权、不可用时回退无障碍。
+- 特权后端以 UserService 执行 `screencap -p` 截图，按窗口边界裁剪；反馈降级为 Toast，不使用无障碍浮层权限。
+
 ## [1.0.1] - 2026-12-07（开源发布版）
 
 ### 开源与合规
